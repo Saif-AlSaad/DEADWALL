@@ -11,7 +11,7 @@ import { drawZombie } from './zombieArt';
 import { drawTurret } from './turretArt';
 import { GUN_ART, drawWeapon } from './weaponArt';
 export { drawPortrait } from './zombieArt';
-export { drawTurret } from './turretArt';
+export { drawTrap, drawTurret } from './turretArt';
 
 const M = 16; // background bleed margin so screen shake never shows an edge
 const UI_FONT = '"Chakra Petch", system-ui, sans-serif';

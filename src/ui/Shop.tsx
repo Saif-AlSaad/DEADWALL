@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
-  ArrowDownToLine, ArrowUpFromLine, Bomb, BrickWall, Coins, Crosshair, Fence, Flame, Hammer, Heart, Package, Plane, Shield, Snowflake, Sword, Target, Timer,
+  ArrowDownToLine, ArrowUpFromLine, Bomb, BrickWall, Coins, Crosshair, Hammer, Heart, Package, Plane, Shield, Snowflake, Sword, Timer,
   TowerControl, Wrench, X,
 } from 'lucide-react';
 import {
@@ -10,7 +10,7 @@ import {
 } from '../game/data';
 import type { Game } from '../game/engine';
 import { sound } from '../game/audio';
-import { TurretIcon, WeaponIcon } from './icons';
+import { TrapIcon, TurretIcon, WeaponIcon } from './icons';
 
 const TABS = [
   { id: 'weapons', label: 'Weapons', icon: Crosshair },
@@ -24,7 +24,6 @@ const BASE_ICONS: Record<BaseId, typeof Shield> = {
   wall: BrickWall, armor: Shield, repair: Wrench, thorns: Sword, scavenger: Coins, marksman: Crosshair, reload: Timer,
 };
 const ITEM_ICONS: Record<ItemId, typeof Shield> = { grenade: Bomb, airstrike: Plane, cryo: Snowflake, kit: Hammer };
-const TRAP_ICONS: Record<TrapId, typeof Shield> = { wire: Fence, mines: Target, trench: Flame };
 
 interface Stat {
   label: string;
@@ -339,15 +338,14 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
               const cur = defenseLines(d.id, Math.max(1, lvl));
               const nx = owned && lvl < MAX_LEVEL ? defenseLines(d.id, lvl + 1) : null;
               const cost = !owned ? d.cost : lvl < MAX_LEVEL ? defenseUpgradeCost(d.id, lvl) : null;
-              const TrapIcon = d.kind === 'trap' ? TRAP_ICONS[d.id as TrapId] : null;
               return (
                 <Card
                   key={d.id}
                   icon={
-                    TrapIcon ? (
-                      <TrapIcon className="h-[1.9rem] w-[1.9rem]" />
+                    d.kind === 'trap' ? (
+                      <TrapIcon id={d.id as TrapId} className={`h-[3rem] w-[4.9rem] ${owned ? '' : 'opacity-65'}`} />
                     ) : (
-                      <TurretIcon id={d.id as TurretId} level={lvl} className={`h-[3rem] w-[3rem] ${owned ? '' : 'opacity-60'}`} />
+                      <TurretIcon id={d.id as TurretId} level={lvl} className={`h-[3rem] w-[4.9rem] ${owned ? '' : 'opacity-65'}`} />
                     )
                   }
                   title={d.name}
