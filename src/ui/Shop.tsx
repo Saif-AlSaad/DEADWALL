@@ -50,44 +50,77 @@ interface CardProps {
 
 function Card(p: CardProps) {
   const afford = p.cost !== null && p.coins >= p.cost;
+  const maxed = p.owned && p.level >= p.max;
   return (
-    <div className={`flex flex-col rounded-lg border p-[0.7rem] ${p.owned ? 'border-toxic/30 bg-toxic/[0.05]' : 'border-white/10 bg-black/30'}`}>
-      <div className="flex items-center gap-[0.6rem]">
-        <div className={`flex h-[3.1rem] w-[5.2rem] shrink-0 items-center justify-center rounded-md ${p.owned ? 'bg-black/50 text-bone' : 'bg-black/40 text-bone/45'}`}>
+    <div
+      className={`flex flex-col rounded-xl border p-[0.75rem] transition-colors ${
+        p.owned
+          ? 'border-toxic/35 bg-gradient-to-b from-toxic/[0.08] to-black/35 shadow-[inset_0_1px_0_rgba(166,227,75,0.12)]'
+          : 'border-white/10 bg-black/35 hover:border-white/20'
+      }`}
+    >
+      <div className="flex items-center gap-[0.65rem]">
+        <div
+          className={`flex h-[3.25rem] w-[5.3rem] shrink-0 items-center justify-center rounded-lg border ${
+            p.owned
+              ? 'border-white/10 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.06),rgba(0,0,0,0.6))] text-bone'
+              : 'border-white/6 bg-black/45 text-bone/45'
+          }`}
+        >
           {p.icon}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-[0.35rem]">
-            <span className="truncate text-[1rem] font-bold leading-tight">{p.title}</span>
+          <div className="flex items-center justify-between gap-[0.35rem]">
+            <span className="truncate text-[0.98rem] font-bold leading-tight">{p.title}</span>
             {p.badge && (
-              <span className={`shrink-0 rounded px-[0.35rem] py-[0.1rem] text-[0.62rem] font-bold uppercase tracking-wider ${p.badge.tone === 'green' ? 'bg-toxic/20 text-toxic' : 'bg-white/10 text-bone/60'}`}>
+              <span
+                className={`shrink-0 rounded px-[0.38rem] py-[0.12rem] text-[0.6rem] font-bold uppercase tracking-wider ${
+                  p.badge.tone === 'green' ? 'border border-toxic/35 bg-toxic/20 text-toxic' : 'border border-white/10 bg-white/8 text-bone/65'
+                }`}
+              >
                 {p.badge.text}
               </span>
             )}
           </div>
-          <div className="mt-[0.35rem] flex w-full gap-[0.15rem]" aria-label={`Level ${p.level} of ${p.max}`}>
-            {Array.from({ length: p.max }, (_, i) => (
-              <span key={i} className={`h-[0.35rem] flex-1 rounded-sm ${i < p.level ? 'bg-gold' : 'bg-white/12'}`} />
-            ))}
+          <div className="mt-[0.38rem] flex items-center gap-[0.4rem]">
+            <div className="flex flex-1 gap-[0.15rem]" aria-label={`Level ${p.level} of ${p.max}`}>
+              {Array.from({ length: p.max }, (_, i) => (
+                <span
+                  key={i}
+                  className={`h-[0.36rem] flex-1 rounded-sm transition-colors ${
+                    i < p.level ? (maxed ? 'bg-toxic shadow-[0_0_0.3rem_rgba(166,227,75,0.4)]' : 'bg-gold') : 'bg-white/12'
+                  }`}
+                />
+              ))}
+            </div>
+            {p.max > 1 && (
+              <span className={`shrink-0 text-[0.66rem] font-bold tabular-nums ${maxed ? 'text-toxic' : 'text-bone/50'}`}>
+                {p.level}/{p.max}
+              </span>
+            )}
           </div>
         </div>
       </div>
-      <p className="mt-[0.5rem] min-h-[2.1rem] text-[0.78rem] leading-snug text-bone/65">{p.desc}</p>
-      <dl className="mb-[0.6rem] mt-[0.35rem] space-y-[0.1rem] text-[0.8rem]">
+
+      <p className="mt-[0.55rem] min-h-[2.1rem] text-[0.78rem] leading-snug text-bone/65">{p.desc}</p>
+
+      <dl className="mb-[0.65rem] mt-[0.4rem] space-y-[0.18rem] rounded-lg border border-white/6 bg-black/30 px-[0.55rem] py-[0.42rem] text-[0.78rem]">
         {p.stats.map((s) => (
           <div key={s.label} className="flex items-baseline justify-between gap-2 whitespace-nowrap">
             <dt className="text-bone/50">{s.label}</dt>
             <dd className="font-semibold tabular-nums">
               {s.value}
-              {s.next && s.next !== s.value && <span className="text-toxic"> › {s.next}</span>}
+              {s.next && s.next !== s.value && <span className="font-bold text-toxic"> › {s.next}</span>}
             </dd>
           </div>
         ))}
       </dl>
+
       {p.extra && <div className="mb-[0.4rem] mt-auto flex gap-[0.35rem]">{p.extra}</div>}
+
       <button
-        className={`btn ${p.extra ? '' : 'mt-auto'} w-full px-[0.6rem] py-[0.5rem] text-[0.85rem] ${
-          p.cost === null ? 'btn-ghost' : !afford ? 'btn-ghost cursor-not-allowed text-bone/60' : p.owned ? 'btn-gold' : 'btn-primary'
+        className={`btn ${p.extra ? '' : 'mt-auto'} w-full px-[0.6rem] py-[0.52rem] text-[0.84rem] ${
+          p.cost === null ? 'btn-ghost' : !afford ? 'btn-ghost cursor-not-allowed text-bone/55' : p.owned ? 'btn-gold' : 'btn-primary'
         }`}
         disabled={p.cost === null}
         aria-disabled={!afford}
@@ -96,7 +129,7 @@ function Card(p: CardProps) {
       >
         {p.label}
         {p.cost !== null && (
-          <span className={`inline-flex items-center gap-[0.25rem] ${afford ? '' : 'text-blood'}`}>
+          <span className={`inline-flex items-center gap-[0.25rem] tabular-nums ${afford ? '' : 'text-blood'}`}>
             <Coins className="h-[1em] w-[1em]" />
             {p.cost.toLocaleString()}
           </span>
@@ -167,63 +200,72 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
   const repairPay = Math.min(Math.ceil(missing * 0.5), coins);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-[0.6rem] backdrop-blur-sm sm:p-[1rem]" role="dialog" aria-modal="true" aria-label="Armory">
-      <div className="panel pop-in flex max-h-full w-full max-w-[74rem] flex-col">
-        <header className="flex flex-wrap items-center gap-x-[1rem] gap-y-[0.5rem] border-b border-edge px-[1rem] py-[0.7rem]">
-          <h2 className="font-display text-[1.6rem] leading-none tracking-wide">ARMORY</h2>
-          <div className="flex items-center gap-[0.4rem] rounded-full bg-black/50 px-[0.8rem] py-[0.3rem] text-[1.05rem] font-bold text-gold ring-1 ring-gold/30">
-            <Coins className="h-[1.1rem] w-[1.1rem]" />
-            <span className="tabular-nums">{coins.toLocaleString()}</span>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-[0.6rem] backdrop-blur-sm sm:p-[1rem]" role="dialog" aria-modal="true" aria-label="Armory">
+      <div className="panel pop-in flex max-h-full w-full max-w-[75rem] flex-col">
+        <header className="flex flex-wrap items-center gap-x-[1rem] gap-y-[0.55rem] border-b border-white/10 bg-black/25 px-[1.05rem] py-[0.75rem]">
+          <div className="flex items-center gap-[0.75rem]">
+            <h2 className="font-display text-[1.65rem] leading-none tracking-wide">ARMORY</h2>
+            <div className="flex items-center gap-[0.4rem] rounded-full border border-gold/35 bg-black/55 px-[0.8rem] py-[0.3rem] text-[1.02rem] font-bold text-gold shadow-[0_0_0.8rem_rgba(255,201,74,0.12)]">
+              <Coins className="h-[1.05rem] w-[1.05rem]" />
+              <span className="tabular-nums">{coins.toLocaleString()}</span>
+            </div>
           </div>
-          <nav className="order-last flex w-full gap-[0.3rem] md:order-none md:ml-[0.5rem] md:w-auto" aria-label="Shop sections">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => {
-                  setTab(t.id);
-                  sound.play('click');
-                }}
-                aria-pressed={tab === t.id}
-                className={`flex flex-1 items-center justify-center gap-[0.4rem] rounded-md px-[0.8rem] py-[0.5rem] text-[0.85rem] font-bold uppercase tracking-wider transition-colors md:flex-none ${
-                  tab === t.id ? 'bg-bone text-ink' : 'bg-white/5 text-bone/70 hover:bg-white/12 hover:text-bone'
-                }`}
-              >
-                <t.icon className="hidden h-[1rem] w-[1rem] sm:block" />
-                {t.label}
-              </button>
-            ))}
+
+          <nav className="order-last flex w-full gap-[0.3rem] rounded-lg border border-white/8 bg-black/35 p-[0.22rem] md:order-none md:ml-[0.5rem] md:w-auto" aria-label="Shop sections">
+            {TABS.map((t) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => {
+                    setTab(t.id);
+                    sound.play('click');
+                  }}
+                  aria-pressed={active}
+                  className={`flex flex-1 items-center justify-center gap-[0.4rem] rounded-md px-[0.8rem] py-[0.44rem] text-[0.82rem] font-bold uppercase tracking-wider transition-all md:flex-none ${
+                    active ? 'bg-bone text-ink shadow-sm' : 'text-bone/65 hover:bg-white/8 hover:text-bone'
+                  }`}
+                >
+                  <t.icon className="hidden h-[0.95rem] w-[0.95rem] sm:block" />
+                  {t.label}
+                </button>
+              );
+            })}
           </nav>
-          <button className="btn btn-primary ml-auto px-[0.9rem] py-[0.5rem] text-[0.85rem]" onClick={onClose}>
+
+          <button className="btn btn-primary ml-auto px-[0.95rem] py-[0.5rem] text-[0.84rem]" onClick={onClose}>
             <X className="h-[1rem] w-[1rem]" />
             {closeLabel}
           </button>
         </header>
 
-        <div className="thin-scroll grid grid-cols-2 gap-[0.6rem] overflow-y-auto p-[0.8rem] md:grid-cols-4">
+        <div className="thin-scroll grid grid-cols-2 gap-[0.65rem] overflow-y-auto p-[0.9rem] md:grid-cols-4">
           {tab === 'weapons' && (
-            <div className="col-span-2 flex flex-wrap items-center gap-[0.6rem] rounded-lg border border-toxic/25 bg-toxic/[0.05] px-[0.8rem] py-[0.55rem] md:col-span-4">
+            <div className="col-span-2 flex flex-wrap items-center gap-[0.7rem] rounded-xl border border-toxic/30 bg-gradient-to-r from-toxic/[0.08] via-toxic/[0.04] to-transparent px-[0.85rem] py-[0.65rem] md:col-span-4">
               <div className="mr-[0.4rem]">
-                <div className="text-[0.72rem] font-bold uppercase tracking-[0.2em] text-toxic">Battle loadout</div>
+                <div className="text-[0.7rem] font-bold uppercase tracking-[0.22em] text-toxic">Battle loadout</div>
                 <div className="text-[0.78rem] text-bone/60">Carry up to {MAX_LOADOUT} guns. The rest wait in storage.</div>
               </div>
-              <div className="flex flex-1 flex-wrap gap-[0.4rem]">
+              <div className="flex flex-1 flex-wrap gap-[0.45rem]">
                 {Array.from({ length: MAX_LOADOUT }, (_, i) => {
                   const id = loadout[i];
                   return id ? (
-                    <div key={i} className="flex items-center gap-[0.4rem] rounded-md border border-white/15 bg-black/45 py-[0.25rem] pl-[0.45rem] pr-[0.6rem]">
-                      <span className="text-[0.7rem] font-bold text-bone/50">{i + 1}</span>
-                      <WeaponIcon id={id} className="h-[1.6rem] w-[3.6rem]" />
+                    <div key={i} className="flex items-center gap-[0.45rem] rounded-lg border border-white/15 bg-black/50 py-[0.28rem] pl-[0.4rem] pr-[0.65rem] shadow-inner">
+                      <kbd className="kbd">{i + 1}</kbd>
+                      <WeaponIcon id={id} className="h-[1.65rem] w-[3.6rem]" />
                       <span className="text-[0.8rem] font-semibold">{WEAPON_MAP[id].name}</span>
                     </div>
                   ) : (
-                    <div key={i} className="flex h-[2.25rem] min-w-[8rem] items-center justify-center rounded-md border border-dashed border-white/20 text-[0.75rem] text-bone/40">
-                      Slot {i + 1} empty
+                    <div key={i} className="flex h-[2.35rem] min-w-[8.5rem] items-center justify-center gap-[0.35rem] rounded-lg border border-dashed border-white/20 bg-black/25 px-[0.6rem] text-[0.74rem] text-bone/40">
+                      <kbd className="kbd opacity-50">{i + 1}</kbd>
+                      Empty slot
                     </div>
                   );
                 })}
               </div>
             </div>
           )}
+
           {tab === 'weapons' &&
             WEAPONS.map((w) => {
               const lvl = profile.weapons[w.id];
@@ -256,7 +298,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                     owned ? (
                       slot >= 0 ? (
                         <button
-                          className="btn btn-ghost flex-1 px-[0.5rem] py-[0.35rem] text-[0.72rem]"
+                          className="btn btn-ghost flex-1 px-[0.5rem] py-[0.38rem] text-[0.72rem]"
                           disabled={loadout.length <= 1}
                           title={loadout.length <= 1 ? 'You must carry at least one gun' : 'Move to storage'}
                           onClick={() => stow(w.id)}
@@ -265,7 +307,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                           Stow
                         </button>
                       ) : (
-                        <button className="btn btn-ghost flex-1 border-toxic/50 px-[0.5rem] py-[0.35rem] text-[0.72rem] text-toxic" onClick={() => equip(w.id)}>
+                        <button className="btn btn-ghost flex-1 border-toxic/50 px-[0.5rem] py-[0.38rem] text-[0.72rem] text-toxic hover:bg-toxic/15" onClick={() => equip(w.id)}>
                           <ArrowUpFromLine className="h-[0.9rem] w-[0.9rem]" />
                           {loadout.length < MAX_LOADOUT ? 'Equip' : 'Swap in'}
                         </button>
@@ -316,6 +358,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                   coins={coins}
                   cost={cost}
                   label={!owned ? (d.kind === 'turret' ? 'Build' : 'Install') : lvl < MAX_LEVEL ? 'Upgrade' : 'Maxed'}
+                  badge={{ text: d.kind === 'turret' ? 'Turret' : 'Trap', tone: owned ? 'green' : 'grey' }}
                   stats={cur.map(([label, value], i) => ({ label, value, next: nx ? nx[i][1] : undefined }))}
                   onBuy={() => cost !== null && spend(cost, () => (profile.defenses[d.id] = lvl + 1))}
                 />
@@ -353,7 +396,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                 );
               })}
               <Card
-                icon={<Heart className="h-[1.9rem] w-[1.9rem]" />}
+                icon={<Heart className={`h-[1.9rem] w-[1.9rem] ${live && missing > 0 ? 'text-blood' : ''}`} />}
                 title="Emergency Repair"
                 desc={live ? 'Pay the crew to patch the wall right now.' : 'Only available during a battle.'}
                 level={0}
@@ -384,7 +427,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
               return (
                 <Card
                   key={it.id}
-                  icon={<Icon className="h-[1.9rem] w-[1.9rem]" />}
+                  icon={<Icon className={`h-[1.9rem] w-[1.9rem] ${n > 0 ? 'text-gold' : ''}`} />}
                   title={it.name}
                   desc={it.desc}
                   level={n}
@@ -393,6 +436,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                   coins={coins}
                   cost={n < MAX_ITEMS ? it.cost : null}
                   label={n < MAX_ITEMS ? 'Buy one' : 'Full'}
+                  badge={{ text: `Key ${it.key}`, tone: n > 0 ? 'green' : 'grey' }}
                   stats={[
                     { label: 'In stock', value: `${n} / ${MAX_ITEMS}` },
                     { label: 'Hotkey', value: it.key },
@@ -405,22 +449,29 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
       </div>
 
       {swapFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-[1rem]" role="dialog" aria-modal="true" aria-label="Swap loadout">
-          <div className="panel pop-in w-full max-w-[34rem] p-[1.2rem]">
-            <h3 className="font-display text-[1.4rem] leading-none tracking-wide">LOADOUT FULL</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Swap loadout">
+          <div className="panel pop-in w-full max-w-[35rem] p-[1.3rem]">
+            <div className="text-[0.68rem] font-bold uppercase tracking-[0.22em] text-gold">Armory rack</div>
+            <h3 className="mt-[0.15rem] font-display text-[1.5rem] leading-none tracking-wide">LOADOUT FULL</h3>
             <p className="mt-[0.5rem] text-[0.9rem] text-bone/70">
               You can carry {MAX_LOADOUT} guns. Pick one to send to storage for the <b className="text-bone">{WEAPON_MAP[swapFor].name}</b>.
             </p>
             <div className="mt-[0.9rem] grid gap-[0.5rem]">
               {loadout.map((id, i) => (
-                <button key={id} className="flex items-center gap-[0.7rem] rounded-lg border-2 border-white/12 bg-black/40 px-[0.7rem] py-[0.5rem] text-left transition-colors hover:border-blood/70 hover:bg-blood/10 focus-visible:outline-2 focus-visible:outline-gold" onClick={() => replaceSlot(i)}>
-                  <span className="text-[0.8rem] font-bold text-bone/50">{i + 1}</span>
+                <button
+                  key={id}
+                  className="group flex items-center gap-[0.75rem] rounded-xl border-2 border-white/12 bg-black/45 px-[0.75rem] py-[0.55rem] text-left transition-all hover:border-blood/70 hover:bg-blood/10 focus-visible:outline-2 focus-visible:outline-gold"
+                  onClick={() => replaceSlot(i)}
+                >
+                  <kbd className="kbd">{i + 1}</kbd>
                   <WeaponIcon id={id} className="h-[2rem] w-[4.6rem]" />
                   <span className="flex-1">
                     <span className="block text-[0.95rem] font-bold">{WEAPON_MAP[id].name}</span>
                     <span className="block text-[0.75rem] text-bone/55">Level {profile.weapons[id]} · goes to storage</span>
                   </span>
-                  <span className="text-[0.75rem] font-bold uppercase tracking-wider text-blood">Replace</span>
+                  <span className="rounded-md border border-blood/35 bg-blood/15 px-[0.5rem] py-[0.2rem] text-[0.72rem] font-bold uppercase tracking-wider text-blood transition-colors group-hover:bg-blood group-hover:text-white">
+                    Replace
+                  </span>
                 </button>
               ))}
             </div>

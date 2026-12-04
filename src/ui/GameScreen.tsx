@@ -215,16 +215,19 @@ export function GameScreen(p: Props) {
           />
 
           {hud.state === 'intermission' && !result && (
-            <div className="chip pop-in absolute left-1/2 top-[38%] flex -translate-x-1/2 flex-col items-center gap-[0.6rem] px-[1.2rem] py-[0.9rem] text-center">
-              <div className="text-[0.85rem] uppercase tracking-[0.18em] text-bone/70">
-                Next wave in <span className="font-bold tabular-nums text-gold">{Math.max(0, Math.ceil(hud.inter))}s</span>
+            <div className="panel pop-in absolute left-1/2 top-[36%] flex -translate-x-1/2 flex-col items-center gap-[0.65rem] border-toxic/35 px-[1.35rem] py-[1rem] text-center">
+              <div className="inline-flex items-center gap-[0.45rem] rounded-full border border-toxic/30 bg-toxic/12 px-[0.65rem] py-[0.18rem] text-[0.72rem] font-bold uppercase tracking-[0.2em] text-toxic">
+                Wave cleared
               </div>
-              <div className="flex gap-[0.5rem]">
-                <button className="btn btn-primary text-[0.9rem]" onClick={() => game.startNextWave()}>
+              <div className="text-[0.9rem] uppercase tracking-[0.18em] text-bone/75">
+                Next wave in <span className="font-display text-[1.15rem] tabular-nums text-gold">{Math.max(0, Math.ceil(hud.inter))}s</span>
+              </div>
+              <div className="flex gap-[0.55rem]">
+                <button className="btn btn-primary text-[0.88rem]" onClick={() => game.startNextWave()}>
                   <Play className="h-[1rem] w-[1rem]" />
                   Start now
                 </button>
-                <button className="btn btn-gold text-[0.9rem]" onClick={openShop}>
+                <button className="btn btn-gold text-[0.88rem]" onClick={openShop}>
                   <ShoppingCart className="h-[1rem] w-[1rem]" />
                   Armory
                 </button>
@@ -233,15 +236,32 @@ export function GameScreen(p: Props) {
           )}
 
           {hint && !vp.portrait && (
-            <div className="chip pointer-events-none absolute bottom-[5.2rem] left-1/2 -translate-x-1/2 whitespace-nowrap px-[0.9rem] py-[0.45rem] text-[0.8rem] text-bone/85">
+            <div className="chip pointer-events-none absolute bottom-[5.3rem] left-1/2 flex -translate-x-1/2 items-center gap-[0.55rem] whitespace-nowrap px-[0.95rem] py-[0.48rem] text-[0.78rem] text-bone/85">
               {coarse ? (
                 <>
                   <b className="text-gold">Touch and hold</b> the field to aim and fire · tap the buttons below for gear
                 </>
               ) : (
                 <>
-                  <b className="text-gold">Hold click</b> to fire · <b className="text-gold">R</b> reload · <b className="text-gold">1–3</b> weapons ·{' '}
-                  <b className="text-gold">Q</b> grenade · <b className="text-gold">B</b> armory
+                  <span className="flex items-center gap-[0.3rem]">
+                    <kbd className="kbd">Hold click</kbd> fire
+                  </span>
+                  <span className="text-white/25">·</span>
+                  <span className="flex items-center gap-[0.3rem]">
+                    <kbd className="kbd">R</kbd> reload
+                  </span>
+                  <span className="text-white/25">·</span>
+                  <span className="flex items-center gap-[0.3rem]">
+                    <kbd className="kbd">1–3</kbd> weapons
+                  </span>
+                  <span className="text-white/25">·</span>
+                  <span className="flex items-center gap-[0.3rem]">
+                    <kbd className="kbd">Q</kbd> grenade
+                  </span>
+                  <span className="text-white/25">·</span>
+                  <span className="flex items-center gap-[0.3rem]">
+                    <kbd className="kbd">B</kbd> armory
+                  </span>
                 </>
               )}
             </div>
@@ -256,9 +276,14 @@ export function GameScreen(p: Props) {
 
       {/* ------------------------------------------------------------ pause */}
       {pause && !shop && !result && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/70 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Paused">
-          <div className="panel pop-in my-auto flex w-full max-w-[22rem] flex-col gap-[0.6rem] p-[1.3rem]">
-            <h2 className="mb-[0.3rem] text-center font-display text-[2.2rem] leading-none tracking-wide">PAUSED</h2>
+        <div className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/75 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Paused">
+          <div className="panel pop-in my-auto flex w-full max-w-[23rem] flex-col gap-[0.6rem] p-[1.35rem]">
+            <div className="mb-[0.35rem] text-center">
+              <div className="text-[0.66rem] font-bold uppercase tracking-[0.24em] text-bone/45">
+                {p.mode === 'campaign' ? `Level ${p.level}` : `Wave ${hud.level}`}
+              </div>
+              <h2 className="mt-[0.15rem] font-display text-[2.2rem] leading-none tracking-wide">PAUSED</h2>
+            </div>
             <button className="btn btn-primary text-[1rem]" onClick={() => setPause(false)} autoFocus>
               <Play className="h-[1.1rem] w-[1.1rem]" />
               Resume
@@ -281,11 +306,12 @@ export function GameScreen(p: Props) {
                 Full
               </button>
             </div>
+            <div className="my-[0.15rem] border-t border-white/10" />
             <button className="btn btn-ghost text-[1rem]" onClick={quit}>
               <Home className="h-[1.1rem] w-[1.1rem]" />
               Quit to menu
             </button>
-            <p className="mt-[0.3rem] text-center text-[0.78rem] leading-snug text-bone/55">
+            <p className="mt-[0.2rem] text-center text-[0.76rem] leading-snug text-bone/55">
               {p.mode === 'campaign' ? 'Coins you earned so far are kept if you quit.' : 'Quitting ends this endless run.'}
             </p>
           </div>
@@ -294,15 +320,22 @@ export function GameScreen(p: Props) {
 
       {/* ----------------------------------------------------------- result */}
       {result && !shop && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/70 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Battle report">
-          <div className="panel pop-in my-auto w-full max-w-[28rem] p-[1.4rem] text-center">
-            <div className={`mx-auto flex h-[3.6rem] w-[3.6rem] items-center justify-center rounded-full ${lost ? 'bg-blood/20 text-blood' : 'bg-toxic/20 text-toxic'}`}>
+        <div className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/75 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Battle report">
+          <div className="panel pop-in my-auto w-full max-w-[29rem] p-[1.45rem] text-center">
+            <div
+              className={`mx-auto flex h-[3.8rem] w-[3.8rem] items-center justify-center rounded-full border ${
+                lost
+                  ? 'border-blood/40 bg-blood/20 text-blood shadow-[0_0_1.6rem_rgba(229,72,77,0.3)]'
+                  : 'border-toxic/40 bg-toxic/20 text-toxic shadow-[0_0_1.6rem_rgba(166,227,75,0.3)]'
+              }`}
+            >
               {lost ? <Skull className="h-[2rem] w-[2rem]" /> : <Trophy className="h-[2rem] w-[2rem]" />}
             </div>
-            <h2 className={`mt-[0.7rem] font-display text-[2.1rem] leading-none tracking-wide ${lost ? 'text-blood' : 'text-toxic'}`}>
+            <div className="mt-[0.65rem] text-[0.66rem] font-bold uppercase tracking-[0.24em] text-bone/45">Battle report</div>
+            <h2 className={`mt-[0.15rem] font-display text-[2.15rem] leading-none tracking-wide ${lost ? 'text-blood' : 'text-toxic'}`}>
               {p.mode === 'endless' ? 'OVERRUN' : lost ? 'OVERRUN' : finalWin ? 'CAMPAIGN COMPLETE' : `LEVEL ${result.level} CLEARED`}
             </h2>
-            <p className="mt-[0.5rem] text-[0.95rem] text-bone/70">
+            <p className="mt-[0.5rem] text-[0.92rem] text-bone/70">
               {p.mode === 'endless'
                 ? `You survived ${result.level - 1} ${result.level - 1 === 1 ? 'wave' : 'waves'} and fell on wave ${result.level}. Best: ${Math.max(p.best, result.level - 1)}.`
                 : lost
@@ -312,30 +345,33 @@ export function GameScreen(p: Props) {
                     : 'The bastion holds. Spend your loot before the next assault.'}
             </p>
             {p.mode === 'campaign' && result.won && (
-              <div className="mt-[0.8rem] flex justify-center gap-[0.4rem]" aria-label={`${result.stars} of 3 stars`}>
+              <div className="mt-[0.85rem] flex justify-center gap-[0.45rem]" aria-label={`${result.stars} of 3 stars`}>
                 {[1, 2, 3].map((s) => (
-                  <Star key={s} className={`h-[2.2rem] w-[2.2rem] ${s <= result.stars ? 'fill-gold text-gold' : 'text-white/20'}`} />
+                  <Star
+                    key={s}
+                    className={`h-[2.25rem] w-[2.25rem] ${s <= result.stars ? 'fill-gold text-gold drop-shadow-[0_0_0.6rem_rgba(255,201,74,0.5)]' : 'text-white/15'}`}
+                  />
                 ))}
               </div>
             )}
-            <dl className="mt-[1rem] grid grid-cols-2 gap-[0.5rem] text-left text-[0.9rem]">
+            <dl className="mt-[1rem] grid grid-cols-2 gap-[0.5rem] text-left text-[0.88rem]">
               {[
-                ['Kills', result.kills.toLocaleString()],
-                ['Accuracy', `${Math.round(result.accuracy * 100)}%`],
-                ['Headshots', result.headshots.toLocaleString()],
-                ['Wall left', `${Math.round(result.hpPct * 100)}%`],
-                ['Coins looted', `+${result.coins.toLocaleString()}`],
-                [p.mode === 'campaign' ? 'Clear bonus' : 'Wave bonuses', `+${result.bonus.toLocaleString()}`],
-              ].map(([k, v]) => (
-                <div key={k} className="flex items-baseline justify-between rounded-md bg-black/35 px-[0.7rem] py-[0.45rem]">
+                { k: 'Kills', v: result.kills.toLocaleString(), gold: false },
+                { k: 'Accuracy', v: `${Math.round(result.accuracy * 100)}%`, gold: false },
+                { k: 'Headshots', v: result.headshots.toLocaleString(), gold: false },
+                { k: 'Wall left', v: `${Math.round(result.hpPct * 100)}%`, gold: false },
+                { k: 'Coins looted', v: `+${result.coins.toLocaleString()}`, gold: true },
+                { k: p.mode === 'campaign' ? 'Clear bonus' : 'Wave bonuses', v: `+${result.bonus.toLocaleString()}`, gold: true },
+              ].map(({ k, v, gold }) => (
+                <div key={k} className="flex items-baseline justify-between rounded-lg border border-white/8 bg-black/40 px-[0.75rem] py-[0.48rem]">
                   <dt className="text-bone/55">{k}</dt>
-                  <dd className="font-bold tabular-nums">{v}</dd>
+                  <dd className={`font-bold tabular-nums ${gold ? 'text-gold' : ''}`}>{v}</dd>
                 </div>
               ))}
             </dl>
             {p.mode === 'campaign' && (
-              <div className="mt-[0.7rem] flex items-center justify-center gap-[0.4rem] text-[0.95rem] font-bold text-gold">
-                <Coins className="h-[1.1rem] w-[1.1rem]" />
+              <div className="mt-[0.75rem] inline-flex items-center justify-center gap-[0.45rem] rounded-full border border-gold/30 bg-black/45 px-[0.85rem] py-[0.3rem] text-[0.92rem] font-bold text-gold tabular-nums">
+                <Coins className="h-[1.05rem] w-[1.05rem]" />
                 {p.profile.coins.toLocaleString()} coins in the bank
               </div>
             )}
