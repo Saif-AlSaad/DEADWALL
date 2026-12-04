@@ -28,15 +28,15 @@ export function WeaponIcon({ id, className, dim }: { id: WeaponId; className?: s
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [id, dim]);
-  return <canvas ref={ref} width={256} height={112} className={`${className ?? ''} ${dim ? 'opacity-45 grayscale' : ''}`} aria-hidden="true" />;
+  return <canvas ref={ref} width={384} height={160} className={`${className ?? ''} ${dim ? 'opacity-45 grayscale' : ''}`} aria-hidden="true" />;
 }
 
 const TURRET_FIT: Record<TurretId, { x: number; y: number; s: number; aim: boolean }> = {
-  gun: { x: 112, y: 130, s: 2.35, aim: true },
-  mortar: { x: 124, y: 130, s: 2.35, aim: false },
-  frost: { x: 128, y: 138, s: 1.65, aim: false },
-  tesla: { x: 128, y: 140, s: 1.62, aim: false },
-  laser: { x: 120, y: 130, s: 2.35, aim: true },
+  gun: { x: 176, y: 180, s: 3.35, aim: true },
+  mortar: { x: 192, y: 180, s: 3.35, aim: false },
+  frost: { x: 192, y: 192, s: 2.3, aim: false },
+  tesla: { x: 192, y: 194, s: 2.2, aim: false },
+  laser: { x: 184, y: 180, s: 3.3, aim: true },
 };
 
 export function TurretIcon({ id, level, className }: { id: TurretId; level: number; className?: string }) {
@@ -52,7 +52,7 @@ export function TurretIcon({ id, level, className }: { id: TurretId; level: numb
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, cv.width, cv.height);
       c.setTransform(fit.s, 0, 0, fit.s, 0, 0);
-      const angle = fit.aim && !reduced ? -0.22 + Math.sin(t * 1.4) * 0.16 : -0.25;
+      const angle = fit.aim && !reduced ? -0.22 + Math.sin(t * 1.4) * 0.16 : -0.22;
       drawTurret(c, id, fit.x / fit.s, fit.y / fit.s, lv, angle, 0, t);
     };
     if (reduced) {
@@ -68,7 +68,7 @@ export function TurretIcon({ id, level, className }: { id: TurretId; level: numb
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [id, level]);
-  return <canvas ref={ref} width={256} height={160} className={className} aria-hidden="true" />;
+  return <canvas ref={ref} width={384} height={224} className={className} aria-hidden="true" />;
 }
 
 export function TrapIcon({ id, className }: { id: TrapId; className?: string }) {
@@ -81,8 +81,8 @@ export function TrapIcon({ id, className }: { id: TrapId; className?: string }) 
     const renderFrame = (t: number) => {
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, cv.width, cv.height);
-      c.setTransform(3.6, 0, 0, 3.6, 0, 0);
-      drawTrap(c, id, cv.width / 7.2, (cv.height * 0.62) / 3.6, t);
+      c.setTransform(5.4, 0, 0, 5.4, 0, 0);
+      drawTrap(c, id, cv.width / 10.8, (cv.height * 0.62) / 5.4, t);
     };
     if (reduced) {
       renderFrame(1.2);
@@ -97,7 +97,7 @@ export function TrapIcon({ id, className }: { id: TrapId; className?: string }) 
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [id]);
-  return <canvas ref={ref} width={256} height={160} className={className} aria-hidden="true" />;
+  return <canvas ref={ref} width={384} height={224} className={className} aria-hidden="true" />;
 }
 
 export function ZombiePortrait({ type, className }: { type: ZombieId; className?: string }) {

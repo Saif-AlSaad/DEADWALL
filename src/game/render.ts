@@ -6,7 +6,7 @@ import {
   TURRET_IDS, TURRET_SLOT, TURRET_X, clamp,
 } from './data';
 import type { Game, Zombie } from './engine';
-import { TAU, circle, ellipse, line, poly, rr, srand, vgrad, type Ctx } from './gfx';
+import { TAU, circle, ellipse, line, metal, poly, rr, shade, srand, vgrad, type Ctx } from './gfx';
 import { drawZombie } from './zombieArt';
 import { drawTurret } from './turretArt';
 import { GUN_ART, drawWeapon } from './weaponArt';
@@ -803,64 +803,94 @@ export class Renderer {
     const y0 = LANE_TOP - 16;
     const y1 = LANE_BOTTOM + 14;
     if (D.trench > 0) {
+      // Scorched earth rim + reinforced steel trench walls + charred iron grates
+      c.fillStyle = '#181412';
+      rr(c, TRENCH_X0 - 2, y0 - 2, TRENCH_X1 - TRENCH_X0 + 4, y1 - y0 + 4, 10);
+      c.fillStyle = '#4c525c';
+      rr(c, TRENCH_X0 + 1, y0 + 1, TRENCH_X1 - TRENCH_X0 - 2, y1 - y0 - 2, 8);
       c.fillStyle = '#120d0a';
-      rr(c, TRENCH_X0, y0, TRENCH_X1 - TRENCH_X0, y1 - y0, 12);
-      c.fillStyle = '#3a1c0c';
-      rr(c, TRENCH_X0 + 5, y0 + 5, TRENCH_X1 - TRENCH_X0 - 10, y1 - y0 - 10, 9);
+      rr(c, TRENCH_X0 + 5, y0 + 5, TRENCH_X1 - TRENCH_X0 - 10, y1 - y0 - 10, 6);
+
+      c.strokeStyle = '#36322f';
+      c.lineWidth = 1.5;
+      for (let gx = TRENCH_X0 + 10; gx <= TRENCH_X1 - 10; gx += 6) line(c, gx, y0 + 6, gx, y1 - 6);
+      for (let gy = y0 + 14; gy <= y1 - 10; gy += 16) line(c, TRENCH_X0 + 6, gy, TRENCH_X1 - 6, gy);
+
+      c.save();
       c.globalCompositeOperation = 'lighter';
-      const n = 3 + D.trench;
-      for (let y = y0 + 12; y < y1 - 6; y += 13) {
-        const f = 0.6 + 0.4 * Math.sin(t * 9 + y * 0.7);
-        const hgt = (n + 8) * f + 6;
-        const cx = (TRENCH_X0 + TRENCH_X1) / 2 + Math.sin(t * 5 + y) * 4;
-        c.fillStyle = 'rgba(255,110,30,0.55)';
-        poly(c, [cx - 9, y, cx, y - hgt * 1.5, cx + 9, y]);
-        c.fillStyle = 'rgba(255,220,110,0.6)';
-        poly(c, [cx - 4.5, y, cx, y - hgt * 0.9, cx + 4.5, y]);
-      }
-      const gl = c.createLinearGradient(TRENCH_X0 - 40, 0, TRENCH_X1 + 40, 0);
-      gl.addColorStop(0, 'rgba(255,120,40,0)');
-      gl.addColorStop(0.5, `rgba(255,120,40,${0.13 + Math.sin(t * 7) * 0.03})`);
-      gl.addColorStop(1, 'rgba(255,120,40,0)');
+      const gl = c.createLinearGradient(TRENCH_X0 - 38, 0, TRENCH_X1 + 38, 0);
+      gl.addColorStop(0, 'rgba(255,110,30,0)');
+      gl.addColorStop(0.5, `rgba(255,120,35,${0.16 + Math.sin(t * 7) * 0.03})`);
+      gl.addColorStop(1, 'rgba(255,110,30,0)');
       c.fillStyle = gl;
-      c.fillRect(TRENCH_X0 - 40, y0 - 20, TRENCH_X1 - TRENCH_X0 + 80, y1 - y0 + 30);
-      c.globalCompositeOperation = 'source-over';
+      c.fillRect(TRENCH_X0 - 38, y0 - 18, TRENCH_X1 - TRENCH_X0 + 76, y1 - y0 + 28);
+
+      const n = 3 + D.trench;
+      for (let y = y0 + 16; y < y1 - 4; y += 13) {
+        const f = 0.65 + 0.35 * Math.sin(t * 10 + y * 0.65);
+        const fh = (n + 10) * f + 6;
+        const fx = (TRENCH_X0 + TRENCH_X1) / 2 + Math.sin(t * 8 + y * 0.4) * 3.5;
+        const fg = c.createRadialGradient(fx, y - 2, 1, fx, y - fh * 0.45, fh * 1.15);
+        fg.addColorStop(0, 'rgba(255,245,180,0.9)');
+        fg.addColorStop(0.45, 'rgba(255,130,30,0.68)');
+        fg.addColorStop(1, 'rgba(200,35,0,0)');
+        c.fillStyle = fg;
+        poly(c, [fx - 7.5, y + 1, fx, y - fh * 1.25, fx + 7.5, y + 1]);
+      }
+      c.restore();
     }
     if (D.wire > 0) {
       const rows = Math.min(4, 2 + Math.floor(D.wire / 2));
       for (let i = 0; i < rows; i++) {
         const wx = WIRE_X0 + 8 + (i * (WIRE_X1 - WIRE_X0 - 16)) / Math.max(1, rows - 1);
-        c.strokeStyle = 'rgba(0,0,0,0.3)';
-        c.lineWidth = 3;
-        line(c, wx + 3, y0 + 4, wx + 3, y1 + 2);
-        c.strokeStyle = '#a3a9b3';
-        c.lineWidth = 1.3;
-        c.beginPath();
-        for (let y = y0; y <= y1; y += 6) {
-          const xx = wx + Math.sin(y * 0.35 + i * 2) * 4;
-          if (y === y0) c.moveTo(xx, y - 6);
-          else c.lineTo(xx, y - 6);
+        // Dirt & gravel berm
+        c.fillStyle = '#23201c';
+        rr(c, wx - 7, y0 - 2, 14, y1 - y0 + 4, 6);
+        c.fillStyle = '#38322a';
+        rr(c, wx - 5, y0, 10, y1 - y0, 5);
+
+        // Rusted iron X-frame pickets
+        for (let py = y0 + 12; py < y1 - 8; py += 52) {
+          c.strokeStyle = '#1b1714';
+          c.lineWidth = 3.0;
+          line(c, wx - 5, py + 3, wx + 5, py - 11);
+          line(c, wx + 5, py + 3, wx - 5, py - 11);
+          c.strokeStyle = '#5c4b3f';
+          c.lineWidth = 1.6;
+          line(c, wx - 5, py + 3, wx + 5, py - 11);
+          line(c, wx + 5, py + 3, wx - 5, py - 11);
         }
-        c.stroke();
-        c.strokeStyle = '#d5dae2';
-        for (let y = y0 + 8; y < y1; y += 14) {
-          const xx = wx + Math.sin(y * 0.35 + i * 2) * 4;
-          line(c, xx - 3, y - 9, xx + 3, y - 3);
-          line(c, xx + 3, y - 9, xx - 3, y - 3);
+
+        // Layered concertina razor-wire coils
+        for (let cy = y0 + 6; cy <= y1 - 6; cy += 7.5) {
+          c.strokeStyle = 'rgba(18,20,24,0.85)';
+          c.lineWidth = 1.8;
+          c.beginPath();
+          c.ellipse(wx, cy - 3, 6.2, 4.6, 0.2, 0, TAU);
+          c.stroke();
+          c.strokeStyle = '#8b939e';
+          c.lineWidth = 0.9;
+          c.beginPath();
+          c.ellipse(wx, cy - 3, 6.2, 4.6, 0.2, 0, TAU);
+          c.stroke();
         }
-        c.fillStyle = '#4b3a28';
-        for (let y = y0; y <= y1 + 1; y += (y1 - y0) / 4) c.fillRect(wx - 2, y - 14, 4, 14);
       }
     }
-    for (const m of g.mines) {
-      c.fillStyle = 'rgba(0,0,0,0.35)';
-      ellipse(c, m.x + 1, m.y + 2, 9, 4);
-      c.fillStyle = '#3c4233';
-      ellipse(c, m.x, m.y, 8, 4);
-      c.fillStyle = '#565e49';
-      ellipse(c, m.x, m.y - 1.5, 5, 2.4);
-      c.fillStyle = Math.sin(t * 6 + m.x) > 0 ? '#ff4040' : '#5a1414';
-      circle(c, m.x, m.y - 2.5, 1.6);
+    for (let i = 0; i < g.mines.length; i++) {
+      const m = g.mines[i];
+      const col = i % 2 === 0 ? '#535b3d' : '#5a626e';
+      c.fillStyle = '#211d19';
+      ellipse(c, m.x, m.y + 1.5, 11, 5.2);
+      c.fillStyle = '#342d25';
+      ellipse(c, m.x, m.y + 0.6, 9, 4.0);
+      c.fillStyle = '#15171b';
+      ellipse(c, m.x, m.y + 0.9, 6.8, 3.3);
+      c.fillStyle = metal(c, m.y - 3, m.y + 3, col);
+      ellipse(c, m.x, m.y, 6.4, 2.9);
+      c.fillStyle = shade(col, -25);
+      ellipse(c, m.x, m.y - 0.6, 3.8, 1.6);
+      c.fillStyle = Math.sin(t * 5 + m.x) > 0.25 ? '#ff3b3b' : '#5e1a1a';
+      circle(c, m.x + 2.4, m.y - 0.7, 1.0);
     }
   }
 

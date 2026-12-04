@@ -33,6 +33,8 @@ interface Stat {
 
 interface CardProps {
   icon: ReactNode;
+  showcase?: boolean;
+  showcaseTall?: boolean;
   title: string;
   desc: string;
   level: number;
@@ -50,90 +52,105 @@ interface CardProps {
 function Card(p: CardProps) {
   const afford = p.cost !== null && p.coins >= p.cost;
   const maxed = p.owned && p.level >= p.max;
+  const headerInfo = (
+    <>
+      <div className="flex items-center justify-between gap-[0.35rem]">
+        <span className="truncate text-[0.98rem] font-bold leading-tight">{p.title}</span>
+        {p.badge && (
+          <span
+            className={`shrink-0 rounded px-[0.38rem] py-[0.12rem] text-[0.6rem] font-bold uppercase tracking-wider ${
+              p.badge.tone === 'green' ? 'border border-toxic/35 bg-toxic/20 text-toxic' : 'border border-white/10 bg-white/8 text-bone/65'
+            }`}
+          >
+            {p.badge.text}
+          </span>
+        )}
+      </div>
+      <div className="mt-[0.38rem] flex items-center gap-[0.4rem]">
+        <div className="flex flex-1 gap-[0.15rem]" aria-label={`Level ${p.level} of ${p.max}`}>
+          {Array.from({ length: p.max }, (_, i) => (
+            <span
+              key={i}
+              className={`h-[0.36rem] flex-1 rounded-sm transition-colors ${
+                i < p.level ? (maxed ? 'bg-toxic shadow-[0_0_0.3rem_rgba(166,227,75,0.4)]' : 'bg-gold') : 'bg-white/12'
+              }`}
+            />
+          ))}
+        </div>
+        {p.max > 1 && (
+          <span className={`shrink-0 text-[0.66rem] font-bold tabular-nums ${maxed ? 'text-toxic' : 'text-bone/50'}`}>
+            {p.level}/{p.max}
+          </span>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <div
-      className={`flex flex-col rounded-xl border p-[0.75rem] transition-colors ${
+      className={`flex flex-col overflow-hidden rounded-xl border transition-colors ${
         p.owned
           ? 'border-toxic/35 bg-gradient-to-b from-toxic/[0.08] to-black/35 shadow-[inset_0_1px_0_rgba(166,227,75,0.12)]'
           : 'border-white/10 bg-black/35 hover:border-white/20'
       }`}
     >
-      <div className="flex items-center gap-[0.65rem]">
-        <div
-          className={`flex h-[3.25rem] w-[5.3rem] shrink-0 items-center justify-center rounded-lg border ${
-            p.owned
-              ? 'border-white/10 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.06),rgba(0,0,0,0.6))] text-bone'
-              : 'border-white/6 bg-black/45 text-bone/45'
-          }`}
-        >
+      {p.showcase && (
+        <div className={`canvas-grid relative flex w-full items-center justify-center border-b border-white/10 ${p.showcaseTall ? 'h-[6.2rem]' : 'h-[5.4rem]'}`}>
           {p.icon}
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-[0.35rem]">
-            <span className="truncate text-[0.98rem] font-bold leading-tight">{p.title}</span>
-            {p.badge && (
-              <span
-                className={`shrink-0 rounded px-[0.38rem] py-[0.12rem] text-[0.6rem] font-bold uppercase tracking-wider ${
-                  p.badge.tone === 'green' ? 'border border-toxic/35 bg-toxic/20 text-toxic' : 'border border-white/10 bg-white/8 text-bone/65'
-                }`}
-              >
-                {p.badge.text}
-              </span>
-            )}
-          </div>
-          <div className="mt-[0.38rem] flex items-center gap-[0.4rem]">
-            <div className="flex flex-1 gap-[0.15rem]" aria-label={`Level ${p.level} of ${p.max}`}>
-              {Array.from({ length: p.max }, (_, i) => (
-                <span
-                  key={i}
-                  className={`h-[0.36rem] flex-1 rounded-sm transition-colors ${
-                    i < p.level ? (maxed ? 'bg-toxic shadow-[0_0_0.3rem_rgba(166,227,75,0.4)]' : 'bg-gold') : 'bg-white/12'
-                  }`}
-                />
-              ))}
+      )}
+      <div className="flex flex-1 flex-col p-[0.75rem]">
+        {p.showcase ? (
+          headerInfo
+        ) : (
+          <div className="flex items-center gap-[0.65rem]">
+            <div
+              className={`flex h-[3.25rem] w-[5.3rem] shrink-0 items-center justify-center rounded-lg border ${
+                p.owned
+                  ? 'border-white/10 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.06),rgba(0,0,0,0.6))] text-bone'
+                  : 'border-white/6 bg-black/45 text-bone/45'
+              }`}
+            >
+              {p.icon}
             </div>
-            {p.max > 1 && (
-              <span className={`shrink-0 text-[0.66rem] font-bold tabular-nums ${maxed ? 'text-toxic' : 'text-bone/50'}`}>
-                {p.level}/{p.max}
-              </span>
-            )}
+            <div className="min-w-0 flex-1">{headerInfo}</div>
           </div>
-        </div>
-      </div>
-
-      <p className="mt-[0.55rem] min-h-[2.1rem] text-[0.78rem] leading-snug text-bone/65">{p.desc}</p>
-
-      <dl className="mb-[0.65rem] mt-[0.4rem] space-y-[0.18rem] rounded-lg border border-white/6 bg-black/30 px-[0.55rem] py-[0.42rem] text-[0.78rem]">
-        {p.stats.map((s) => (
-          <div key={s.label} className="flex items-baseline justify-between gap-2 whitespace-nowrap">
-            <dt className="text-bone/50">{s.label}</dt>
-            <dd className="font-semibold tabular-nums">
-              {s.value}
-              {s.next && s.next !== s.value && <span className="font-bold text-toxic"> › {s.next}</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      {p.extra && <div className="mb-[0.4rem] mt-auto flex gap-[0.35rem]">{p.extra}</div>}
-
-      <button
-        className={`btn ${p.extra ? '' : 'mt-auto'} w-full px-[0.6rem] py-[0.52rem] text-[0.84rem] ${
-          p.cost === null ? 'btn-ghost' : !afford ? 'btn-ghost cursor-not-allowed text-bone/55' : p.owned ? 'btn-gold' : 'btn-primary'
-        }`}
-        disabled={p.cost === null}
-        aria-disabled={!afford}
-        title={p.cost !== null && !afford ? `You need ${(p.cost - p.coins).toLocaleString()} more coins` : undefined}
-        onClick={p.onBuy}
-      >
-        {p.label}
-        {p.cost !== null && (
-          <span className={`inline-flex items-center gap-[0.25rem] tabular-nums ${afford ? '' : 'text-blood'}`}>
-            <Coins className="h-[1em] w-[1em]" />
-            {p.cost.toLocaleString()}
-          </span>
         )}
-      </button>
+
+        <p className="mt-[0.5rem] min-h-[2.05rem] text-[0.76rem] leading-snug text-bone/65">{p.desc}</p>
+
+        <dl className="mb-[0.6rem] mt-[0.38rem] space-y-[0.16rem] rounded-lg border border-white/6 bg-black/30 px-[0.55rem] py-[0.4rem] text-[0.76rem]">
+          {p.stats.map((s) => (
+            <div key={s.label} className="flex items-baseline justify-between gap-2 whitespace-nowrap">
+              <dt className="text-bone/50">{s.label}</dt>
+              <dd className="font-semibold tabular-nums">
+                {s.value}
+                {s.next && s.next !== s.value && <span className="font-bold text-toxic"> › {s.next}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        {p.extra && <div className="mb-[0.4rem] mt-auto flex gap-[0.35rem]">{p.extra}</div>}
+
+        <button
+          className={`btn ${p.extra ? '' : 'mt-auto'} w-full px-[0.6rem] py-[0.5rem] text-[0.84rem] ${
+            p.cost === null ? 'btn-ghost' : !afford ? 'btn-ghost cursor-not-allowed text-bone/55' : p.owned ? 'btn-gold' : 'btn-primary'
+          }`}
+          disabled={p.cost === null}
+          aria-disabled={!afford}
+          title={p.cost !== null && !afford ? `You need ${(p.cost - p.coins).toLocaleString()} more coins` : undefined}
+          onClick={p.onBuy}
+        >
+          {p.label}
+          {p.cost !== null && (
+            <span className={`inline-flex items-center gap-[0.25rem] tabular-nums ${afford ? '' : 'text-blood'}`}>
+              <Coins className="h-[1em] w-[1em]" />
+              {p.cost.toLocaleString()}
+            </span>
+          )}
+        </button>
+      </div>
     </div>
   );
 }
@@ -249,9 +266,9 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                 {Array.from({ length: MAX_LOADOUT }, (_, i) => {
                   const id = loadout[i];
                   return id ? (
-                    <div key={i} className="flex items-center gap-[0.45rem] rounded-lg border border-white/15 bg-black/50 py-[0.28rem] pl-[0.4rem] pr-[0.65rem] shadow-inner">
+                    <div key={i} className="flex items-center gap-[0.45rem] rounded-lg border border-white/15 bg-black/50 py-[0.26rem] pl-[0.4rem] pr-[0.65rem] shadow-inner">
                       <kbd className="kbd">{i + 1}</kbd>
-                      <WeaponIcon id={id} className="h-[1.65rem] w-[3.6rem]" />
+                      <WeaponIcon id={id} className="h-[2rem] w-[4.4rem] object-contain" />
                       <span className="text-[0.8rem] font-semibold">{WEAPON_MAP[id].name}</span>
                     </div>
                   ) : (
@@ -277,7 +294,8 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
               return (
                 <Card
                   key={w.id}
-                  icon={<WeaponIcon id={w.id} className="w-[4.8rem]" dim={!owned} />}
+                  showcase
+                  icon={<WeaponIcon id={w.id} className="h-full w-full object-contain px-[0.5rem] py-[0.3rem]" dim={!owned} />}
                   title={w.name}
                   desc={w.desc}
                   level={lvl}
@@ -341,11 +359,13 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
               return (
                 <Card
                   key={d.id}
+                  showcase
+                  showcaseTall
                   icon={
                     d.kind === 'trap' ? (
-                      <TrapIcon id={d.id as TrapId} className={`h-[3rem] w-[4.9rem] ${owned ? '' : 'opacity-65'}`} />
+                      <TrapIcon id={d.id as TrapId} className={`h-full w-full object-contain ${owned ? '' : 'opacity-65'}`} />
                     ) : (
-                      <TurretIcon id={d.id as TurretId} level={lvl} className={`h-[3rem] w-[4.9rem] ${owned ? '' : 'opacity-65'}`} />
+                      <TurretIcon id={d.id as TurretId} level={lvl} className={`h-full w-full object-contain ${owned ? '' : 'opacity-65'}`} />
                     )
                   }
                   title={d.name}

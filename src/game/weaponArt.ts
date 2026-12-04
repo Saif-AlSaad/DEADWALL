@@ -14,14 +14,14 @@ export interface GunArt {
 }
 
 export const GUN_ART: Record<WeaponId, GunArt> = {
-  pistol: { muzzle: 40, bounds: [-3, -8, 42, 22], rear: [9, 9], front: [11, 13] },
-  smg: { muzzle: 50, bounds: [-24, -10, 52, 22], rear: [6, 9], front: [27, 5] },
-  shotgun: { muzzle: 66, bounds: [-40, -6, 68, 13], rear: [-2, 6], front: [35, 5] },
-  rifle: { muzzle: 69, bounds: [-38, -10, 70, 23], rear: [3, 9], front: [38, 4] },
-  sniper: { muzzle: 87, bounds: [-36, -16, 88, 16], rear: [-1, 9], front: [30, 5] },
-  minigun: { muzzle: 71, bounds: [-14, -17, 72, 18], rear: [2, 12], front: [4, -14] },
-  rocket: { muzzle: 52, bounds: [-40, -10, 54, 18], rear: [-4, 9], front: [12, 8] },
-  plasma: { muzzle: 62, bounds: [-24, -10, 64, 20], rear: [3, 10], front: [30, 7] },
+  pistol: { muzzle: 40, bounds: [-4, -8, 42, 23], rear: [9, 9], front: [11, 13] },
+  smg: { muzzle: 50, bounds: [-26, -10, 52, 23], rear: [6, 9], front: [27, 5] },
+  shotgun: { muzzle: 66, bounds: [-42, -6, 68, 13.5], rear: [-2, 6], front: [35, 5] },
+  rifle: { muzzle: 69, bounds: [-40, -10.5, 71, 25], rear: [3, 9], front: [38, 4] },
+  sniper: { muzzle: 87, bounds: [-38, -20, 89, 17], rear: [-1, 9], front: [30, 5] },
+  minigun: { muzzle: 71, bounds: [-16, -18.5, 72.5, 18.5], rear: [2, 12], front: [4, -14] },
+  rocket: { muzzle: 52, bounds: [-41, -12, 55.5, 16], rear: [-4, 9], front: [12, 8] },
+  plasma: { muzzle: 62, bounds: [-26, -12, 68, 19], rear: [3, 10], front: [30, 7] },
 };
 
 const BLACK = '#181b20';
