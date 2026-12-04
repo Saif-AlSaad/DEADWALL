@@ -9,10 +9,25 @@ export function WeaponIcon({ id, className, dim }: { id: WeaponId; className?: s
     const cv = ref.current;
     if (!cv) return;
     const c = cv.getContext('2d')!;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, cv.width, cv.height);
-    drawWeaponFit(c, id, cv.width, cv.height, 0.04, 0.3);
-  }, [id]);
+    const animated = !dim && (id === 'minigun' || id === 'plasma') && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const renderFrame = (t: number) => {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, cv.width, cv.height);
+      drawWeaponFit(c, id, cv.width, cv.height, 0.08, t);
+    };
+    if (!animated) {
+      renderFrame(0.3);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const frame = (now: number) => {
+      renderFrame((now - t0) / 1000);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [id, dim]);
   return <canvas ref={ref} width={256} height={112} className={`${className ?? ''} ${dim ? 'opacity-45 grayscale' : ''}`} aria-hidden="true" />;
 }
 
