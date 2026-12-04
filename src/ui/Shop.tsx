@@ -1,0 +1,435 @@
+import { useState, type ReactNode } from 'react';
+import {
+  ArrowDownToLine, ArrowUpFromLine, Bomb, BrickWall, Coins, Crosshair, Fence, Flame, Hammer, Heart, Package, Plane, Shield, Snowflake, Sword, Target, Timer,
+  TowerControl, Wrench, X,
+} from 'lucide-react';
+import {
+  BASE_UPGRADES, BASTION_TIERS, DEFENSES, ITEMS, MAX_ITEMS, MAX_LEVEL, MAX_LOADOUT, WEAPON_MAP, WEAPONS, baseCost, bastionTier, defenseLines, defenseUpgradeCost,
+  weaponStats, weaponUpgradeCost,
+  type BaseId, type ItemId, type Profile, type TrapId, type TurretId, type WeaponId,
+} from '../game/data';
+import type { Game } from '../game/engine';
+import { sound } from '../game/audio';
+import { TurretIcon, WeaponIcon } from './icons';
+
+const TABS = [
+  { id: 'weapons', label: 'Weapons', icon: Crosshair },
+  { id: 'defenses', label: 'Defenses', icon: TowerControl },
+  { id: 'base', label: 'Bastion', icon: BrickWall },
+  { id: 'supplies', label: 'Supplies', icon: Package },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+
+const BASE_ICONS: Record<BaseId, typeof Shield> = {
+  wall: BrickWall, armor: Shield, repair: Wrench, thorns: Sword, scavenger: Coins, marksman: Crosshair, reload: Timer,
+};
+const ITEM_ICONS: Record<ItemId, typeof Shield> = { grenade: Bomb, airstrike: Plane, cryo: Snowflake, kit: Hammer };
+const TRAP_ICONS: Record<TrapId, typeof Shield> = { wire: Fence, mines: Target, trench: Flame };
+
+interface Stat {
+  label: string;
+  value: string;
+  next?: string;
+}
+
+interface CardProps {
+  icon: ReactNode;
+  title: string;
+  desc: string;
+  level: number;
+  max: number;
+  owned: boolean;
+  stats: Stat[];
+  cost: number | null;
+  label: string;
+  coins: number;
+  onBuy: () => void;
+  badge?: { text: string; tone: 'green' | 'grey' };
+  extra?: ReactNode;
+}
+
+function Card(p: CardProps) {
+  const afford = p.cost !== null && p.coins >= p.cost;
+  return (
+    <div className={`flex flex-col rounded-lg border p-[0.7rem] ${p.owned ? 'border-toxic/30 bg-toxic/[0.05]' : 'border-white/10 bg-black/30'}`}>
+      <div className="flex items-center gap-[0.6rem]">
+        <div className={`flex h-[3.1rem] w-[5.2rem] shrink-0 items-center justify-center rounded-md ${p.owned ? 'bg-black/50 text-bone' : 'bg-black/40 text-bone/45'}`}>
+          {p.icon}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-[0.35rem]">
+            <span className="truncate text-[1rem] font-bold leading-tight">{p.title}</span>
+            {p.badge && (
+              <span className={`shrink-0 rounded px-[0.35rem] py-[0.1rem] text-[0.62rem] font-bold uppercase tracking-wider ${p.badge.tone === 'green' ? 'bg-toxic/20 text-toxic' : 'bg-white/10 text-bone/60'}`}>
+                {p.badge.text}
+              </span>
+            )}
+          </div>
+          <div className="mt-[0.35rem] flex w-full gap-[0.15rem]" aria-label={`Level ${p.level} of ${p.max}`}>
+            {Array.from({ length: p.max }, (_, i) => (
+              <span key={i} className={`h-[0.35rem] flex-1 rounded-sm ${i < p.level ? 'bg-gold' : 'bg-white/12'}`} />
+            ))}
+          </div>
+        </div>
+      </div>
+      <p className="mt-[0.5rem] min-h-[2.1rem] text-[0.78rem] leading-snug text-bone/65">{p.desc}</p>
+      <dl className="mb-[0.6rem] mt-[0.35rem] space-y-[0.1rem] text-[0.8rem]">
+        {p.stats.map((s) => (
+          <div key={s.label} className="flex items-baseline justify-between gap-2 whitespace-nowrap">
+            <dt className="text-bone/50">{s.label}</dt>
+            <dd className="font-semibold tabular-nums">
+              {s.value}
+              {s.next && s.next !== s.value && <span className="text-toxic"> › {s.next}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {p.extra && <div className="mb-[0.4rem] mt-auto flex gap-[0.35rem]">{p.extra}</div>}
+      <button
+        className={`btn ${p.extra ? '' : 'mt-auto'} w-full px-[0.6rem] py-[0.5rem] text-[0.85rem] ${
+          p.cost === null ? 'btn-ghost' : !afford ? 'btn-ghost cursor-not-allowed text-bone/60' : p.owned ? 'btn-gold' : 'btn-primary'
+        }`}
+        disabled={p.cost === null}
+        aria-disabled={!afford}
+        title={p.cost !== null && !afford ? `You need ${(p.cost - p.coins).toLocaleString()} more coins` : undefined}
+        onClick={p.onBuy}
+      >
+        {p.label}
+        {p.cost !== null && (
+          <span className={`inline-flex items-center gap-[0.25rem] ${afford ? '' : 'text-blood'}`}>
+            <Coins className="h-[1em] w-[1em]" />
+            {p.cost.toLocaleString()}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+}
+
+interface ShopProps {
+  profile: Profile;
+  game?: Game | null;
+  closeLabel: string;
+  onChange: () => void;
+  onClose: () => void;
+}
+
+export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps) {
+  const [tab, setTab] = useState<Tab>('weapons');
+  const [swapFor, setSwapFor] = useState<WeaponId | null>(null);
+  const coins = profile.coins;
+  const loadout = profile.loadout;
+
+  const commit = () => {
+    if (game) game.syncProfile();
+    onChange();
+  };
+  const equip = (id: WeaponId) => {
+    if (loadout.includes(id)) return;
+    if (loadout.length < MAX_LOADOUT) {
+      profile.loadout = [...loadout, id];
+      sound.play('reload');
+      commit();
+    } else setSwapFor(id);
+  };
+  const replaceSlot = (i: number) => {
+    if (!swapFor) return;
+    const lo = [...loadout];
+    const out = lo[i];
+    lo[i] = swapFor;
+    profile.loadout = lo;
+    if (profile.equipped === out) profile.equipped = swapFor;
+    setSwapFor(null);
+    sound.play('reload');
+    commit();
+  };
+  const stow = (id: WeaponId) => {
+    if (loadout.length <= 1) return;
+    profile.loadout = loadout.filter((w) => w !== id);
+    if (profile.equipped === id) profile.equipped = profile.loadout[0];
+    sound.play('click');
+    commit();
+  };
+
+  const spend = (cost: number, apply: () => void) => {
+    if (profile.coins < cost) {
+      sound.play('deny');
+      return;
+    }
+    profile.coins -= cost;
+    apply();
+    sound.play('buy');
+    commit();
+  };
+
+  const live = !!game && (game.state === 'playing' || game.state === 'intermission');
+  const missing = live && game ? Math.max(0, Math.ceil(game.baseMax - game.baseHp)) : 0;
+  const repairPay = Math.min(Math.ceil(missing * 0.5), coins);
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-[0.6rem] backdrop-blur-sm sm:p-[1rem]" role="dialog" aria-modal="true" aria-label="Armory">
+      <div className="panel pop-in flex max-h-full w-full max-w-[74rem] flex-col">
+        <header className="flex flex-wrap items-center gap-x-[1rem] gap-y-[0.5rem] border-b border-edge px-[1rem] py-[0.7rem]">
+          <h2 className="font-display text-[1.6rem] leading-none tracking-wide">ARMORY</h2>
+          <div className="flex items-center gap-[0.4rem] rounded-full bg-black/50 px-[0.8rem] py-[0.3rem] text-[1.05rem] font-bold text-gold ring-1 ring-gold/30">
+            <Coins className="h-[1.1rem] w-[1.1rem]" />
+            <span className="tabular-nums">{coins.toLocaleString()}</span>
+          </div>
+          <nav className="order-last flex w-full gap-[0.3rem] md:order-none md:ml-[0.5rem] md:w-auto" aria-label="Shop sections">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => {
+                  setTab(t.id);
+                  sound.play('click');
+                }}
+                aria-pressed={tab === t.id}
+                className={`flex flex-1 items-center justify-center gap-[0.4rem] rounded-md px-[0.8rem] py-[0.5rem] text-[0.85rem] font-bold uppercase tracking-wider transition-colors md:flex-none ${
+                  tab === t.id ? 'bg-bone text-ink' : 'bg-white/5 text-bone/70 hover:bg-white/12 hover:text-bone'
+                }`}
+              >
+                <t.icon className="hidden h-[1rem] w-[1rem] sm:block" />
+                {t.label}
+              </button>
+            ))}
+          </nav>
+          <button className="btn btn-primary ml-auto px-[0.9rem] py-[0.5rem] text-[0.85rem]" onClick={onClose}>
+            <X className="h-[1rem] w-[1rem]" />
+            {closeLabel}
+          </button>
+        </header>
+
+        <div className="thin-scroll grid grid-cols-2 gap-[0.6rem] overflow-y-auto p-[0.8rem] md:grid-cols-4">
+          {tab === 'weapons' && (
+            <div className="col-span-2 flex flex-wrap items-center gap-[0.6rem] rounded-lg border border-toxic/25 bg-toxic/[0.05] px-[0.8rem] py-[0.55rem] md:col-span-4">
+              <div className="mr-[0.4rem]">
+                <div className="text-[0.72rem] font-bold uppercase tracking-[0.2em] text-toxic">Battle loadout</div>
+                <div className="text-[0.78rem] text-bone/60">Carry up to {MAX_LOADOUT} guns. The rest wait in storage.</div>
+              </div>
+              <div className="flex flex-1 flex-wrap gap-[0.4rem]">
+                {Array.from({ length: MAX_LOADOUT }, (_, i) => {
+                  const id = loadout[i];
+                  return id ? (
+                    <div key={i} className="flex items-center gap-[0.4rem] rounded-md border border-white/15 bg-black/45 py-[0.25rem] pl-[0.45rem] pr-[0.6rem]">
+                      <span className="text-[0.7rem] font-bold text-bone/50">{i + 1}</span>
+                      <WeaponIcon id={id} className="h-[1.6rem] w-[3.6rem]" />
+                      <span className="text-[0.8rem] font-semibold">{WEAPON_MAP[id].name}</span>
+                    </div>
+                  ) : (
+                    <div key={i} className="flex h-[2.25rem] min-w-[8rem] items-center justify-center rounded-md border border-dashed border-white/20 text-[0.75rem] text-bone/40">
+                      Slot {i + 1} empty
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {tab === 'weapons' &&
+            WEAPONS.map((w) => {
+              const lvl = profile.weapons[w.id];
+              const owned = lvl > 0;
+              const slot = loadout.indexOf(w.id);
+              const cur = weaponStats(w.id, Math.max(1, lvl));
+              const nx = owned && lvl < MAX_LEVEL ? weaponStats(w.id, lvl + 1) : null;
+              const cost = !owned ? w.cost : lvl < MAX_LEVEL ? weaponUpgradeCost(w.id, lvl) : null;
+              const dmg = (d: number) => (w.pellets > 1 ? `${d}×${w.pellets}` : `${d}`);
+              return (
+                <Card
+                  key={w.id}
+                  icon={<WeaponIcon id={w.id} className="w-[4.8rem]" dim={!owned} />}
+                  title={w.name}
+                  desc={w.desc}
+                  level={lvl}
+                  max={MAX_LEVEL}
+                  owned={owned}
+                  coins={coins}
+                  cost={cost}
+                  label={!owned ? 'Buy' : lvl < MAX_LEVEL ? 'Upgrade' : 'Maxed'}
+                  stats={[
+                    { label: 'Damage', value: dmg(cur.dmg), next: nx ? dmg(nx.dmg) : undefined },
+                    { label: 'Rounds / min', value: `${Math.round(cur.rate * 60)}`, next: nx ? `${Math.round(nx.rate * 60)}` : undefined },
+                    { label: 'Magazine', value: `${cur.mag}`, next: nx ? `${nx.mag}` : undefined },
+                    { label: 'Reload', value: `${cur.reload.toFixed(1)}s`, next: nx ? `${nx.reload.toFixed(1)}s` : undefined },
+                  ]}
+                  badge={owned ? (slot >= 0 ? { text: `Slot ${slot + 1}`, tone: 'green' } : { text: 'Storage', tone: 'grey' }) : undefined}
+                  extra={
+                    owned ? (
+                      slot >= 0 ? (
+                        <button
+                          className="btn btn-ghost flex-1 px-[0.5rem] py-[0.35rem] text-[0.72rem]"
+                          disabled={loadout.length <= 1}
+                          title={loadout.length <= 1 ? 'You must carry at least one gun' : 'Move to storage'}
+                          onClick={() => stow(w.id)}
+                        >
+                          <ArrowDownToLine className="h-[0.9rem] w-[0.9rem]" />
+                          Stow
+                        </button>
+                      ) : (
+                        <button className="btn btn-ghost flex-1 border-toxic/50 px-[0.5rem] py-[0.35rem] text-[0.72rem] text-toxic" onClick={() => equip(w.id)}>
+                          <ArrowUpFromLine className="h-[0.9rem] w-[0.9rem]" />
+                          {loadout.length < MAX_LOADOUT ? 'Equip' : 'Swap in'}
+                        </button>
+                      )
+                    ) : undefined
+                  }
+                  onBuy={() =>
+                    cost !== null &&
+                    spend(cost, () => {
+                      profile.weapons[w.id] = lvl + 1;
+                      if (!owned) {
+                        if (profile.loadout.length < MAX_LOADOUT) {
+                          profile.loadout = [...profile.loadout, w.id];
+                          profile.equipped = w.id;
+                        } else {
+                          setSwapFor(w.id);
+                        }
+                      }
+                    })
+                  }
+                />
+              );
+            })}
+
+          {tab === 'defenses' &&
+            DEFENSES.map((d) => {
+              const lvl = profile.defenses[d.id];
+              const owned = lvl > 0;
+              const cur = defenseLines(d.id, Math.max(1, lvl));
+              const nx = owned && lvl < MAX_LEVEL ? defenseLines(d.id, lvl + 1) : null;
+              const cost = !owned ? d.cost : lvl < MAX_LEVEL ? defenseUpgradeCost(d.id, lvl) : null;
+              const TrapIcon = d.kind === 'trap' ? TRAP_ICONS[d.id as TrapId] : null;
+              return (
+                <Card
+                  key={d.id}
+                  icon={
+                    TrapIcon ? (
+                      <TrapIcon className="h-[1.9rem] w-[1.9rem]" />
+                    ) : (
+                      <TurretIcon id={d.id as TurretId} level={lvl} className={`h-[3rem] w-[3rem] ${owned ? '' : 'opacity-60'}`} />
+                    )
+                  }
+                  title={d.name}
+                  desc={d.desc}
+                  level={lvl}
+                  max={MAX_LEVEL}
+                  owned={owned}
+                  coins={coins}
+                  cost={cost}
+                  label={!owned ? (d.kind === 'turret' ? 'Build' : 'Install') : lvl < MAX_LEVEL ? 'Upgrade' : 'Maxed'}
+                  stats={cur.map(([label, value], i) => ({ label, value, next: nx ? nx[i][1] : undefined }))}
+                  onBuy={() => cost !== null && spend(cost, () => (profile.defenses[d.id] = lvl + 1))}
+                />
+              );
+            })}
+
+          {tab === 'base' && (
+            <>
+              {BASE_UPGRADES.map((b) => {
+                const lvl = profile.base[b.id];
+                const cost = lvl < b.max ? baseCost(b.id, lvl) : null;
+                const Icon = BASE_ICONS[b.id];
+                const stats: Stat[] = [
+                  { label: 'Effect', value: lvl > 0 || b.id === 'wall' ? b.effect(lvl) : 'None', next: lvl < b.max ? b.effect(lvl + 1) : undefined },
+                ];
+                if (b.id === 'wall') {
+                  const cur = bastionTier(game ? game.level : 1);
+                  stats.push({ label: 'Bastion', value: BASTION_TIERS[cur], next: game && bastionTier(game.level + 1) !== cur ? BASTION_TIERS[bastionTier(game.level + 1)] : undefined });
+                }
+                return (
+                  <Card
+                    key={b.id}
+                    icon={<Icon className="h-[1.9rem] w-[1.9rem]" />}
+                    title={b.name}
+                    desc={b.desc}
+                    level={lvl}
+                    max={b.max}
+                    owned={lvl > 0}
+                    coins={coins}
+                    cost={cost}
+                    label={lvl < b.max ? 'Upgrade' : 'Maxed'}
+                    stats={stats}
+                    onBuy={() => cost !== null && spend(cost, () => (profile.base[b.id] = lvl + 1))}
+                  />
+                );
+              })}
+              <Card
+                icon={<Heart className="h-[1.9rem] w-[1.9rem]" />}
+                title="Emergency Repair"
+                desc={live ? 'Pay the crew to patch the wall right now.' : 'Only available during a battle.'}
+                level={0}
+                max={1}
+                owned={false}
+                coins={coins}
+                cost={live && missing > 0 && repairPay > 0 ? repairPay : null}
+                label={!live ? 'In battle only' : missing > 0 ? 'Repair' : 'Wall intact'}
+                stats={[
+                  { label: 'Wall', value: live && game ? `${Math.ceil(game.baseHp)} / ${game.baseMax}` : '—' },
+                  { label: 'Restores', value: live ? `+${Math.min(missing, repairPay * 2)} HP` : '—' },
+                ]}
+                onBuy={() =>
+                  game &&
+                  repairPay > 0 &&
+                  spend(repairPay, () => {
+                    game.baseHp = Math.min(game.baseMax, game.baseHp + repairPay * 2);
+                  })
+                }
+              />
+            </>
+          )}
+
+          {tab === 'supplies' &&
+            ITEMS.map((it) => {
+              const n = profile.items[it.id];
+              const Icon = ITEM_ICONS[it.id];
+              return (
+                <Card
+                  key={it.id}
+                  icon={<Icon className="h-[1.9rem] w-[1.9rem]" />}
+                  title={it.name}
+                  desc={it.desc}
+                  level={n}
+                  max={MAX_ITEMS}
+                  owned={n > 0}
+                  coins={coins}
+                  cost={n < MAX_ITEMS ? it.cost : null}
+                  label={n < MAX_ITEMS ? 'Buy one' : 'Full'}
+                  stats={[
+                    { label: 'In stock', value: `${n} / ${MAX_ITEMS}` },
+                    { label: 'Hotkey', value: it.key },
+                  ]}
+                  onBuy={() => n < MAX_ITEMS && spend(it.cost, () => (profile.items[it.id] = n + 1))}
+                />
+              );
+            })}
+        </div>
+      </div>
+
+      {swapFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-[1rem]" role="dialog" aria-modal="true" aria-label="Swap loadout">
+          <div className="panel pop-in w-full max-w-[34rem] p-[1.2rem]">
+            <h3 className="font-display text-[1.4rem] leading-none tracking-wide">LOADOUT FULL</h3>
+            <p className="mt-[0.5rem] text-[0.9rem] text-bone/70">
+              You can carry {MAX_LOADOUT} guns. Pick one to send to storage for the <b className="text-bone">{WEAPON_MAP[swapFor].name}</b>.
+            </p>
+            <div className="mt-[0.9rem] grid gap-[0.5rem]">
+              {loadout.map((id, i) => (
+                <button key={id} className="flex items-center gap-[0.7rem] rounded-lg border-2 border-white/12 bg-black/40 px-[0.7rem] py-[0.5rem] text-left transition-colors hover:border-blood/70 hover:bg-blood/10 focus-visible:outline-2 focus-visible:outline-gold" onClick={() => replaceSlot(i)}>
+                  <span className="text-[0.8rem] font-bold text-bone/50">{i + 1}</span>
+                  <WeaponIcon id={id} className="h-[2rem] w-[4.6rem]" />
+                  <span className="flex-1">
+                    <span className="block text-[0.95rem] font-bold">{WEAPON_MAP[id].name}</span>
+                    <span className="block text-[0.75rem] text-bone/55">Level {profile.weapons[id]} · goes to storage</span>
+                  </span>
+                  <span className="text-[0.75rem] font-bold uppercase tracking-wider text-blood">Replace</span>
+                </button>
+              ))}
+            </div>
+            <button className="btn btn-ghost mt-[0.9rem] w-full text-[0.85rem]" onClick={() => setSwapFor(null)} autoFocus>
+              Keep {WEAPON_MAP[swapFor].name} in storage
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

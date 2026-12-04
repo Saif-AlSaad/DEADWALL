@@ -1,0 +1,52 @@
+import { newProfile, normalizeLoadout, type Profile } from './data';
+
+const KEY = 'last-bastion-save-v1';
+
+export interface SaveData {
+  profile: Profile;
+  unlocked: number; // highest campaign level available
+  stars: number[]; // stars per level (index = level - 1)
+  endlessBest: number;
+  kills: number;
+  muted: boolean;
+}
+
+export function freshSave(): SaveData {
+  return { profile: newProfile(0), unlocked: 1, stars: [], endlessBest: 0, kills: 0, muted: false };
+}
+
+export function loadSave(): SaveData {
+  const d = freshSave();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return d;
+    const p = JSON.parse(raw) as Partial<SaveData>;
+    const pp = (p.profile ?? {}) as Partial<Profile>;
+    const out: SaveData = {
+      ...d,
+      ...p,
+      stars: Array.isArray(p.stars) ? p.stars : [],
+      profile: {
+        ...d.profile,
+        ...pp,
+        weapons: { ...d.profile.weapons, ...pp.weapons },
+        defenses: { ...d.profile.defenses, ...pp.defenses },
+        base: { ...d.profile.base, ...pp.base },
+        items: { ...d.profile.items, ...pp.items },
+        loadout: Array.isArray(pp.loadout) ? [...pp.loadout] : [],
+      },
+    };
+    normalizeLoadout(out.profile);
+    return out;
+  } catch {
+    return d;
+  }
+}
+
+export function writeSave(s: SaveData) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* storage unavailable: play without persistence */
+  }
+}
