@@ -800,8 +800,10 @@ export class Renderer {
 
   private drawTraps(c: Ctx, g: Game, t: number) {
     const D = g.profile.defenses;
-    const y0 = LANE_TOP - 16;
-    const y1 = LANE_BOTTOM + 14;
+    const slotTop = Math.min(...TURRET_IDS.map((id) => TURRET_SLOT[id]));
+    const slotBot = Math.max(...TURRET_IDS.map((id) => TURRET_SLOT[id]));
+    const y0 = Math.min(LANE_TOP - 16, slotTop - 20);
+    const y1 = Math.max(LANE_BOTTOM + 14, slotBot + 20);
     if (D.trench > 0) {
       // Scorched earth rim + reinforced steel trench walls + charred iron grates
       c.fillStyle = '#181412';
