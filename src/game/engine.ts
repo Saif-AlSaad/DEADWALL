@@ -659,55 +659,48 @@ export class Game {
     for (const id of P.loadout) {
       const s = this.slots[id];
       const st = weaponStats(id, P.weapons[id]);
-      if (s.reloadT > 0) {
-        s.reloadT -= dt;
-        if (s.reloadT <= 0) this.mags[id] = st.mag;
-      } else if (this.input.firing && this.mags[id] <= 0) this.reloadGun(id);
-    }
-    if (!this.input.firing) return;
-    const aimA = this.hero.angle;
-    let primary = P.equipped;
-    for (const id of P.loadout) {
-      const st = weaponStats(id, P.weapons[id]);
-      const s = this.slots[id];
-      s.cd -= dt;
+      if (s.cd > 0) s.cd -= dt;
       if (s.reloadT > 0) {
         s.reloadT -= dt;
         if (s.reloadT <= 0) this.mags[id] = st.mag;
       }
       if (this.mags[id] > st.mag) this.mags[id] = st.mag;
-      if (s.cd > 0 || s.reloadT > 0) continue;
-      if (this.mags[id] <= 0) {
-        this.reloadGun(id);
-        continue;
-      }
-      const def = WEAPON_MAP[id];
-      const mx = HERO_X + Math.cos(aimA) * def.len;
-      const my = HERO_Y + Math.sin(aimA) * def.len;
-      const dmg = st.dmg * (1 + 0.1 * P.base.marksman);
-      for (let i = 0; i < def.pellets; i++) {
-        const a = aimA + (Math.random() - 0.5) * 2 * def.spread;
-        this.projectiles.push({
-          x: mx, y: my, dx: Math.cos(a), dy: Math.sin(a), speed: def.speed * rand(0.95, 1.05), dmg, type: def.type,
-          kind: id === 'rocket' ? 'rocket' : id === 'plasma' ? 'plasma' : 'bullet',
-          pierce: def.pierce, hit: [], splash: def.splash,
-          maxDist: def.splash ? (ay < HORIZON ? 2500 : Math.max(60, Math.hypot(ax - mx, ay - my))) : 0,
-          dist: 0, crit: def.crit, knock: def.knock, hero: true, counted: false, dead: false,
-        });
-      }
-      this.stats.shots += def.pellets;
-      this.mags[id]--;
-      s.cd = 1 / st.rate;
-      if (id === primary || this.hero.flash <= 0) primary = id;
-      this.hero.recoil = 1;
-      this.hero.flash = 0.05;
-      this.shake = Math.min(12, this.shake + def.shake * 0.35);
-      this.sfx(id);
-      if (id !== 'rocket' && id !== 'plasma' && this.particles.length < 600) {
-        this.particles.push({ x: HERO_X + 4, y: HERO_Y - 2, vx: rand(-90, -30), vy: rand(-160, -90), life: 0.7, max: 0.7, size: 2, color: '#e8c15a', g: 700, kind: 0, floor: 238 });
-      }
-      if (this.mags[id] <= 0) this.reloadGun(id);
     }
+    if (!this.input.firing) return;
+    const id = P.equipped;
+    const st = weaponStats(id, P.weapons[id]);
+    const s = this.slots[id];
+    if (s.cd > 0 || s.reloadT > 0) return;
+    if (this.mags[id] <= 0) {
+      this.reloadGun(id);
+      return;
+    }
+    const aimA = this.hero.angle;
+    const def = WEAPON_MAP[id];
+    const mx = HERO_X + Math.cos(aimA) * def.len;
+    const my = HERO_Y + Math.sin(aimA) * def.len;
+    const dmg = st.dmg * (1 + 0.1 * P.base.marksman);
+    for (let i = 0; i < def.pellets; i++) {
+      const a = aimA + (Math.random() - 0.5) * 2 * def.spread;
+      this.projectiles.push({
+        x: mx, y: my, dx: Math.cos(a), dy: Math.sin(a), speed: def.speed * rand(0.95, 1.05), dmg, type: def.type,
+        kind: id === 'rocket' ? 'rocket' : id === 'plasma' ? 'plasma' : 'bullet',
+        pierce: def.pierce, hit: [], splash: def.splash,
+        maxDist: def.splash ? (ay < HORIZON ? 2500 : Math.max(60, Math.hypot(ax - mx, ay - my))) : 0,
+        dist: 0, crit: def.crit, knock: def.knock, hero: true, counted: false, dead: false,
+      });
+    }
+    this.stats.shots += def.pellets;
+    this.mags[id]--;
+    s.cd = 1 / st.rate;
+    this.hero.recoil = 1;
+    this.hero.flash = 0.05;
+    this.shake = Math.min(12, this.shake + def.shake * 0.35);
+    this.sfx(id);
+    if (id !== 'rocket' && id !== 'plasma' && this.particles.length < 600) {
+      this.particles.push({ x: HERO_X + 4, y: HERO_Y - 2, vx: rand(-90, -30), vy: rand(-160, -90), life: 0.7, max: 0.7, size: 2, color: '#e8c15a', g: 700, kind: 0, floor: 238 });
+    }
+    if (this.mags[id] <= 0) this.reloadGun(id);
   }
 
   // ----------------------------------------------------------------- items
