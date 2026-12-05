@@ -138,38 +138,17 @@ export function HudBottom({ hud, profile, portrait, onWeapon, onItem, onReload }
   const lowAmmo = !!sel && sel.mag <= sel.magMax * 0.25;
 
   return (
-    <div className={`flex flex-wrap items-end gap-[0.5rem] p-[0.55rem] ${portrait ? 'justify-center' : 'justify-between'}`}>
-      {/* active weapon + reload */}
-      <div className="chip pointer-events-auto flex items-center gap-[0.7rem] px-[0.75rem] py-[0.5rem]">
-        <WeaponIcon id={hud.weapon} className="h-[2.15rem] w-[5rem]" />
-        <div className="min-w-[6.8rem]">
-          <div className="truncate text-[0.66rem] font-bold uppercase leading-none tracking-[0.16em] text-bone/55">{WEAPON_MAP[hud.weapon].name}</div>
-          {reloading ? (
-            <div className="mt-[0.4rem]">
-              <Bar value={sel.reload} color="#ffc94a" glow />
-              <div className="mt-[0.25rem] text-[0.66rem] font-bold uppercase leading-none tracking-[0.18em] text-gold">Reloading</div>
-            </div>
-          ) : (
-            <div className={`mt-[0.25rem] font-display text-[1.72rem] leading-none tabular-nums ${lowAmmo ? 'text-blood' : ''}`}>
-              {sel?.mag ?? 0}
-              <span className="text-[0.85rem] text-bone/45"> / {sel?.magMax ?? 0}</span>
-            </div>
-          )}
-        </div>
-        <button
-          className="hud-btn h-[2.55rem] gap-[0.3rem] px-[0.65rem] text-[0.75rem] font-bold"
-          onClick={onReload}
-          disabled={!!reloading || !sel || sel.mag >= sel.magMax}
-          title="Reload (R)"
-          aria-label="Reload active weapon"
-        >
-          <RotateCw className="h-[1rem] w-[1rem]" />
-          <span>R</span>
-        </button>
-      </div>
+    <div
+      className={
+        portrait
+          ? 'flex flex-wrap items-end justify-center gap-[0.5rem] p-[0.55rem]'
+          : 'grid grid-cols-[1fr_auto_1fr] items-end gap-[0.5rem] p-[0.55rem]'
+      }
+    >
+      {!portrait && <div aria-hidden="true" />}
 
-      {/* loadout dock */}
-      <div className="pointer-events-auto flex items-center gap-[0.42rem]" role="toolbar" aria-label="Loadout">
+      {/* center dock: loadout slots + active ammo & reload */}
+      <div className="pointer-events-auto flex flex-wrap items-end justify-center gap-[0.42rem]" role="toolbar" aria-label="Loadout">
         {Array.from({ length: MAX_LOADOUT }, (_, i) => {
           const s = hud.slots[i];
           if (!s)
@@ -204,10 +183,40 @@ export function HudBottom({ hud, profile, portrait, onWeapon, onItem, onReload }
             </button>
           );
         })}
+
+        {/* active ammo & reload paired with center loadout */}
+        <div className="chip flex h-[3.2rem] items-center gap-[0.55rem] px-[0.65rem]">
+          <div className="min-w-[5.4rem]">
+            <div className="truncate text-[0.58rem] font-bold uppercase leading-none tracking-[0.14em] text-bone/55">
+              {WEAPON_MAP[hud.weapon].name}
+            </div>
+            {reloading ? (
+              <div className="mt-[0.32rem]">
+                <Bar value={sel.reload} color="#ffc94a" glow />
+                <div className="mt-[0.2rem] text-[0.58rem] font-bold uppercase leading-none tracking-[0.16em] text-gold">Reloading</div>
+              </div>
+            ) : (
+              <div className={`mt-[0.18rem] font-display text-[1.35rem] leading-none tabular-nums ${lowAmmo ? 'text-blood' : ''}`}>
+                {sel?.mag ?? 0}
+                <span className="text-[0.78rem] text-bone/45"> / {sel?.magMax ?? 0}</span>
+              </div>
+            )}
+          </div>
+          <button
+            className="hud-btn h-[2.25rem] gap-[0.25rem] px-[0.55rem] text-[0.72rem] font-bold"
+            onClick={onReload}
+            disabled={!!reloading || !sel || sel.mag >= sel.magMax}
+            title="Reload (R)"
+            aria-label="Reload active weapon"
+          >
+            <RotateCw className="h-[0.95rem] w-[0.95rem]" />
+            <span>R</span>
+          </button>
+        </div>
       </div>
 
       {/* consumables */}
-      <div className="pointer-events-auto flex gap-[0.42rem]" role="toolbar" aria-label="Supplies">
+      <div className={`pointer-events-auto flex gap-[0.42rem] ${portrait ? '' : 'justify-self-end'}`} role="toolbar" aria-label="Supplies">
         {ITEMS.map((it) => {
           const Icon = ITEM_ICONS[it.id];
           const n = profile.items[it.id];
