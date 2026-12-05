@@ -1,4 +1,4 @@
-import { Bomb, Castle, Coins, Hammer, Pause, Plane, RotateCw, Shield, ShoppingCart, Skull, Snowflake, Volume2, VolumeX } from 'lucide-react';
+import { Bomb, Castle, Coins, Hammer, Pause, Plane, Shield, ShoppingCart, Skull, Snowflake, Volume2, VolumeX } from 'lucide-react';
 import { BASTION_TIERS, ITEMS, MAX_LOADOUT, WEAPON_MAP, type ItemId, type Profile, type WeaponId } from '../game/data';
 import type { Hud } from '../game/engine';
 import { WeaponIcon } from './icons';
@@ -129,14 +129,9 @@ interface BottomProps {
   portrait: boolean;
   onWeapon: (id: WeaponId) => void;
   onItem: (id: ItemId) => void;
-  onReload: () => void;
 }
 
-export function HudBottom({ hud, profile, portrait, onWeapon, onItem, onReload }: BottomProps) {
-  const sel = hud.slots.find((s) => s.id === hud.weapon) ?? hud.slots[0];
-  const reloading = sel && sel.reload >= 0;
-  const lowAmmo = !!sel && sel.mag <= sel.magMax * 0.25;
-
+export function HudBottom({ hud, profile, portrait, onWeapon, onItem }: BottomProps) {
   return (
     <div
       className={
@@ -172,47 +167,30 @@ export function HudBottom({ hud, profile, portrait, onWeapon, onItem, onReload }
               onClick={() => onWeapon(s.id)}
               aria-pressed={active}
               aria-label={WEAPON_MAP[s.id].name}
-              title={`${WEAPON_MAP[s.id].name} (${i + 1})`}
+              title={`${WEAPON_MAP[s.id].name} (${i + 1}) · Click or R to reload all`}
             >
               <span className={`absolute left-[0.32rem] top-[0.18rem] text-[0.6rem] font-bold leading-none ${active ? 'text-toxic' : 'text-bone/50'}`}>{i + 1}</span>
               <WeaponIcon id={s.id} className={`mt-[0.3rem] w-[3.45rem] ${active ? '' : 'opacity-65'}`} />
               <span className={`text-[0.68rem] font-bold leading-none tabular-nums ${s.reload >= 0 ? 'text-gold' : low ? 'text-blood' : 'text-bone/75'}`}>
-                {s.reload >= 0 ? '···' : s.mag}
+                {s.reload >= 0 ? (
+                  '···'
+                ) : (
+                  <>
+                    {s.mag}
+                    <span className="text-[0.54rem] text-bone/40">/{s.magMax}</span>
+                  </>
+                )}
               </span>
-              {active && <span className="absolute inset-x-[0.38rem] bottom-[0.2rem] h-[0.14rem] rounded-full bg-toxic shadow-[0_0_0.35rem_#a6e34b]" />}
+              {s.reload >= 0 ? (
+                <span className="absolute inset-x-[0.38rem] bottom-[0.2rem] h-[0.16rem] overflow-hidden rounded-full bg-black/75">
+                  <span className="block h-full bg-gold shadow-[0_0_0.35rem_#ffc94a]" style={{ width: `${Math.max(0, Math.min(1, s.reload)) * 100}%` }} />
+                </span>
+              ) : (
+                active && <span className="absolute inset-x-[0.38rem] bottom-[0.2rem] h-[0.14rem] rounded-full bg-toxic shadow-[0_0_0.35rem_#a6e34b]" />
+              )}
             </button>
           );
         })}
-
-        {/* active ammo & reload paired with center loadout */}
-        <div className="chip flex h-[3.2rem] items-center gap-[0.55rem] px-[0.65rem]">
-          <div className="min-w-[5.4rem]">
-            <div className="truncate text-[0.58rem] font-bold uppercase leading-none tracking-[0.14em] text-bone/55">
-              {WEAPON_MAP[hud.weapon].name}
-            </div>
-            {reloading ? (
-              <div className="mt-[0.32rem]">
-                <Bar value={sel.reload} color="#ffc94a" glow />
-                <div className="mt-[0.2rem] text-[0.58rem] font-bold uppercase leading-none tracking-[0.16em] text-gold">Reloading</div>
-              </div>
-            ) : (
-              <div className={`mt-[0.18rem] font-display text-[1.35rem] leading-none tabular-nums ${lowAmmo ? 'text-blood' : ''}`}>
-                {sel?.mag ?? 0}
-                <span className="text-[0.78rem] text-bone/45"> / {sel?.magMax ?? 0}</span>
-              </div>
-            )}
-          </div>
-          <button
-            className="hud-btn h-[2.25rem] gap-[0.25rem] px-[0.55rem] text-[0.72rem] font-bold"
-            onClick={onReload}
-            disabled={!!reloading || !sel || sel.mag >= sel.magMax}
-            title="Reload (R)"
-            aria-label="Reload active weapon"
-          >
-            <RotateCw className="h-[0.95rem] w-[0.95rem]" />
-            <span>R</span>
-          </button>
-        </div>
       </div>
 
       {/* consumables */}

@@ -269,7 +269,16 @@ export function GameScreen(p: Props) {
         </div>
 
         <div className={vp.portrait ? '' : 'pointer-events-none absolute inset-x-0 bottom-0 z-10'}>
-          <HudBottom hud={hud} profile={p.profile} portrait={vp.portrait} onWeapon={(id) => game.selectWeapon(id)} onItem={useItem} onReload={() => game.reload()} />
+          <HudBottom
+            hud={hud}
+            profile={p.profile}
+            portrait={vp.portrait}
+            onWeapon={(id) => {
+              game.selectWeapon(id);
+              game.reload();
+            }}
+            onItem={useItem}
+          />
         </div>
         {vp.portrait && <p className="px-[1rem] pt-[0.4rem] text-center text-[0.8rem] text-bone/50">Tip: rotate your device for a bigger battlefield.</p>}
       </div>

@@ -615,17 +615,23 @@ export class Game {
     this.selectWeapon(lo[(i + dir + lo.length) % lo.length]);
   }
 
+  /** Reloads all carried weapons that are not already full or reloading. */
   reload() {
-    this.reloadGun(this.profile.equipped);
+    let any = false;
+    for (const id of this.profile.loadout) {
+      if (this.reloadGun(id, false)) any = true;
+    }
+    if (any) this.sfx('reload');
   }
 
   /** Reload one specific carried gun (each gun reloads independently). */
-  reloadGun(id: WeaponId) {
+  reloadGun(id: WeaponId, playSfx = true): boolean {
     const st = weaponStats(id, this.profile.weapons[id]);
     const s = this.slots[id];
-    if (!s || s.reloadT > 0 || this.mags[id] >= st.mag) return;
+    if (!s || s.reloadT > 0 || this.mags[id] >= st.mag) return false;
     s.reloadT = st.reload * (1 - 0.08 * this.profile.base.reload);
-    if (id === this.profile.equipped) this.sfx('reload');
+    if (playSfx && id === this.profile.equipped) this.sfx('reload');
+    return true;
   }
 
   private updateHero(dt: number) {
@@ -700,7 +706,7 @@ export class Game {
       if (id !== 'rocket' && id !== 'plasma' && this.particles.length < 600) {
         this.particles.push({ x: HERO_X + 4, y: HERO_Y - 2, vx: rand(-90, -30), vy: rand(-160, -90), life: 0.7, max: 0.7, size: 2, color: '#e8c15a', g: 700, kind: 0, floor: 238 });
       }
-      if (this.mags[id] <= 0) this.reload();
+      if (this.mags[id] <= 0) this.reloadGun(id);
     }
   }
 
