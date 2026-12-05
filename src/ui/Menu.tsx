@@ -3,7 +3,7 @@ import {
   ArrowLeft, ChevronRight, CircleHelp, Coins, Crosshair, Infinity as InfinityIcon, Lock, Maximize, Play, Shield, ShoppingCart, Skull, Star, Swords, Trash2,
   Volume2, VolumeX,
 } from 'lucide-react';
-import { BASTION_TIERS, CAMPAIGN_LEVELS, ZOMBIES, bastionTier, clamp, newProfile } from '../game/data';
+import { BASTION_TIERS, CAMPAIGN_LEVELS, ZOMBIE_LIST, ZOMBIES, bastionTier, clamp, newProfile, type ZombieId } from '../game/data';
 import { Game } from '../game/engine';
 import { Renderer } from '../game/render';
 import { bossFor, isBossLevel, newTypeAt, typesAt } from '../game/waves';
@@ -134,10 +134,12 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
   const vp = useViewport();
   const [armory, setArmory] = useState(false);
   const [help, setHelp] = useState(false);
+  const [helpTab, setHelpTab] = useState<'manual' | 'bestiary'>('manual');
   const [confirmReset, setConfirmReset] = useState(false);
   const current = Math.min(save.unlocked, CAMPAIGN_LEVELS);
   const totalStars = save.stars.reduce((a, b) => a + (b ?? 0), 0);
   const [sel, setSel] = useState(current);
+  const [inspectId, setInspectId] = useState<ZombieId | null>(null);
   const [tierSel, setTierSel] = useState(bastionTier(current));
   const tiers = BASTION_TIERS.map((name, i) => ({ name, from: i * 10 + 1, to: i * 10 + 10 }));
   // the era shown in the panel always follows the selected level
@@ -153,6 +155,8 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
   const fresh = newTypeAt(sel);
   const roster = typesAt(sel);
   const featured = boss ?? fresh ?? roster[roster.length - 1];
+  const shown = inspectId ? ZOMBIES[inspectId] : featured;
+  const shownIsBoss = !!shown.boss;
   const reward = (60 + 30 * sel) * (boss ? 2 : 1);
 
   return (
@@ -233,8 +237,8 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
               accent="bone"
               icon={<CircleHelp className="h-[1.4rem] w-[1.4rem]" />}
               title="HOW TO PLAY"
-              sub="Controls and survival tips"
-              onClick={click(() => setHelp(true))}
+              sub="Controls, survival tips & zombie bestiary"
+              onClick={click(() => { setHelpTab('manual'); setHelp(true); })}
             />
 
             <footer className="mt-[0.35rem] flex flex-wrap items-center gap-[0.45rem] text-[0.82rem]">
@@ -313,6 +317,7 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
                         onClick={() => {
                           setTierSel(i);
                           setSel(clamp(current, t.from, t.to));
+                          setInspectId(null);
                           sound.play('click');
                         }}
                         className={`flex flex-col items-start rounded-lg border px-[0.65rem] py-[0.45rem] text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
@@ -345,7 +350,7 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
                       <button
                         key={n}
                         disabled={lvLocked}
-                        onClick={() => { setSel(n); sound.play('click'); }}
+                        onClick={() => { setSel(n); setInspectId(null); sound.play('click'); }}
                         onDoubleClick={() => !lvLocked && onCampaign(n)}
                         aria-pressed={active}
                         aria-label={`Level ${n}${isBoss ? ', boss level' : ''}${lvLocked ? ', locked' : `, ${lvStars} stars`}`}
@@ -419,30 +424,55 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
                 )}
 
                 <div className="mt-[0.85rem] flex gap-[0.85rem] rounded-lg border border-white/8 bg-black/40 p-[0.65rem]">
-                  <div className={`relative shrink-0 overflow-hidden rounded-lg p-[0.15rem] ${boss ? 'bg-blood/15 ring-1 ring-blood/45' : 'bg-white/5 ring-1 ring-white/12'}`}>
-                    <ZombiePortrait key={featured.id} type={featured.id} className="h-[7rem] w-[7rem] rounded-md" />
+                  <div className={`relative shrink-0 overflow-hidden rounded-lg p-[0.15rem] ${shownIsBoss ? 'bg-blood/15 ring-1 ring-blood/45' : 'bg-white/5 ring-1 ring-white/12'}`}>
+                    <ZombiePortrait key={shown.id} type={shown.id} className="h-[7rem] w-[7rem] rounded-md" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className={`text-[0.68rem] font-bold uppercase tracking-[0.2em] ${boss ? 'text-blood' : fresh ? 'text-toxic' : 'text-bone/50'}`}>
-                      {boss ? 'Boss fight' : fresh ? 'New threat' : 'Latest threat'}
+                    <div className={`text-[0.68rem] font-bold uppercase tracking-[0.2em] ${shownIsBoss ? 'text-blood' : shown.id === fresh?.id ? 'text-toxic' : 'text-bone/50'}`}>
+                      {shownIsBoss ? 'Boss fight' : shown.id === fresh?.id ? 'New threat' : inspectId ? 'Horde intel' : 'Latest threat'}
                     </div>
-                    <div className="mt-[0.2rem] text-[1.18rem] font-bold leading-tight">{featured.name}</div>
-                    <p className="mt-[0.3rem] text-[0.82rem] leading-snug text-bone/70">{featured.desc}</p>
+                    <div className="mt-[0.2rem] text-[1.18rem] font-bold leading-tight">{shown.name}</div>
+                    <p className="mt-[0.3rem] text-[0.82rem] leading-snug text-bone/70">{shown.desc}</p>
                   </div>
                 </div>
 
-                <div className="mt-[0.9rem] text-[0.68rem] font-bold uppercase tracking-[0.2em] text-bone/45">In the horde</div>
+                <div className="mt-[0.9rem] flex items-center justify-between text-[0.68rem] font-bold uppercase tracking-[0.2em] text-bone/45">
+                  <span>In the horde</span>
+                  <span className="text-[0.62rem] font-medium normal-case tracking-normal text-bone/40">Click to inspect</span>
+                </div>
                 <div className="mt-[0.4rem] flex flex-wrap gap-[0.32rem]">
-                  {roster.map((z) => (
-                    <span
-                      key={z.id}
-                      className={`rounded-md px-[0.5rem] py-[0.22rem] text-[0.74rem] font-semibold ${
-                        z.id === fresh?.id ? 'border border-toxic/35 bg-toxic/15 text-toxic' : 'border border-white/8 bg-white/[0.06] text-bone/80'
+                  {boss && (
+                    <button
+                      type="button"
+                      onClick={() => { setInspectId(boss.id); sound.play('click'); }}
+                      className={`cursor-pointer rounded-md border px-[0.5rem] py-[0.22rem] text-[0.74rem] font-semibold transition-colors ${
+                        shown.id === boss.id
+                          ? 'border-blood bg-blood/25 text-white'
+                          : 'border-blood/40 bg-blood/12 text-blood hover:border-blood'
                       }`}
                     >
-                      {z.name}
-                    </span>
-                  ))}
+                      {boss.name}
+                    </button>
+                  )}
+                  {roster.map((z) => {
+                    const active = shown.id === z.id;
+                    return (
+                      <button
+                        type="button"
+                        key={z.id}
+                        onClick={() => { setInspectId(z.id); sound.play('click'); }}
+                        className={`cursor-pointer rounded-md border px-[0.5rem] py-[0.22rem] text-[0.74rem] font-semibold transition-colors ${
+                          active
+                            ? 'border-toxic bg-toxic/20 text-toxic'
+                            : z.id === fresh?.id
+                              ? 'border-toxic/35 bg-toxic/12 text-toxic/85 hover:border-toxic'
+                              : 'border-white/8 bg-white/[0.06] text-bone/80 hover:border-white/30 hover:text-bone'
+                        }`}
+                      >
+                        {z.name}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <dl className="mt-[0.9rem] grid grid-cols-3 gap-[0.45rem] text-[0.85rem]">
@@ -471,47 +501,118 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
       )}
 
       {help && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/80 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="How to play">
-          <div className="panel pop-in my-auto w-full max-w-[48rem] p-[1.4rem]">
-            <div className="flex items-center justify-between border-b border-white/10 pb-[0.85rem]">
+        <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/80 p-[0.8rem] backdrop-blur-sm sm:p-[1rem]" role="dialog" aria-modal="true" aria-label="How to play">
+          <div className={`panel pop-in my-auto flex max-h-full w-full flex-col ${helpTab === 'bestiary' ? 'max-w-[66rem]' : 'max-w-[48rem]'}`}>
+            <div className="flex flex-wrap items-center justify-between gap-[0.7rem] border-b border-white/10 bg-black/20 px-[1.3rem] py-[0.9rem]">
               <div>
-                <div className="text-[0.68rem] font-bold uppercase tracking-[0.22em] text-toxic">Field manual</div>
-                <h2 className="mt-[0.15rem] font-display text-[1.85rem] leading-none tracking-wide">HOW TO PLAY</h2>
+                <div className="text-[0.68rem] font-bold uppercase tracking-[0.22em] text-toxic">
+                  {helpTab === 'manual' ? 'Field manual' : 'Horde intel · 16 archetypes'}
+                </div>
+                <h2 className="mt-[0.15rem] font-display text-[1.75rem] leading-none tracking-wide">
+                  {helpTab === 'manual' ? 'HOW TO PLAY' : 'ZOMBIE BESTIARY'}
+                </h2>
               </div>
-              <button className="btn btn-primary px-[1rem] py-[0.55rem] text-[0.85rem]" onClick={click(() => setHelp(false))} autoFocus>
-                Got it
-              </button>
+              <div className="flex items-center gap-[0.6rem]">
+                <nav className="flex gap-[0.25rem] rounded-lg border border-white/10 bg-black/40 p-[0.2rem]" aria-label="Help sections">
+                  <button
+                    type="button"
+                    aria-pressed={helpTab === 'manual'}
+                    onClick={click(() => setHelpTab('manual'))}
+                    className={`rounded-md px-[0.75rem] py-[0.4rem] text-[0.78rem] font-bold uppercase tracking-wider transition-colors ${
+                      helpTab === 'manual' ? 'bg-bone text-ink' : 'text-bone/65 hover:text-bone'
+                    }`}
+                  >
+                    Controls &amp; Tips
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={helpTab === 'bestiary'}
+                    onClick={click(() => setHelpTab('bestiary'))}
+                    className={`rounded-md px-[0.75rem] py-[0.4rem] text-[0.78rem] font-bold uppercase tracking-wider transition-colors ${
+                      helpTab === 'bestiary' ? 'bg-bone text-ink' : 'text-bone/65 hover:text-bone'
+                    }`}
+                  >
+                    Bestiary ({ZOMBIE_LIST.length})
+                  </button>
+                </nav>
+                <button className="btn btn-primary px-[1rem] py-[0.52rem] text-[0.85rem]" onClick={click(() => setHelp(false))} autoFocus>
+                  Got it
+                </button>
+              </div>
             </div>
-            <div className={`mt-[1.1rem] grid gap-[1.3rem] ${vp.portrait ? '' : 'grid-cols-2'}`}>
-              <section>
-                <h3 className="text-[0.75rem] font-bold uppercase tracking-[0.22em] text-toxic">Controls</h3>
-                <dl className="mt-[0.55rem] space-y-[0.35rem] text-[0.88rem]">
-                  {CONTROLS.map(([label, keys]) => (
-                    <div key={label} className="flex items-center justify-between gap-[0.8rem] rounded-lg border border-white/8 bg-black/40 px-[0.7rem] py-[0.42rem]">
-                      <dt className="font-semibold text-bone/90">{label}</dt>
-                      <dd className="flex flex-wrap justify-end gap-[0.3rem]">
-                        {keys.map((key) => (
-                          <kbd key={key} className="kbd">{key}</kbd>
-                        ))}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-              <section>
-                <h3 className="text-[0.75rem] font-bold uppercase tracking-[0.22em] text-toxic">Survival tips</h3>
-                <ul className="mt-[0.55rem] space-y-[0.45rem] text-[0.88rem] leading-snug text-bone/80">
-                  {TIPS.map((t, i) => (
-                    <li key={t} className="flex items-start gap-[0.55rem] rounded-lg border border-white/6 bg-black/30 px-[0.65rem] py-[0.45rem]">
-                      <span className="mt-[0.08rem] flex h-[1.25rem] w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-gold/15 text-[0.68rem] font-bold text-gold">
-                        {i + 1}
+
+            {helpTab === 'manual' ? (
+              <div className={`thin-scroll grid gap-[1.3rem] overflow-y-auto p-[1.3rem] ${vp.portrait ? '' : 'grid-cols-2'}`}>
+                <section>
+                  <h3 className="text-[0.75rem] font-bold uppercase tracking-[0.22em] text-toxic">Controls</h3>
+                  <dl className="mt-[0.55rem] space-y-[0.35rem] text-[0.88rem]">
+                    {CONTROLS.map(([label, keys]) => (
+                      <div key={label} className="flex items-center justify-between gap-[0.8rem] rounded-lg border border-white/8 bg-black/40 px-[0.7rem] py-[0.42rem]">
+                        <dt className="font-semibold text-bone/90">{label}</dt>
+                        <dd className="flex flex-wrap justify-end gap-[0.3rem]">
+                          {keys.map((key) => (
+                            <kbd key={key} className="kbd">{key}</kbd>
+                          ))}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+                <section>
+                  <h3 className="text-[0.75rem] font-bold uppercase tracking-[0.22em] text-toxic">Survival tips</h3>
+                  <ul className="mt-[0.55rem] space-y-[0.45rem] text-[0.88rem] leading-snug text-bone/80">
+                    {TIPS.map((t, i) => (
+                      <li key={t} className="flex items-start gap-[0.55rem] rounded-lg border border-white/6 bg-black/30 px-[0.65rem] py-[0.45rem]">
+                        <span className="mt-[0.08rem] flex h-[1.25rem] w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-gold/15 text-[0.68rem] font-bold text-gold">
+                          {i + 1}
+                        </span>
+                        <span>{t}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
+            ) : (
+              <div className="thin-scroll grid grid-cols-2 gap-[0.65rem] overflow-y-auto p-[1rem] md:grid-cols-4">
+                {ZOMBIE_LIST.map((z) => (
+                  <div
+                    key={z.id}
+                    className={`flex flex-col overflow-hidden rounded-xl border ${
+                      z.boss ? 'border-blood/40 bg-gradient-to-b from-blood/[0.1] to-black/40' : 'border-white/10 bg-black/35'
+                    }`}
+                  >
+                    <div className="canvas-grid relative flex h-[7.2rem] w-full items-center justify-center border-b border-white/10">
+                      <ZombiePortrait type={z.id} className="h-[6.6rem] w-[6.6rem]" />
+                      <span
+                        className={`absolute left-[0.45rem] top-[0.45rem] rounded px-[0.38rem] py-[0.12rem] text-[0.58rem] font-bold uppercase tracking-wider ${
+                          z.boss ? 'bg-blood text-white' : 'border border-white/12 bg-black/75 text-bone/80'
+                        }`}
+                      >
+                        {z.boss ? 'Boss' : `Lv ${z.unlock}`}
                       </span>
-                      <span>{t}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </div>
+                    </div>
+                    <div className="flex flex-1 flex-col p-[0.65rem]">
+                      <div className="text-[0.95rem] font-bold leading-tight">{z.name}</div>
+                      <p className="mt-[0.28rem] min-h-[2rem] text-[0.74rem] leading-snug text-bone/65">{z.desc}</p>
+                      <dl className="mt-auto grid grid-cols-3 gap-[0.25rem] pt-[0.5rem] text-center text-[0.7rem]">
+                        <div className="rounded bg-black/45 px-[0.25rem] py-[0.25rem]">
+                          <dt className="text-[0.58rem] uppercase text-bone/45">HP</dt>
+                          <dd className="font-bold tabular-nums">{z.hp.toLocaleString()}</dd>
+                        </div>
+                        <div className="rounded bg-black/45 px-[0.25rem] py-[0.25rem]">
+                          <dt className="text-[0.58rem] uppercase text-bone/45">Spd</dt>
+                          <dd className="font-bold tabular-nums">{z.speed}</dd>
+                        </div>
+                        <div className="rounded bg-black/45 px-[0.25rem] py-[0.25rem]">
+                          <dt className="text-[0.58rem] uppercase text-bone/45">Dmg</dt>
+                          <dd className="font-bold tabular-nums text-blood">{z.dmg}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

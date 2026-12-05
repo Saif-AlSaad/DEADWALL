@@ -106,6 +106,11 @@ export function ZombiePortrait({ type, className }: { type: ZombieId; className?
     const cv = ref.current;
     if (!cv) return;
     const c = cv.getContext('2d')!;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      drawPortrait(c, type, cv.width, cv.height, 1.2);
+      return;
+    }
     let raf = 0;
     const t0 = performance.now();
     const frame = (now: number) => {
