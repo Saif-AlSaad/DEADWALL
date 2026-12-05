@@ -506,7 +506,7 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
             <div className="flex flex-wrap items-center justify-between gap-[0.7rem] border-b border-white/10 bg-black/20 px-[1.3rem] py-[0.9rem]">
               <div>
                 <div className="text-[0.68rem] font-bold uppercase tracking-[0.22em] text-toxic">
-                  {helpTab === 'manual' ? 'Field manual' : 'Horde intel · 16 archetypes'}
+                  {helpTab === 'manual' ? 'Field manual' : `Horde intel · ${ZOMBIE_LIST.length} archetypes`}
                 </div>
                 <h2 className="mt-[0.15rem] font-display text-[1.75rem] leading-none tracking-wide">
                   {helpTab === 'manual' ? 'HOW TO PLAY' : 'ZOMBIE BESTIARY'}

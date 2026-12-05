@@ -28,14 +28,20 @@ function mulberry32(seed: number) {
 }
 
 export const BOSS_ORDER: ZombieId[] = ['butcher', 'abom', 'titan', 'lich', 'king'];
+const ENDLESS_BOSS_ORDER: ZombieId[] = [...BOSS_ORDER, 'overlord'];
 export const isBossLevel = (n: number) => n > 0 && n % 5 === 0;
-export const bossFor = (n: number): ZombieId => BOSS_ORDER[(n / 5 - 1) % BOSS_ORDER.length];
+export const bossFor = (n: number): ZombieId =>
+  n === 50
+    ? 'overlord'
+    : n > 50
+      ? ENDLESS_BOSS_ORDER[(n / 5 - 11) % ENDLESS_BOSS_ORDER.length]
+      : BOSS_ORDER[(n / 5 - 1) % BOSS_ORDER.length];
 export const newTypeAt = (n: number): ZombieDef | undefined => REGULAR_ZOMBIES.find((z) => z.unlock === n);
 export const typesAt = (n: number): ZombieDef[] => REGULAR_ZOMBIES.filter((z) => z.unlock <= n);
 
 function cap(d: ZombieDef, n: number): number {
-  if (d.id === 'necro') return 1 + Math.floor(n / 8);
-  if (d.id === 'jugg') return 1 + Math.floor(n / 6);
+  if (d.id === 'necro' || d.id === 'plague') return 1 + Math.floor(n / 8);
+  if (d.id === 'jugg' || d.id === 'warden') return 1 + Math.floor(n / 6);
   if (d.id === 'screamer') return 2 + Math.floor(n / 5);
   return 9999;
 }

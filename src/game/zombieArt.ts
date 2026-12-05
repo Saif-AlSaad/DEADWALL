@@ -2,7 +2,11 @@
 // Realistic-ish procedural 2D zombie art: articulated two-segment limbs with
 // anatomical joints, directional moonlight shading (upper-right key/rim),
 // silhouette outlines, tattered costumes, wounds, hinged jaws, and unique
-// equipment/props for all 16 zombie archetypes.
+// equipment/props for all 22 zombie archetypes (17 base + 5 bosses).
+//
+// Add these 6 new ZombieId keys to ./data.ts if not already present:
+//   Post-elite base: 'hazmat' | 'stalker' | 'pyro' | 'warden' | 'plague'
+//   Final boss:      'overlord'
 // ---------------------------------------------------------------------------
 import { clamp, ZOMBIES, type ZombieId } from './data';
 import { circle, ellipse, line, poly, rr, shade, type Ctx } from './gfx';
@@ -65,6 +69,7 @@ const BASE: Look = {
 };
 
 const DIFF: Record<ZombieId, Partial<Look>> = {
+  // --- Original 12 Base Zombies ---
   walker: {},
   runner: {
     skin: '#a1a384', cloth: '#7d2a26', pants: '#272930', shoes: '#33363e', hair: '#453122',
@@ -109,6 +114,35 @@ const DIFF: Record<ZombieId, Partial<Look>> = {
     skin: '#869265', cloth: '#54352c', pants: '#352825', shoes: '#1b1513', hair: null,
     bulk: 24.5, torsoH: 25, armLen: 19.5, armW: 8.4, legW: 8.0, headR: 7.0, eye: '#ff4646', glow: true, lean: 0.16,
   },
+
+  // --- 5 New Post-Elite Base Zombies ---
+  hazmat: {
+    skin: '#8fa16e', cloth: '#bfa02c', pants: '#9c8122', shoes: '#191b1e', hair: null,
+    bulk: 19, torsoH: 23.5, legLen: 22, headR: 7.2, armLen: 18.5, armW: 5.8, legW: 6.4,
+    eye: '#7dff4d', glow: true, lean: 0.14,
+  },
+  stalker: {
+    skin: '#6e7570', cloth: '#1c1f26', pants: '#15171c', shoes: '#111216', hair: '#0e1014',
+    bulk: 12.5, torsoH: 21.5, legLen: 23, headR: 6.6, armLen: 21, armW: 3.9, legW: 4.8,
+    eye: '#ff3b30', glow: true, lean: 0.54,
+  },
+  pyro: {
+    skin: '#3d3634', cloth: '#2b2625', pants: '#211d1c', shoes: '#141212', hair: null,
+    bulk: 20, torsoH: 24, legLen: 22, headR: 7.0, armLen: 19, armW: 6.2, legW: 6.6,
+    eye: '#ff8c1a', glow: true, lean: 0.18,
+  },
+  warden: {
+    skin: '#7c847d', cloth: '#383d46', pants: '#292d34', shoes: '#16181c', hair: null,
+    bulk: 24, torsoH: 25.5, legLen: 23, headR: 7.2, armLen: 20, armW: 8.0, legW: 7.8,
+    eye: '#73d6ff', glow: true, lean: 0.12,
+  },
+  plague: {
+    skin: '#949e8a', cloth: '#29332c', pants: '#1e2620', shoes: '#141715', hair: null,
+    bulk: 16.5, torsoH: 23.5, legLen: 22, headR: 7.1, armLen: 18.5, armW: 4.8, legW: 5.6,
+    eye: '#5eff8a', glow: true, lean: 0.08, robe: true,
+  },
+
+  // --- 4 Boss Zombies ---
   abom: {
     skin: '#a3995b', cloth: '#5a4e2c', pants: '#453b20', shoes: '#241f16', hair: null,
     bulk: 28, torsoH: 26, armLen: 20, armW: 8.6, legW: 8.8, eye: '#e2ff4a', glow: true, headR: 6.4, lean: 0.08, shirtless: true,
@@ -124,6 +158,13 @@ const DIFF: Record<ZombieId, Partial<Look>> = {
   king: {
     skin: '#7a9865', cloth: '#6d1822', pants: '#2a1a1c', shoes: '#171011', hair: null,
     bulk: 25.5, torsoH: 25.5, armLen: 20, armW: 9.0, legW: 8.6, eye: '#ff2b2b', glow: true, headR: 7.5, lean: 0.1,
+  },
+
+  // --- Final Boss Zombie ---
+  overlord: {
+    skin: '#4f4656', cloth: '#1a1522', pants: '#14101b', shoes: '#0e0b13', hair: null,
+    bulk: 29.5, torsoH: 28, legLen: 24.5, armLen: 22, armW: 9.8, legW: 9.2, headR: 7.8,
+    eye: '#ff2442', glow: true, lean: 0.06,
   },
 };
 
@@ -163,7 +204,6 @@ function seg(
   const hw0 = w0 * 0.5;
   const hw1 = w1 * 0.5;
 
-  // Base volume
   c.fillStyle = col(color);
   c.beginPath();
   c.moveTo(x0 + nx * hw0, y0 + ny * hw0);
@@ -177,13 +217,11 @@ function seg(
 
   if (isFlash(col)) return;
 
-  // Subtle silhouette stroke along both edges
   c.strokeStyle = OUTLINE;
   c.lineWidth = 0.75;
   line(c, x0 + nx * hw0, y0 + ny * hw0, x1 + nx * hw1, y1 + ny * hw1);
   line(c, x0 - nx * hw0, y0 - ny * hw0, x1 - nx * hw1, y1 - ny * hw1);
 
-  // Core shadow on the side facing away from upper-right moonlight (+0.65, -0.76)
   const s = nx * 0.65 - ny * 0.76 > 0 ? -1 : 1;
   c.fillStyle = SHADOW_COL;
   c.beginPath();
@@ -194,7 +232,6 @@ function seg(
   c.closePath();
   c.fill();
 
-  // Moonlight rim highlight on the opposite edge
   c.strokeStyle = RIM_COL;
   c.lineWidth = 0.85;
   line(
@@ -206,7 +243,7 @@ function seg(
   );
 }
 
-/** Two-bone limb with subtle joint crease. Returns end point [ex, ey] and joint [kx, ky]. */
+/** Two-bone limb with subtle joint crease. Returns [ex, ey, kx, ky]. */
 function limb(
   c: Ctx,
   col: Col,
@@ -227,7 +264,6 @@ function limb(
   seg(c, col, kx, ky, ex, ey, w * 0.86, w * 0.66, lower);
   seg(c, col, x, y, kx, ky, w, w * 0.86, upper);
   if (!isFlash(col)) {
-    // Subtle joint shadow crease
     c.fillStyle = 'rgba(0,0,0,0.22)';
     circle(c, kx, ky, w * 0.22);
   }
@@ -260,7 +296,6 @@ function hand(c: Ctx, col: Col, x: number, y: number, a: number, r: number, skin
     c.lineTo(fx, fy);
     c.stroke();
   }
-  // Opposable thumb
   const ta = a - 0.85;
   line(c, x, y, x + Math.cos(ta) * r * 1.25, y + Math.sin(ta) * r * 1.25);
 }
@@ -333,10 +368,8 @@ function shoe(
     c.strokeStyle = OUTLINE;
     c.lineWidth = 0.7;
     c.stroke();
-    // Sole
     c.fillStyle = shade(color, -24);
     c.fillRect(-s * 1.72, s * 0.02, s * 2.44, s * 0.2);
-    // Toe cap or armor plate
     c.fillStyle = armored ? '#5a626d' : 'rgba(210,225,255,0.14)';
     ellipse(c, -s * 1.25, -s * 0.22, s * 0.42, s * 0.22, -0.2);
   }
@@ -360,7 +393,6 @@ function head(
   const skin = L.skin;
   const flash = isFlash(col);
 
-  // Muscular / sinewy neck with tendon line
   seg(c, col, hx + r * 0.28, hy + r * 1.38, hx + r * 0.06, hy + r * 0.38, r * 0.78, r * 0.68, shade(skin, -15));
   if (!flash) {
     c.strokeStyle = shade(skin, -34);
@@ -368,7 +400,6 @@ function head(
     line(c, hx - r * 0.05, hy + r * 0.55, hx + r * 0.12, hy + r * 1.25);
   }
 
-  // Ear with inner fold
   c.fillStyle = col(shade(skin, -18));
   ellipse(c, hx + r * 0.34, hy + r * 0.04, r * 0.22, r * 0.33, 0.1);
   if (!flash) {
@@ -376,7 +407,6 @@ function head(
     ellipse(c, hx + r * 0.32, hy + r * 0.05, r * 0.1, r * 0.16, 0.1);
   }
 
-  // Hinged slack lower jaw
   const jawOpen = clamp(jaw, 0, r * 0.85);
   c.fillStyle = col(shade(skin, -14));
   poly(c, [
@@ -392,8 +422,7 @@ function head(
     c.stroke();
   }
 
-  // Dark mouth cavity + gums + uneven teeth
-  c.fillStyle = col(type === 'screamer' ? '#2c0512' : '#180809');
+  c.fillStyle = col(type === 'screamer' ? '#2c0512' : type === 'pyro' ? '#3d1205' : '#180809');
   poly(c, [
     hx - r * 0.97, hy + r * 0.34,
     hx - r * 0.26, hy + r * 0.44,
@@ -401,15 +430,13 @@ function head(
     hx - r * 0.94, hy + r * 0.68 + jawOpen * 0.92,
   ]);
 
-  // Saliva / blood strands when jaw is wide open
-  if (!flash && jawOpen > 1.3) {
+  if (!flash && jawOpen > 1.3 && type !== 'hazmat' && type !== 'plague') {
     c.strokeStyle = type === 'spitter' ? 'rgba(195,255,70,0.72)' : 'rgba(130,18,22,0.65)';
     c.lineWidth = 0.6;
     line(c, hx - r * 0.72, hy + r * 0.4, hx - r * 0.74, hy + r * 0.62 + jawOpen * 0.85);
     line(c, hx - r * 0.48, hy + r * 0.44, hx - r * 0.5, hy + r * 0.58 + jawOpen * 0.85);
   }
 
-  // Upper & lower jagged teeth
   c.fillStyle = col(BONE);
   for (let i = 0; i < 4; i++) {
     const tx = hx - r * 0.92 + i * r * 0.16;
@@ -419,7 +446,6 @@ function head(
     c.fillRect(tx + r * 0.02, hy + r * 0.52 + jawOpen * 0.88 - hBot * 0.4, r * 0.1, hBot);
   }
 
-  // Cranium with volumetric moonlight shading
   c.fillStyle = col(shade(skin, -26));
   ellipse(c, hx, hy - r * 0.02, r * 0.96, r * 0.98);
   if (!flash) {
@@ -430,30 +456,26 @@ function head(
   c.fillStyle = col(skin);
   ellipse(c, hx + r * 0.1, hy - r * 0.1, r * 0.82, r * 0.84);
   if (!flash) {
-    // Cheekbone / zygomatic highlight & temple hollow
     c.fillStyle = shade(skin, -24);
     ellipse(c, hx - r * 0.22, hy + r * 0.16, r * 0.28, r * 0.18, -0.2);
     c.fillStyle = 'rgba(218, 236, 255, 0.2)';
     ellipse(c, hx + r * 0.36, hy - r * 0.48, r * 0.36, r * 0.24, -0.45);
-    // Necrotic veins / bruising
-    c.strokeStyle = 'rgba(55, 45, 78, 0.45)';
-    c.lineWidth = 0.55;
+    c.strokeStyle = type === 'pyro' ? 'rgba(255, 130, 30, 0.65)' : 'rgba(55, 45, 78, 0.45)';
+    c.lineWidth = type === 'pyro' ? 0.85 : 0.55;
     line(c, hx - r * 0.08, hy - r * 0.78, hx + r * 0.12, hy - r * 0.34);
     line(c, hx + r * 0.12, hy - r * 0.34, hx - r * 0.06, hy - r * 0.06);
   }
 
-  // Heavy brow ridge & deep sunken orbital socket
   c.fillStyle = col(shade(skin, -46));
   ellipse(c, hx - r * 0.52, hy - r * 0.1, r * 0.32, r * 0.24, -0.15);
   c.fillStyle = col('#160e0f');
   ellipse(c, hx - r * 0.56, hy - r * 0.05, r * 0.22, r * 0.16);
 
-  // Eye (with additive moonlight/supernatural glow for special types)
   if (L.glow && !flash) {
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.fillStyle = L.eye + '66';
-    circle(c, hx - r * 0.6, hy - r * 0.06, r * 0.46);
+    circle(c, hx - r * 0.6, hy - r * 0.06, r * (type === 'overlord' ? 0.58 : 0.46));
     c.restore();
   }
   c.fillStyle = col(L.eye);
@@ -463,29 +485,28 @@ function head(
     circle(c, hx - r * 0.63, hy - r * 0.06, r * 0.04);
   }
 
-  // Rotted nasal cavity
   c.fillStyle = col('#24120f');
   poly(c, [hx - r * 0.92, hy + r * 0.04, hx - r * 1.04, hy + r * 0.27, hx - r * 0.79, hy + r * 0.25]);
 
-  // Cheek tear / blood smear on mouth
-  if (!flash && (type === 'walker' || type === 'runner' || type === 'crawler' || type === 'butcher')) {
+  if (!flash && (type === 'walker' || type === 'runner' || type === 'crawler' || type === 'butcher' || type === 'stalker')) {
     c.fillStyle = 'rgba(94, 17, 20, 0.75)';
     ellipse(c, hx - r * 0.78, hy + r * 0.84 + jawOpen * 0.7, r * 0.18, r * 0.14);
   }
 
-  // Scalp wound exposing skull bone (on unhelmeted variants)
-  if (!flash && v > 0.38 && type !== 'armored' && type !== 'jugg' && type !== 'titan' && !L.robe) {
+  const helmeted =
+    type === 'armored' || type === 'jugg' || type === 'titan' || type === 'hazmat' ||
+    type === 'warden' || type === 'plague' || type === 'overlord' || L.robe;
+  if (!flash && v > 0.38 && !helmeted) {
     c.fillStyle = '#632220';
     ellipse(c, hx + r * 0.16, hy - r * 0.64, r * 0.32, r * 0.19, 0.28);
     c.fillStyle = shade(BONE, -18);
     ellipse(c, hx + r * 0.19, hy - r * 0.65, r * 0.16, r * 0.09, 0.28);
   }
 
-  // Hair (patchy tufts or long wind-swept strands)
   if (L.hair) {
     c.strokeStyle = col(L.hair);
     c.lineCap = 'round';
-    const long = type === 'screamer' || type === 'runner' || type === 'phantom';
+    const long = type === 'screamer' || type === 'runner' || type === 'phantom' || type === 'stalker';
     const count = long ? 10 : 6;
     c.lineWidth = long ? 1.35 : 1.15;
     for (let i = 0; i < count; i++) {
@@ -512,8 +533,13 @@ function head(
 function legs(phase: number, L: Look, type: ZombieId) {
   const l1 = L.legLen * 0.52;
   const l2 = L.legLen * 0.52;
-  const strideAmp = type === 'runner' ? 0.64 : type === 'bloater' || type === 'jugg' || type === 'titan' ? 0.34 : 0.46;
-  const bendAmp = type === 'runner' ? 0.95 : 0.72;
+  const strideAmp =
+    type === 'runner' || type === 'stalker'
+      ? 0.66
+      : type === 'bloater' || type === 'jugg' || type === 'titan' || type === 'overlord'
+        ? 0.34
+        : 0.46;
+  const bendAmp = type === 'runner' || type === 'stalker' ? 0.96 : 0.72;
   const out: { a1: number; a2: number; fx: number; fy: number }[] = [];
   for (const off of [0, Math.PI]) {
     const p = phase + off;
@@ -545,28 +571,75 @@ function drawHumanoid(
   const th = L.torsoH;
   const bw = L.bulk;
   const slam = atk > 0 ? Math.sin((1 - atk) * Math.PI) : 0;
-  const armoredBoots = type === 'armored' || type === 'jugg' || type === 'king';
+  const armoredBoots =
+    type === 'armored' || type === 'jugg' || type === 'king' || type === 'warden' || type === 'overlord';
   c.lineCap = 'round';
   c.lineJoin = 'round';
 
-  // Flowing royal / arch-mage cape behind body
-  if (type === 'king' || type === 'lich') {
+  // Back-mounted gear / capes / wings behind body
+  if (type === 'king' || type === 'lich' || type === 'stalker' || type === 'overlord') {
     const sway1 = Math.sin(time * 2.2) * 2.6;
     const sway2 = Math.sin(time * 2.7 + 0.9) * 3.8;
-    c.fillStyle = col(type === 'king' ? '#420b14' : '#180d2e');
-    c.beginPath();
-    c.moveTo(2, hipY - th + 2);
-    c.quadraticCurveTo(bw * 1.15 + sway1, hipY - th * 0.35, bw * 0.95 + sway2, -1 + floatBob * 0.5);
-    c.lineTo(bw * 0.35 + sway2 * 0.5, -2 + floatBob * 0.5);
-    c.lineTo(bw * 0.1 + sway2 * 0.3, -0.5 + floatBob * 0.5);
-    c.lineTo(-3, -1.5 + floatBob * 0.5);
-    c.closePath();
-    c.fill();
+    if (type === 'overlord') {
+      // Sweeping jagged apocalyptic void-crimson wings/mantle
+      const wingFlap = Math.sin(time * 2.4) * 3.2;
+      c.fillStyle = col('#240814');
+      c.beginPath();
+      c.moveTo(4, hipY - th + 3);
+      c.lineTo(bw * 1.45 + wingFlap, hipY - th - 10);
+      c.quadraticCurveTo(bw * 1.6 + wingFlap, hipY - th * 0.25, bw * 1.15 + sway2, -4);
+      c.lineTo(bw * 0.65 + sway2 * 0.6, hipY - th * 0.15);
+      c.lineTo(bw * 0.35 + sway2 * 0.4, -2);
+      c.lineTo(-4, -3);
+      c.closePath();
+      c.fill();
+      if (!flash) {
+        c.strokeStyle = '#ff2442';
+        c.lineWidth = 1.05;
+        line(c, 4, hipY - th + 3, bw * 1.45 + wingFlap, hipY - th - 10);
+        c.strokeStyle = 'rgba(255, 36, 66, 0.35)';
+        c.lineWidth = 0.85;
+        line(c, 8, hipY - th + 6, bw * 1.15 + sway2, -4);
+      }
+    } else {
+      c.fillStyle = col(type === 'king' ? '#420b14' : type === 'lich' ? '#180d2e' : '#111318');
+      c.beginPath();
+      c.moveTo(2, hipY - th + 2);
+      c.quadraticCurveTo(bw * 1.15 + sway1, hipY - th * 0.35, bw * 0.95 + sway2, -1 + floatBob * 0.5);
+      c.lineTo(bw * 0.35 + sway2 * 0.5, -2 + floatBob * 0.5);
+      c.lineTo(bw * 0.1 + sway2 * 0.3, -0.5 + floatBob * 0.5);
+      c.lineTo(-3, -1.5 + floatBob * 0.5);
+      c.closePath();
+      c.fill();
+      if (!flash && type !== 'stalker') {
+        c.strokeStyle = type === 'king' ? '#8c6b28' : '#52388a';
+        c.lineWidth = 0.8;
+        c.stroke();
+      }
+    }
+  } else if (type === 'hazmat' || type === 'pyro') {
+    // Pressurized tank on back (chemical tank for hazmat, fuel canister for pyro)
+    c.save();
+    c.translate(0, hipY);
+    c.rotate(-L.lean);
+    const tx = bw * 0.42;
+    const ty = -th + 3;
+    c.fillStyle = col(type === 'hazmat' ? '#4a5448' : '#5e221a');
+    rr(c, tx, ty, 7.2, 16, 3.2);
     if (!flash) {
-      c.strokeStyle = type === 'king' ? '#8c6b28' : '#52388a';
+      c.strokeStyle = OUTLINE;
       c.lineWidth = 0.8;
       c.stroke();
+      c.fillStyle = type === 'hazmat' ? '#7dff4d' : '#ff8c1a';
+      c.fillRect(tx + 1.4, ty + 4.5, 4.4, 3.2);
+      // Leaking toxic mist or rising ember sparks from tank valve
+      const p = (time * 1.8) % 1;
+      c.fillStyle = type === 'hazmat'
+        ? `rgba(125, 255, 77, ${(1 - p) * 0.55})`
+        : `rgba(255, 140, 26, ${(1 - p) * 0.7})`;
+      circle(c, tx + 3.6 + Math.sin(time * 5) * 1.6, ty - 2 - p * 9, 2.2 + p * 2.5);
     }
+    c.restore();
   }
 
   // Legs (or ethereal wisp tail for phantom)
@@ -592,13 +665,14 @@ function drawHumanoid(
       const px = back ? 2.2 : -2.2;
       const pants = back ? shade(L.pants, -18) : L.pants;
       const shinCol =
-        type === 'armored' || type === 'jugg' || type === 'king' ? shade(L.pants, 12) : pants;
+        type === 'armored' || type === 'jugg' || type === 'king' || type === 'warden' || type === 'overlord'
+          ? shade(L.pants, 14)
+          : pants;
       const [fx, fy, kx, ky] = limb(c, col, px, hipY, g.a1, g.a2, lg.l1, lg.l2, L.legW, pants, shinCol);
       shoe(c, col, fx, fy, L.legW * 0.56, back ? shade(L.shoes, -10) : L.shoes, g.a2 - Math.PI / 2, armoredBoots);
 
       if (!flash) {
         if (type === 'walker' && !back) {
-          // Ripped jeans knee exposing bruised skin
           c.fillStyle = shade(L.skin, -10);
           ellipse(c, kx - 0.6, ky, L.legW * 0.34, L.legW * 0.42);
           c.strokeStyle = shade(L.pants, 15);
@@ -606,14 +680,21 @@ function drawHumanoid(
           line(c, kx - 2.2, ky - 1.5, kx + 1.2, ky - 1.5);
           line(c, kx - 2.0, ky + 1.8, kx + 1.4, ky + 1.8);
         } else if (type === 'runner') {
-          // Track pants athletic side stripe
           c.strokeStyle = 'rgba(220,225,235,0.45)';
           c.lineWidth = 0.9;
           line(c, px, hipY, kx, ky);
-        } else if (type === 'armored' || type === 'jugg') {
-          // Tactical knee pad
-          c.fillStyle = type === 'jugg' ? '#636870' : '#253145';
-          ellipse(c, kx - 0.8, ky, L.legW * 0.42, L.legW * 0.48);
+        } else if (type === 'pyro') {
+          // Reflective firefighter leg stripe
+          c.strokeStyle = '#d4b83b';
+          c.lineWidth = 1.6;
+          line(c, kx - 1.8, ky + 4, kx + 1.8, ky + 4);
+        } else if (type === 'armored' || type === 'jugg' || type === 'warden' || type === 'overlord') {
+          c.fillStyle = type === 'overlord' ? '#3a1a2e' : type === 'jugg' ? '#636870' : '#253145';
+          ellipse(c, kx - 0.8, ky, L.legW * 0.44, L.legW * 0.5);
+          if (type === 'overlord') {
+            c.fillStyle = '#ff2442';
+            circle(c, kx - 0.8, ky, 1.1);
+          }
         }
       }
     });
@@ -626,7 +707,16 @@ function drawHumanoid(
   c.rotate(-L.lean - slam * 0.14 + swayRot);
   const shY = -th + 4.5;
   const shX = -1;
-  const droop = type === 'runner' ? 0.88 : type === 'bloater' ? 0.58 : type === 'screamer' ? 0.35 : 0.22;
+  const droop =
+    type === 'runner'
+      ? 0.88
+      : type === 'stalker'
+        ? 0.78
+        : type === 'bloater'
+          ? 0.58
+          : type === 'screamer'
+            ? 0.35
+            : 0.22;
   const armA = (base: number) => Math.PI - base;
 
   // Back arm
@@ -638,12 +728,15 @@ function drawHumanoid(
       : L.robe
         ? shade(L.cloth, -18)
         : shade(L.cloth, -24);
-    const lowerArm = type === 'jugg' || type === 'armored' ? '#222a36' : shade(L.skin, -26);
+    const lowerArm =
+      type === 'jugg' || type === 'armored' || type === 'hazmat' || type === 'warden' || type === 'overlord'
+        ? shade(L.cloth, -22)
+        : shade(L.skin, -26);
     const [ex, ey] = limb(c, col, shX + 3.2, shY, a1, a2, L.armLen * 0.5, L.armLen * 0.52, L.armW, sleeve, lowerArm);
-    hand(c, col, ex, ey, a2, L.armW * 0.44, shade(L.skin, -24), type === 'screamer' || type === 'lich');
+    hand(c, col, ex, ey, a2, L.armW * 0.44, type === 'hazmat' ? '#1c1f22' : shade(L.skin, -24), type === 'screamer' || type === 'lich' || type === 'stalker');
   }
 
-  // Robe skirt (necro / lich)
+  // Robe / coat skirt (necro / lich / plague)
   if (L.robe) {
     const skirtBot = -hipY + (L.floating ? -1 : 1);
     const sway = Math.sin(phase) * 1.4;
@@ -660,14 +753,13 @@ function drawHumanoid(
       c.stroke();
       c.fillStyle = SHADOW_COL;
       poly(c, [-bw * 0.48, -3, -1.5, -3, -4, skirtBot, -bw * 0.54 - 6.5 - sway, skirtBot]);
-      // Center vertical robe fold & rune trim
-      c.fillStyle = type === 'lich' ? '#b89438' : '#584485';
+      c.fillStyle = type === 'lich' ? '#b89438' : type === 'plague' ? '#4a3a26' : '#584485';
       poly(c, [-2.2, -3, 2.2, -3, 3.2, skirtBot - 2, -3.2, skirtBot - 2]);
     }
     tornHem(c, col, -bw * 0.54 - 6.5, bw * 0.54 + 6.5, skirtBot, 3.8, L.pants, v);
   }
 
-  // Anatomical torso: curved deltoid shoulders tapering to waist & pelvis
+  // Anatomical torso
   const sw = bw * 0.5 + 1.4;
   const ww = bw * 0.5 - 1.6;
   const torsoCol = L.shirtless ? L.skin : L.cloth;
@@ -686,31 +778,26 @@ function drawHumanoid(
     c.strokeStyle = OUTLINE;
     c.lineWidth = 0.85;
     c.stroke();
-    // Volumetric torso shading: core shadow front/left, moonlight rim back/right
     c.fillStyle = SHADOW_COL;
     poly(c, [-ww * 0.92, 3.5, -sw, -th + 6, -sw + 5.5, -th + 1, -ww * 0.18, 3.5]);
     c.fillStyle = 'rgba(215, 232, 255, 0.16)';
     poly(c, [sw - 2.6, -th + 5, sw, -th + 6, ww * 0.92, 3.5, ww * 0.92 - 2.6, 3.5]);
-    // Pelvis / belt shadow
     c.fillStyle = 'rgba(0,0,0,0.22)';
     c.fillRect(-ww * 0.9, 0.5, ww * 1.8, 2.5);
   }
 
-  // Archetype-specific torso costume, wounds, armor, & props
+  // Archetype-specific torso costume, wounds, armor & details
   const midY = -th * 0.5;
   switch (type) {
     case 'walker': {
-      // Plaid flannel shirt lines, collar, torn ribcage wound
       if (!flash) {
         c.strokeStyle = shade(L.cloth, -28);
         c.lineWidth = 0.65;
         for (let i = -sw + 3; i < sw; i += 4) line(c, i, -th + 1, i - 0.8, 2.5);
         for (let j = -th + 5; j < 2; j += 5) line(c, -ww, j, ww, j);
-        // Shirt collar
         c.fillStyle = shade(L.cloth, -16);
         poly(c, [-5, -th, 0, -th + 4.5, 5, -th]);
       }
-      // Open chest wound + glistening ribs
       c.fillStyle = col('#381112');
       ellipse(c, -2, midY + 1, 4.2, 5.2);
       c.strokeStyle = col(BONE);
@@ -721,7 +808,6 @@ function drawHumanoid(
       break;
     }
     case 'runner': {
-      // Bunched hoodie collar, drawstrings, frantic bloodied chest
       c.fillStyle = col(shade(L.cloth, -22));
       ellipse(c, 2.5, -th + 1.2, sw * 0.72, 3.6);
       if (!flash) {
@@ -729,7 +815,6 @@ function drawHumanoid(
         c.lineWidth = 0.8;
         line(c, -2.5, -th + 3, -4.2, -th + 10.5);
         line(c, -0.8, -th + 3, -1.8, -th + 9.2);
-        // Hoodie pocket seam
         c.strokeStyle = shade(L.cloth, -26);
         c.lineWidth = 0.7;
         line(c, -ww + 1.5, -4, ww - 1.5, -4);
@@ -740,7 +825,6 @@ function drawHumanoid(
       break;
     }
     case 'brute': {
-      // Sculpted pecs, abs, heavy work overalls with brass buttons & stitched autopsy scar
       if (!flash) {
         c.fillStyle = shade(L.skin, -18);
         ellipse(c, -4.5, -th + 9, 5.4, 3.6);
@@ -751,7 +835,6 @@ function drawHumanoid(
         line(c, -4.5, -7, 4.5, -7);
         line(c, -4.2, -2.5, 4.2, -2.5);
       }
-      // Work overalls bib & straps
       c.fillStyle = col(L.cloth);
       c.fillRect(-ww, -4.5, ww * 2, 7.5);
       c.fillRect(-sw + 3.2, -th + 1, 3.2, th - 4.5);
@@ -759,7 +842,6 @@ function drawHumanoid(
       c.fillStyle = col('#c8ad56');
       circle(c, -sw + 4.8, -5.5, 1.15);
       circle(c, sw - 4.8, -5.5, 1.15);
-      // Heavy stitched scar
       if (!flash) {
         c.strokeStyle = '#4a1818';
         c.lineWidth = 1.0;
@@ -771,7 +853,6 @@ function drawHumanoid(
       break;
     }
     case 'spitter': {
-      // Hospital gown pattern + pulsing bioluminescent acid throat sac + drips
       if (!flash) {
         c.strokeStyle = 'rgba(56, 78, 88, 0.52)';
         c.lineWidth = 0.65;
@@ -795,15 +876,13 @@ function drawHumanoid(
         c.strokeStyle = '#486614';
         c.lineWidth = 0.65;
         line(c, -7.2, -th - 0.8, -2.0, -th + 3.2);
-        // Acid droplet falling from sac
-        const dropY = ((time * 18) % 10);
+        const dropY = (time * 18) % 10;
         c.fillStyle = '#d8ff5a';
         circle(c, -6.2, -th + 4.5 + dropY, 0.9 * (1 - dropY / 12));
       }
       break;
     }
     case 'bloater': {
-      // Distended gas belly, purple necrotic veins, glowing pus boils
       const p = 1 + Math.sin(time * 4.8) * 0.055;
       c.fillStyle = col(shade(L.skin, -15));
       ellipse(c, -2.5, midY + 2.5, (sw + 4.5) * p, (th * 0.5 + 3.5) * p);
@@ -821,7 +900,6 @@ function drawHumanoid(
         line(c, -2.5, midY + 2, -6.5, midY + 8.5);
         line(c, 4, midY - 8, 7.5, midY);
       }
-      // Glowing pustules with wet highlights
       for (const [px, py, pr] of [
         [-9.2, -2.8, 2.7], [-3.2, 5.2, 2.4], [5.2, -5.8, 2.1], [8.2, 4.0, 1.7], [-6.0, -8.8, 1.7],
       ] as const) {
@@ -836,20 +914,16 @@ function drawHumanoid(
       break;
     }
     case 'armored': {
-      // Tactical SWAT Kevlar vest, chest pouches, POLICE band, pauldron
       c.fillStyle = col('#131b27');
       poly(c, [-sw + 0.4, -th + 2.8, sw - 0.4, -th + 2.8, ww + 0.6, 1.5, -ww - 0.6, 1.5]);
       c.fillStyle = col('#243247');
       rr(c, -ww + 0.8, -th + 5.5, ww * 2 - 1.6, 6.2, 1.2);
       rr(c, -ww + 0.8, -th + 13.2, ww * 2 - 1.6, 6.2, 1.2);
-      // White POLICE patch
       c.fillStyle = col('#e1e7f0');
       c.fillRect(-ww + 1.8, -th + 7.5, ww * 2 - 3.6, 1.8);
-      // Magazine pouches on belt
       c.fillStyle = col('#1b2535');
       c.fillRect(-ww + 1, -2.5, 3.6, 4);
       c.fillRect(-ww + 5.5, -2.5, 3.6, 4);
-      // Armored shoulder pauldron
       c.fillStyle = col('#2d3e57');
       ellipse(c, -sw + 2, -th + 4.5, 4.4, 3.2);
       if (!flash) {
@@ -860,15 +934,11 @@ function drawHumanoid(
       break;
     }
     case 'screamer': {
-      // Gaunt tattered dress, prominent collarbones & ribs
       tornHem(c, col, -ww - 2.5, ww + 2.5, 3.2, 7.8, L.cloth, v);
       if (!flash) {
         c.strokeStyle = shade(L.skin, -30);
         c.lineWidth = 0.75;
-        for (let i = 0; i < 3; i++) {
-          line(c, -3.2, -th + 4 + i * 2.3, 3.2, -th + 4.5 + i * 2.3);
-        }
-        // Dark tattered shawl straps
+        for (let i = 0; i < 3; i++) line(c, -3.2, -th + 4 + i * 2.3, 3.2, -th + 4.5 + i * 2.3);
         c.fillStyle = shade(L.cloth, -15);
         poly(c, [-sw, -th + 4, -1, -th + 9, sw, -th + 4, sw, -th + 1, -sw, -th + 1]);
       }
@@ -876,12 +946,10 @@ function drawHumanoid(
     }
     case 'necro':
     case 'lich': {
-      // Occult mantle, gilded/runic sash & belt
       c.fillStyle = col(type === 'lich' ? '#c9a442' : '#655099');
       c.fillRect(-ww, -6.2, ww * 2, 2.4);
       c.fillRect(-1.4, -th + 2, 2.8, th - 7);
       if (!flash) {
-        // Layered shoulder mantle
         c.fillStyle = shade(L.cloth, 10);
         poly(c, [-sw - 1, -th + 5, -sw + 2, -th, sw - 2, -th, sw + 1, -th + 5, 0, -th + 8]);
         c.strokeStyle = type === 'lich' ? '#d9b54e' : '#8566c9';
@@ -892,9 +960,8 @@ function drawHumanoid(
       break;
     }
     case 'jugg': {
-      // Heavy EOD bomb-disposal armor plates, blast collar, hazard stripe & rivets
       c.fillStyle = col('#52575e');
-      rr(c, -sw - 1, -th - 2.5, sw * 2 + 2, 4.2, 2); // Blast collar
+      rr(c, -sw - 1, -th - 2.5, sw * 2 + 2, 4.2, 2);
       for (const [yy, hh] of [[-th + 1.5, 10], [-th + 12.5, 7], [-th + 20.5, 5.2]] as const) {
         c.fillStyle = col('#6c727a');
         rr(c, -sw, yy, sw * 2, hh, 2.4);
@@ -909,13 +976,11 @@ function drawHumanoid(
           circle(c, sw - 2.6, yy + hh * 0.5, 0.95);
         }
       }
-      // Hazard amber stripe
       c.fillStyle = col('#c98e2c');
       c.fillRect(-sw + 0.5, -th + 9.8, sw * 2 - 1, 1.6);
       break;
     }
     case 'phantom': {
-      // Translucent tattered shroud with glowing spectral core
       tornHem(c, col, -ww - 2.4, ww + 2.4, 3.2, 8.5, L.cloth, v);
       if (!flash) {
         c.save();
@@ -927,7 +992,6 @@ function drawHumanoid(
       break;
     }
     case 'butcher': {
-      // Heavy blood-drenched canvas butcher's apron & shoulder hook/chain
       c.fillStyle = col('#ccc0a6');
       poly(c, [-sw + 2, -th + 4.5, sw - 3, -th + 4.5, ww + 1.4, 6.2, -ww - 1.4, 6.2]);
       if (!flash) {
@@ -938,7 +1002,6 @@ function drawHumanoid(
       blood(c, col, -4.2, -th + 13, 3.6);
       blood(c, col, 3.2, -5.2, 2.8);
       blood(c, col, -6.4, -0.5, 2.0);
-      // Apron neck strap & meat hook on shoulder
       c.strokeStyle = col('#8a7e68');
       c.lineWidth = 1.2;
       line(c, -sw + 2.5, -th + 4.8, -2, -th - 0.8);
@@ -952,8 +1015,106 @@ function drawHumanoid(
       }
       break;
     }
+
+    // --- 5 New Post-Elite Base Zombie Torsos ---
+    case 'hazmat': {
+      // Yellow NBC suit seam, biohazard chest emblem, black harness & ruptured slime tear
+      if (!flash) {
+        c.strokeStyle = '#3c3618';
+        c.lineWidth = 0.85;
+        line(c, -1, -th + 1, -1, 2.5);
+        // Harness straps
+        c.fillStyle = '#1e2124';
+        c.fillRect(-sw + 2.5, -th + 1, 2.4, th - 1);
+        c.fillRect(sw - 5, -th + 1, 2.4, th - 1);
+        c.fillRect(-ww, -5, ww * 2, 2.4);
+        // Biohazard patch
+        c.fillStyle = '#1e2124';
+        circle(c, -2.5, midY - 2.5, 2.8);
+        c.fillStyle = '#e8c838';
+        circle(c, -2.5, midY - 2.5, 1.3);
+        // Glowing green chemical leak stain
+        c.fillStyle = 'rgba(115, 240, 68, 0.72)';
+        ellipse(c, 2.5, midY + 4, 3.4, 2.4);
+      }
+      break;
+    }
+    case 'stalker': {
+      // Dark tattered stealth harness with glowing red slash scars
+      if (!flash) {
+        c.strokeStyle = '#2d3340';
+        c.lineWidth = 1.2;
+        line(c, -sw + 1, -th + 2, ww - 1, 1);
+        line(c, sw - 1, -th + 2, -ww + 1, 1);
+        c.fillStyle = '#4a1216';
+        ellipse(c, -1.5, midY, 3.2, 2.2, -0.3);
+      }
+      tornHem(c, col, -ww - 1.5, ww + 1.5, 3.2, 6.2, L.cloth, v);
+      break;
+    }
+    case 'pyro': {
+      // Charred firefighter turnout coat with yellow reflective bands & glowing ember chest crack
+      if (!flash) {
+        c.fillStyle = '#c4a830';
+        c.fillRect(-ww, -3.5, ww * 2, 2.2);
+        c.fillRect(-sw + 1, -th + 10, sw * 2 - 2, 1.8);
+        // Glowing molten rib fissure
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(255, 120, 20, 0.45)';
+        ellipse(c, -2.2, midY - 2, 5.2, 6.2);
+        c.restore();
+        c.fillStyle = '#ff6a14';
+        poly(c, [-5, midY - 5, -1, midY - 6, 1, midY + 1, -4, midY + 3]);
+        c.fillStyle = '#ffe066';
+        ellipse(c, -2, midY - 2, 1.8, 2.4);
+      }
+      tornHem(c, col, -ww - 0.5, ww + 0.5, 3.2, 4.5, L.cloth, v);
+      break;
+    }
+    case 'warden': {
+      // Heavy iron-riveted prison executioner breastplate & draped chains
+      c.fillStyle = col('#2d3139');
+      rr(c, -sw + 0.5, -th + 2, sw * 2 - 1, th - 3, 2.2);
+      if (!flash) {
+        c.strokeStyle = OUTLINE;
+        c.lineWidth = 0.8;
+        c.stroke();
+        // Diagonal rusted chain across chest
+        c.strokeStyle = '#7c828d';
+        c.lineWidth = 1.6;
+        c.setLineDash([2.2, 1.6]);
+        line(c, -sw + 2, -th + 3, ww - 1, 1);
+        c.setLineDash([]);
+        // Spiked iron shoulder guard
+        c.fillStyle = '#484e59';
+        ellipse(c, -sw + 1.5, -th + 4, 4.8, 3.6);
+        c.fillStyle = '#8b929e';
+        poly(c, [-sw - 1, -th + 2, -sw - 4.5, -th - 2.5, -sw + 2, -th + 1]);
+      }
+      break;
+    }
+    case 'plague': {
+      // Leather plague-doctor greatcoat, bandolier of glowing emerald vials & heavy capelet
+      if (!flash) {
+        c.fillStyle = '#1d241f';
+        poly(c, [-sw - 1.5, -th + 6.5, -sw + 2, -th, sw - 2, -th, sw + 1.5, -th + 6.5, 0, -th + 10]);
+        c.strokeStyle = '#4a3a26';
+        c.lineWidth = 1.5;
+        line(c, -sw + 2, -th + 4, ww - 1, 0);
+        // Glowing green potion vials on bandolier
+        for (let i = 0; i < 3; i++) {
+          const vx = -sw + 5 + i * 4.2;
+          const vy = -th + 7 + i * 4.2;
+          c.fillStyle = '#5eff8a';
+          rr(c, vx - 1, vy - 1.6, 2.0, 3.2, 0.7);
+        }
+      }
+      break;
+    }
+
+    // --- 4 Boss Torsos ---
     case 'abom': {
-      // Mutated stitched flesh-golem with gaping toothed belly-maw & bone spurs
       const p = 1 + Math.sin(time * 4.2) * 0.045;
       c.fillStyle = col(shade(L.skin, -10));
       ellipse(c, -1, midY + 2, (sw + 3.4) * p, (th * 0.5 + 3.2) * p);
@@ -962,7 +1123,6 @@ function drawHumanoid(
         c.lineWidth = 0.85;
         c.stroke();
       }
-      // Gaping belly maw
       c.fillStyle = col('#24080a');
       ellipse(c, -5.8, midY + 3, 6.2, 7.6);
       c.fillStyle = col(BONE);
@@ -970,7 +1130,6 @@ function drawHumanoid(
         poly(c, [-10 + i * 2.6, midY - 3.6, -8.7 + i * 2.6, midY + 0.6, -7.4 + i * 2.6, midY - 3.6]);
         poly(c, [-10 + i * 2.6, midY + 9.6, -8.7 + i * 2.6, midY + 5.4, -7.4 + i * 2.6, midY + 9.6]);
       }
-      // Surgical stitches & glowing boils
       if (!flash) {
         c.strokeStyle = '#281810';
         c.lineWidth = 0.9;
@@ -978,7 +1137,6 @@ function drawHumanoid(
         for (let i = 0; i < 6; i++) {
           line(c, 3 + i * 0.7, -th + 4 + i * 3.1, 7.2 + i * 0.7, -th + 3 + i * 3.1);
         }
-        // Protruding shoulder bone spur
         c.fillStyle = BONE;
         poly(c, [sw - 3, -th + 3, sw + 4, -th - 4, sw, -th + 7]);
       }
@@ -988,7 +1146,6 @@ function drawHumanoid(
       break;
     }
     case 'titan': {
-      // Craggy basalt stone chest plates with pulsing molten magma fissures
       c.fillStyle = col('#9ca3ac');
       poly(c, [-sw - 0.5, -th + 2, -2, -th - 0.5, 0, -th + 10.5, -sw + 1.5, -th + 13.5]);
       poly(c, [2.5, -th + 2.5, sw + 0.5, -th + 1.5, sw - 1, -th + 14.5, 4, -th + 11.5]);
@@ -1014,27 +1171,69 @@ function drawHumanoid(
       break;
     }
     case 'king': {
-      // Royal gunmetal cuirass, gold filigree, spiked pauldrons & crimson tabard
       c.fillStyle = col('#525760');
       poly(c, [-sw + 1, -th + 2, sw - 1, -th + 2, ww, 0.5, -ww, 0.5]);
       if (!flash) {
         c.fillStyle = 'rgba(255, 255, 255, 0.18)';
         poly(c, [2, -th + 3, sw - 2, -th + 3, ww - 1, -0.5, 4, -0.5]);
       }
-      // Crimson royal tabard
       c.fillStyle = col('#7d1824');
       poly(c, [-3.4, -th + 4, 3.4, -th + 4, 4.2, 5.5, 0, 8.2, -4.2, 5.5]);
-      // Gold belt & pauldrons
       c.fillStyle = col('#d4ad4c');
       c.fillRect(-ww, -4.2, ww * 2, 2.5);
       rr(c, -sw - 2.4, -th - 0.5, 9.5, 7.2, 3);
       rr(c, sw - 7.1, -th - 0.5, 9.5, 7.2, 3);
       if (!flash) {
-        // Pauldron spikes
         c.fillStyle = '#e3c46b';
         poly(c, [-sw - 1, -th, -sw - 4, -th - 4.5, -sw + 2, -th - 0.5]);
         poly(c, [sw + 1, -th, sw + 4, -th - 4.5, sw - 2, -th - 0.5]);
       }
+      break;
+    }
+
+    // --- Final Boss Torso: Apex Overlord ---
+    case 'overlord': {
+      const pulse = 0.85 + Math.sin(time * 5.2) * 0.15;
+      // Obsidian jagged demonic breastplate
+      c.fillStyle = col('#241c30');
+      poly(c, [-sw - 0.5, -th + 2, sw + 0.5, -th + 2, ww + 0.5, 2, -ww - 0.5, 2]);
+      if (!flash) {
+        c.strokeStyle = '#5c2b48';
+        c.lineWidth = 0.9;
+        c.stroke();
+      }
+      // Pulsing crimson eldritch void-core inside armored ribcage
+      if (!flash) {
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = `rgba(255, 36, 66, ${0.42 * pulse})`;
+        circle(c, -1.5, midY - 2, 8.5 * pulse);
+        c.restore();
+      }
+      c.fillStyle = col('#ff2442');
+      poly(c, [-1.5, midY - 7.5, 3.2, midY - 2, -1.5, midY + 4, -6.2, midY - 2]);
+      c.fillStyle = col('#ffd1dc');
+      circle(c, -1.5, midY - 2, 2.0 * pulse);
+      // Armored rib bars over core
+      c.strokeStyle = col('#382b47');
+      c.lineWidth = 1.4;
+      line(c, -7.5, midY - 4.5, 4.5, midY - 4.5);
+      line(c, -7.0, midY + 0.5, 4.0, midY + 0.5);
+      // Jagged colossal shoulder pauldrons with crimson rune trim
+      c.fillStyle = col('#2d223b');
+      poly(c, [-sw - 5, -th + 5, -sw - 2, -th - 5.5, -sw + 8, -th - 1, -sw + 6, -th + 7]);
+      poly(c, [sw + 5, -th + 5, sw + 2, -th - 5.5, sw - 8, -th - 1, sw - 6, -th + 7]);
+      if (!flash) {
+        c.strokeStyle = '#ff2442';
+        c.lineWidth = 0.9;
+        line(c, -sw - 2, -th - 5.5, -sw + 6, -th + 5);
+        line(c, sw + 2, -th - 5.5, sw - 6, -th + 5);
+      }
+      // Waist war-skirt & rune belt
+      c.fillStyle = col('#381426');
+      poly(c, [-ww, 0, ww, 0, ww + 2.5, 8.5, 0, 11.5, -ww - 2.5, 8.5]);
+      c.fillStyle = col('#c9a442');
+      c.fillRect(-ww, -3.5, ww * 2, 2.2);
       break;
     }
     default:
@@ -1043,10 +1242,12 @@ function drawHumanoid(
 
   // Head
   const r = L.headR;
-  const hx = -2.2 - (type === 'runner' ? 2.2 : 0);
-  const hy = -th - r + 2.2 + (type === 'brute' || type === 'jugg' || type === 'titan' ? 2.4 : 0);
+  const hx = -2.2 - (type === 'runner' || type === 'stalker' ? 2.2 : 0);
+  const hy =
+    -th - r + 2.2 +
+    (type === 'brute' || type === 'jugg' || type === 'titan' || type === 'warden' || type === 'overlord' ? 2.4 : 0);
   const jaw =
-    (type === 'screamer' ? 3.8 : 1.25) +
+    (type === 'screamer' ? 3.8 : type === 'overlord' ? 2.0 : 1.25) +
     Math.sin(time * 3.2 + v * 9) * 0.8 +
     slam * 1.8;
   head(c, col, type, L, hx, hy, r, jaw, time, v);
@@ -1064,16 +1265,11 @@ function drawHumanoid(
   // Headgear
   switch (type) {
     case 'armored': {
-      // Tactical riot helmet + polycarbonate visor
       c.fillStyle = col('#1a2332');
       c.beginPath();
       c.arc(hx, hy, r + 1.6, Math.PI * 0.9, Math.PI * 2.1);
       c.fill();
-      if (!flash) {
-        c.strokeStyle = OUTLINE;
-        c.lineWidth = 0.75;
-        c.stroke();
-      }
+      if (!flash) { c.strokeStyle = OUTLINE; c.lineWidth = 0.75; c.stroke(); }
       c.fillStyle = col('rgba(148, 202, 245, 0.44)');
       rr(c, hx - r - 1.8, hy - r * 0.35, r * 1.32, r * 1.18, 1.2);
       if (!flash) {
@@ -1083,16 +1279,11 @@ function drawHumanoid(
       break;
     }
     case 'jugg': {
-      // Heavy EOD blast helmet + narrow glowing slit
       c.fillStyle = col('#5b6169');
       c.beginPath();
       c.arc(hx, hy, r + 1.8, Math.PI * 0.82, Math.PI * 2.18);
       c.fill();
-      if (!flash) {
-        c.strokeStyle = OUTLINE;
-        c.lineWidth = 0.8;
-        c.stroke();
-      }
+      if (!flash) { c.strokeStyle = OUTLINE; c.lineWidth = 0.8; c.stroke(); }
       c.fillStyle = col('#181a1f');
       rr(c, hx - r - 1.6, hy - r * 0.28, r * 1.15, r * 0.42, 0.8);
       c.fillStyle = col('#ff8a38');
@@ -1101,7 +1292,6 @@ function drawHumanoid(
     }
     case 'necro':
     case 'lich': {
-      // Deep shadowed occult hood
       c.fillStyle = col(L.cloth);
       c.beginPath();
       c.moveTo(hx - r * 0.25, hy - r - 3.4);
@@ -1128,7 +1318,6 @@ function drawHumanoid(
       break;
     }
     case 'butcher': {
-      // Soiled cloth butcher cap
       c.fillStyle = col('#ccc0a6');
       c.beginPath();
       c.arc(hx, hy - 0.6, r + 0.4, Math.PI * 1.02, Math.PI * 1.98);
@@ -1140,8 +1329,82 @@ function drawHumanoid(
       }
       break;
     }
+    case 'hazmat': {
+      // Yellow NBC hood + cracked gas mask snout + glowing toxic green visor
+      c.fillStyle = col(L.cloth);
+      c.beginPath();
+      c.arc(hx, hy, r + 1.5, Math.PI * 0.65, Math.PI * 2.25);
+      c.fill();
+      if (!flash) { c.strokeStyle = OUTLINE; c.lineWidth = 0.75; c.stroke(); }
+      // Gas mask faceplate & filter canister
+      c.fillStyle = col('#1e2226');
+      rr(c, hx - r - 1.8, hy - r * 0.3, r * 1.25, r * 1.15, 1.5);
+      circle(c, hx - r - 1.6, hy + r * 0.72, r * 0.38); // Respirator canister
+      c.fillStyle = col('#7dff4d');
+      ellipse(c, hx - r * 0.65, hy - r * 0.04, r * 0.32, r * 0.22);
+      if (!flash) {
+        c.strokeStyle = '#181a1c';
+        c.lineWidth = 0.5;
+        line(c, hx - r * 0.85, hy - r * 0.2, hx - r * 0.5, hy + r * 0.14); // Cracked lens
+      }
+      break;
+    }
+    case 'pyro': {
+      // Charred firefighter helmet with glowing ember crack
+      c.fillStyle = col('#381d18');
+      c.beginPath();
+      c.arc(hx, hy - 0.6, r + 1.5, Math.PI * 0.95, Math.PI * 2.05);
+      c.fill();
+      // Extended back neck brim
+      poly(c, [hx - r - 2.2, hy - 0.5, hx + r + 3.2, hy - 0.2, hx + r + 2.6, hy + 1.8, hx - r - 1.8, hy + 1.0]);
+      if (!flash) {
+        c.strokeStyle = '#ff9024';
+        c.lineWidth = 0.9;
+        line(c, hx - 2, hy - r - 1.2, hx + 1, hy - r + 2.5);
+      }
+      break;
+    }
+    case 'warden': {
+      // Rusted barred iron-maiden cage helmet with cold blue eyes peering through
+      c.fillStyle = col('#3e434d');
+      rr(c, hx - r - 1.2, hy - r - 1.2, r * 2 + 2.2, r * 2 + 2.6, 3.2);
+      if (!flash) {
+        c.strokeStyle = OUTLINE;
+        c.lineWidth = 0.8;
+        c.stroke();
+        // Dark face opening with vertical iron bars
+        c.fillStyle = '#101318';
+        c.fillRect(hx - r - 0.6, hy - r * 0.38, r * 1.15, r * 1.2);
+        c.fillStyle = '#73d6ff';
+        circle(c, hx - r * 0.58, hy - r * 0.04, 1.35);
+        c.strokeStyle = '#6e7582';
+        c.lineWidth = 0.95;
+        for (let i = 0; i < 3; i++) {
+          const bx = hx - r + 0.5 + i * 2.3;
+          line(c, bx, hy - r * 0.42, bx, hy + r * 0.85);
+        }
+      }
+      break;
+    }
+    case 'plague': {
+      // Wide-brimmed tattered hat + iconic bone-white curved beak mask
+      c.fillStyle = col('#1b211d');
+      ellipse(c, hx, hy - r * 0.72, r * 1.85, r * 0.34);
+      rr(c, hx - r * 0.9, hy - r * 1.65, r * 1.8, r * 1.0, 2);
+      // Curved bone beak mask
+      c.fillStyle = col('#d9d2be');
+      poly(c, [
+        hx - r * 0.35, hy - r * 0.45,
+        hx - r * 1.95, hy + r * 0.35,
+        hx - r * 1.1, hy + r * 0.72,
+        hx - r * 0.25, hy + r * 0.52,
+      ]);
+      if (!flash) { c.strokeStyle = OUTLINE; c.lineWidth = 0.7; c.stroke(); }
+      c.fillStyle = col('#5eff8a');
+      circle(c, hx - r * 0.62, hy - r * 0.05, r * 0.18);
+      break;
+    }
     case 'titan': {
-      // Jagged basalt rock crest
       c.fillStyle = col('#9ca2ab');
       poly(c, [
         hx - r, hy - 1.8,
@@ -1153,7 +1416,6 @@ function drawHumanoid(
       break;
     }
     case 'king': {
-      // Tarnished 5-point royal gold crown with glowing ruby
       c.fillStyle = col('#deb84e');
       poly(c, [
         hx - r - 0.2, hy - r * 0.42,
@@ -1175,6 +1437,29 @@ function drawHumanoid(
       circle(c, hx, hy - r - 1.2, 1.65);
       break;
     }
+    case 'overlord': {
+      // Sweeping obsidian demonic horns + levitating burning crimson crown-halo
+      c.fillStyle = col('#22182d');
+      c.beginPath();
+      c.arc(hx, hy - 0.5, r + 1.5, Math.PI * 0.88, Math.PI * 2.12);
+      c.fill();
+      // Left & right curved obsidian horns
+      c.fillStyle = col('#181121');
+      poly(c, [hx - r * 0.6, hy - r * 0.6, hx - r * 1.45, hy - r * 2.0, hx - r * 0.15, hy - r * 1.0]);
+      poly(c, [hx + r * 0.5, hy - r * 0.6, hx + r * 1.55, hy - r * 2.15, hx + r * 0.95, hy - r * 0.4]);
+      if (!flash) {
+        const hover = Math.sin(time * 4.5) * 1.2;
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = 'rgba(255, 36, 66, 0.85)';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.ellipse(hx, hy - r * 1.75 + hover, r * 0.95, r * 0.28, 0, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+      break;
+    }
     default:
       break;
   }
@@ -1189,22 +1474,32 @@ function drawHumanoid(
       : type === 'jugg'
         ? '#6c727a'
         : L.cloth;
-  const lowerArm = type === 'jugg' || type === 'armored' ? '#263040' : L.skin;
+  const lowerArm =
+    type === 'jugg' || type === 'armored' || type === 'hazmat' || type === 'warden' || type === 'overlord'
+      ? shade(L.cloth, -12)
+      : L.skin;
   const [ex, ey] = limb(c, col, shX - 1.2, shY + 1, a1, a2, L.armLen * 0.5, L.armLen * 0.52, L.armW, sleeve, lowerArm);
 
-  // Tattered sleeve cuff
-  if (!L.shirtless && !L.robe && type !== 'jugg' && type !== 'armored' && !flash) {
+  if (!L.shirtless && !L.robe && type !== 'jugg' && type !== 'armored' && type !== 'hazmat' && type !== 'overlord' && !flash) {
     const mx = shX - 1.2 + Math.cos(a1) * L.armLen * 0.46;
     const my = shY + 1 + Math.sin(a1) * L.armLen * 0.46;
     c.fillStyle = shade(L.cloth, -14);
     ellipse(c, mx, my, L.armW * 0.64, L.armW * 0.48, a1);
   }
-  hand(c, col, ex, ey, a2, L.armW * 0.48, L.skin, type === 'screamer' || type === 'lich');
+  hand(
+    c,
+    col,
+    ex,
+    ey,
+    a2,
+    L.armW * 0.48,
+    type === 'hazmat' ? '#1c1f22' : L.skin,
+    type === 'screamer' || type === 'lich' || type === 'stalker'
+  );
 
-  // Held equipment / weapons
+  // Held weapons & signature props
   switch (type) {
     case 'armored': {
-      // Polycarbonate SWAT riot shield with frame, bolts, and glare
       c.save();
       c.translate(ex - 2.2, ey - 6);
       c.fillStyle = col('rgba(160, 206, 238, 0.34)');
@@ -1224,7 +1519,6 @@ function drawHumanoid(
       break;
     }
     case 'butcher': {
-      // Massive notched steel meat cleaver with blood edge & wooden grip
       c.save();
       c.translate(ex, ey);
       c.rotate(-slam * 0.7);
@@ -1236,7 +1530,6 @@ function drawHumanoid(
         c.stroke();
         c.fillStyle = 'rgba(255, 255, 255, 0.55)';
         c.fillRect(-1.0, -14.4, 10.4, 1.3);
-        // Hanging hole on blade
         c.fillStyle = '#2a221f';
         circle(c, 7.6, -12.6, 1.0);
       }
@@ -1248,13 +1541,86 @@ function drawHumanoid(
       c.restore();
       break;
     }
+    case 'stalker': {
+      // Elongated razor-sharp pale bone blade extending from forearm
+      c.save();
+      c.translate(ex, ey);
+      c.rotate(-slam * 0.65);
+      c.fillStyle = col(BONE);
+      poly(c, [1, -1.5, -15, 2.5, -11, 5.2, 2, 1.8]);
+      if (!flash) {
+        c.strokeStyle = OUTLINE;
+        c.lineWidth = 0.7;
+        c.stroke();
+        c.fillStyle = BLOOD;
+        poly(c, [-9, 1.2, -15, 2.5, -11, 5.2, -7.5, 3.8]);
+      }
+      c.restore();
+      break;
+    }
+    case 'pyro': {
+      // Burning molten flame engulfing front fist
+      if (!flash) {
+        const flick = Math.sin(time * 14) * 1.8;
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(255, 95, 15, 0.55)';
+        ellipse(c, ex - 1, ey - 3, 6.2, 7.8 + flick * 0.4);
+        c.fillStyle = 'rgba(255, 215, 70, 0.78)';
+        ellipse(c, ex - 1, ey - 2, 3.4, 4.6 - flick * 0.3);
+        c.restore();
+      }
+      break;
+    }
+    case 'warden': {
+      // Heavy spiked iron flail / mace on dangling chain
+      c.save();
+      c.translate(ex, ey);
+      c.rotate(-slam * 0.8);
+      c.strokeStyle = col('#525864');
+      c.lineWidth = 2.0;
+      line(c, 0, -4, -3, 10);
+      const swing = Math.sin(time * 4.5 + phase) * 2.5;
+      c.strokeStyle = col('#7d8491');
+      c.lineWidth = 1.2;
+      line(c, -3, 10, -5 + swing, 18);
+      c.fillStyle = col('#383d46');
+      circle(c, -5 + swing, 20, 4.2);
+      if (!flash) {
+        c.strokeStyle = '#9aa1ad';
+        c.lineWidth = 1.1;
+        for (let i = 0; i < 6; i++) {
+          const sa = (i * Math.PI) / 3;
+          line(c, -5 + swing + Math.cos(sa) * 3.5, 20 + Math.sin(sa) * 3.5, -5 + swing + Math.cos(sa) * 6.0, 20 + Math.sin(sa) * 6.0);
+        }
+      }
+      c.restore();
+      break;
+    }
+    case 'plague': {
+      // Brass plague censer lantern swinging noxious emerald miasma
+      const swing = Math.sin(time * 3.5 + phase) * 2.2;
+      c.strokeStyle = col('#8a723a');
+      c.lineWidth = 1.1;
+      line(c, ex, ey, ex - 2 + swing, ey + 11);
+      c.fillStyle = col('#b89642');
+      poly(c, [ex - 5 + swing, ey + 11, ex + 1 + swing, ey + 11, ex + 2.5 + swing, ey + 16, ex - 6.5 + swing, ey + 16]);
+      if (!flash) {
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(94, 255, 138, 0.36)';
+        circle(c, ex - 2 + swing, ey + 14, 6.2 + Math.sin(time * 5) * 1.2);
+        c.restore();
+        c.fillStyle = '#5eff8a';
+        circle(c, ex - 2 + swing, ey + 14, 1.8);
+      }
+      break;
+    }
     case 'necro':
     case 'lich': {
-      // Gnarled / gilded staff with skull totem & pulsing arcane orb
       c.strokeStyle = col(type === 'lich' ? '#634c26' : '#4a3826');
       c.lineWidth = 2.1;
       line(c, ex, ey - 23, ex + 1.2, ey + 15);
-      // Skull totem
       c.fillStyle = col(BONE);
       circle(c, ex, ey - 22.5, 3.2);
       c.fillStyle = col('#180e0f');
@@ -1267,7 +1633,6 @@ function drawHumanoid(
         c.fillStyle = type === 'lich' ? 'rgba(218, 145, 255, 0.42)' : 'rgba(181, 107, 255, 0.36)';
         circle(c, ex, orbY, 7.5 + Math.sin(time * 6) * 1.6);
         c.restore();
-        // Orbiting arcane mote
         const mx = ex + Math.cos(time * 4.5) * 5.2;
         const my = orbY + Math.sin(time * 4.5) * 2.4;
         c.fillStyle = '#f2d9ff';
@@ -1278,7 +1643,6 @@ function drawHumanoid(
       break;
     }
     case 'titan': {
-      // Craggy stone boulder fist with magma crack
       c.fillStyle = col('#8a9099');
       poly(c, [
         ex - 6.2, ey - 2.5, ex - 3.2, ey - 6.2, ex + 3.8, ey - 5.5,
@@ -1295,11 +1659,9 @@ function drawHumanoid(
       break;
     }
     case 'king': {
-      // Notched medieval greatsword with gold crossguard & ruby pommel
       c.save();
       c.translate(ex, ey);
       c.rotate(-slam * 0.75);
-      // Blade
       c.fillStyle = col('#a2a9b5');
       poly(c, [-1.4, 2, 1.4, 2, -4.6, 22, -7.2, 24.5, -7.4, 20.5]);
       if (!flash) {
@@ -1310,12 +1672,45 @@ function drawHumanoid(
         c.lineWidth = 0.8;
         line(c, 0.2, 2.5, -5.8, 21.5);
       }
-      // Gold crossguard & pommel
       c.strokeStyle = col('#d4ad4c');
       c.lineWidth = 2.0;
       line(c, 4.2, -1.8, -4.2, 2.2);
       c.fillStyle = col('#d9202a');
       circle(c, 1.4, -3.6, 1.2);
+      c.restore();
+      break;
+    }
+    case 'overlord': {
+      // Colossal crimson-edged Soul Reaper Scythe
+      c.save();
+      c.translate(ex, ey);
+      c.rotate(-slam * 0.85);
+      // Obsidian shaft
+      c.strokeStyle = col('#2b2138');
+      c.lineWidth = 2.6;
+      line(c, 1.5, -24, -2.5, 22);
+      // Sweeping curved reaper blade
+      c.fillStyle = col('#403452');
+      c.beginPath();
+      c.moveTo(1.5, -24);
+      c.quadraticCurveTo(-12, -28, -22, -14);
+      c.quadraticCurveTo(-11, -18, 0.5, -18.5);
+      c.closePath();
+      c.fill();
+      if (!flash) {
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = 'rgba(255, 36, 66, 0.85)';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(1.5, -24);
+        c.quadraticCurveTo(-12, -28, -22, -14);
+        c.stroke();
+        c.restore();
+      }
+      // Crimson crystal pommel
+      c.fillStyle = col('#ff2442');
+      circle(c, 1.5, -24, 2.4);
       c.restore();
       break;
     }
@@ -1334,7 +1729,6 @@ function drawCrawler(c: Ctx, col: Col, L: Look, phase: number, v: number) {
   c.lineCap = 'round';
   c.lineJoin = 'round';
 
-  // Trailing severed stumps with raw wound & exposed femur bone ends
   seg(c, col, 8, -6.2, 22.5, -3.2, 5.4, 4.4, shade(L.pants, -16));
   seg(c, col, 8, -5.0, 18.5 + s * 2.2, -1.6, 5.4, 4.4, L.pants);
   c.fillStyle = col('#681e1c');
@@ -1342,12 +1736,10 @@ function drawCrawler(c: Ctx, col: Col, L: Look, phase: number, v: number) {
   c.fillStyle = col(BONE);
   ellipse(c, 25.4, -2.7, 2.2, 1.25);
   if (!flash) {
-    // Trailing blood smear on ground
     c.fillStyle = 'rgba(92, 16, 20, 0.45)';
     ellipse(c, 18, -0.4, 9, 1.8);
   }
 
-  // Back pulling arm
   const [bx, by] = limb(
     c, col, -4, -9.2,
     Math.PI - 0.38 + s * 0.44, Math.PI * 0.6 + s * 0.32,
@@ -1356,7 +1748,6 @@ function drawCrawler(c: Ctx, col: Col, L: Look, phase: number, v: number) {
   );
   hand(c, col, bx, by, Math.PI, 2.0, shade(L.skin, -25));
 
-  // Low dragging torso with exposed spine vertebrae
   c.save();
   c.translate(0, -9.2);
   c.rotate(-0.12);
@@ -1376,10 +1767,8 @@ function drawCrawler(c: Ctx, col: Col, L: Look, phase: number, v: number) {
   tornHem(c, col, 9.2, 14.5, 0, 3.4, L.cloth, v);
   c.restore();
 
-  // Snarling forward head
   head(c, col, 'crawler', L, -15.4, -12.2, 6.7, 1.5 + s * 0.65, phase, v);
 
-  // Front clawing arm
   const [fx, fy] = limb(
     c, col, -6, -10.2,
     Math.PI - 0.58 - s * 0.44, Math.PI * 0.62 - s * 0.32,
@@ -1405,7 +1794,6 @@ export function drawZombie(
   c.save();
   c.translate(z.x, z.y);
 
-  // Ground contact shadow
   if (shadow) {
     const rx = (z.type === 'crawler' ? 25 : L.bulk * 1.05) * z.sc;
     const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
@@ -1427,6 +1815,16 @@ export function drawZombie(
   const flash = z.hitFlash > 0;
   const col: Col = flash ? () => '#ffffff' : (s) => s;
   const tall = L.legLen + L.torsoH + L.headR * 2;
+
+  // Ambient eldritch aura for final boss Overlord
+  if (z.type === 'overlord' && !flash) {
+    const pulse = 1 + Math.sin(time * 4.5) * 0.08;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = 'rgba(200, 20, 60, 0.14)';
+    ellipse(c, 0, -tall * 0.52, L.bulk * 1.45 * pulse, tall * 0.66 * pulse);
+    c.restore();
+  }
 
   // Enraged / charging crimson aura
   if ((z.chargeT > 0 || z.enraged) && !flash) {
@@ -1486,8 +1884,8 @@ export function drawPortrait(c: Ctx, type: ZombieId, w: number, h: number, time:
   c.clearRect(0, 0, w, h);
   const def = ZOMBIES[type];
   const L = LOOKS[type];
-  const tall = type === 'crawler' ? 28 : L.legLen + L.torsoH + L.headR * 2 + 12;
-  const wide = type === 'crawler' ? 56 : L.bulk * 2.2 + 18;
+  const tall = type === 'crawler' ? 28 : L.legLen + L.torsoH + L.headR * 2 + (type === 'overlord' ? 20 : 12);
+  const wide = type === 'crawler' ? 56 : L.bulk * 2.2 + (type === 'overlord' ? 32 : 18);
   const sc = Math.min((h * 0.8) / tall, (w * 0.82) / wide);
   drawZombie(
     c,

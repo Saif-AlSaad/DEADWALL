@@ -341,7 +341,7 @@ export function GameScreen(p: Props) {
                 : lost
                   ? 'The wall fell — but you keep every coin. Upgrade and try again.'
                   : finalWin
-                    ? 'The Dead King is dust. The bastion stands. Endless mode awaits.'
+                    ? 'The Apex Overlord is dust. The bastion stands. Endless mode awaits.'
                     : 'The bastion holds. Spend your loot before the next assault.'}
             </p>
             {p.mode === 'campaign' && result.won && (
