@@ -573,44 +573,46 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
                 </section>
               </div>
             ) : (
-              <div className="thin-scroll grid grid-cols-2 gap-[0.65rem] overflow-y-auto p-[1rem] md:grid-cols-4">
-                {ZOMBIE_LIST.map((z) => (
-                  <div
-                    key={z.id}
-                    className={`flex flex-col overflow-hidden rounded-xl border ${
-                      z.boss ? 'border-blood/40 bg-gradient-to-b from-blood/[0.1] to-black/40' : 'border-white/10 bg-black/35'
-                    }`}
-                  >
-                    <div className="canvas-grid relative flex h-[7.2rem] w-full items-center justify-center border-b border-white/10">
-                      <ZombiePortrait type={z.id} className="h-[6.6rem] w-[6.6rem]" />
-                      <span
-                        className={`absolute left-[0.45rem] top-[0.45rem] rounded px-[0.38rem] py-[0.12rem] text-[0.58rem] font-bold uppercase tracking-wider ${
-                          z.boss ? 'bg-blood text-white' : 'border border-white/12 bg-black/75 text-bone/80'
-                        }`}
-                      >
-                        {z.boss ? 'Boss' : `Lv ${z.unlock}`}
-                      </span>
+              <div className="thin-scroll min-h-0 flex-1 overflow-y-auto p-[1rem]">
+                <div className="grid grid-cols-2 gap-[0.65rem] md:grid-cols-4">
+                  {ZOMBIE_LIST.map((z) => (
+                    <div
+                      key={z.id}
+                      className={`flex flex-col rounded-xl border ${
+                        z.boss ? 'border-blood/40 bg-gradient-to-b from-blood/[0.1] to-black/40' : 'border-white/10 bg-black/35'
+                      }`}
+                    >
+                      <div className="canvas-grid relative flex h-[7.2rem] w-full shrink-0 items-center justify-center overflow-hidden rounded-t-[calc(0.75rem-1px)] border-b border-white/10">
+                        <ZombiePortrait type={z.id} className="h-[6.6rem] w-[6.6rem]" />
+                        <span
+                          className={`absolute left-[0.45rem] top-[0.45rem] rounded px-[0.38rem] py-[0.12rem] text-[0.58rem] font-bold uppercase tracking-wider ${
+                            z.boss ? 'bg-blood text-white' : 'border border-white/12 bg-black/75 text-bone/80'
+                          }`}
+                        >
+                          {z.boss ? 'Boss' : `Lv ${z.unlock}`}
+                        </span>
+                      </div>
+                      <div className="flex flex-1 flex-col p-[0.65rem]">
+                        <div className="text-[0.95rem] font-bold leading-tight">{z.name}</div>
+                        <p className="mt-[0.28rem] min-h-[2rem] text-[0.74rem] leading-snug text-bone/65">{z.desc}</p>
+                        <dl className="mt-auto grid grid-cols-3 gap-[0.25rem] pt-[0.5rem] text-center text-[0.7rem]">
+                          <div className="rounded bg-black/45 px-[0.25rem] py-[0.25rem]">
+                            <dt className="text-[0.58rem] uppercase text-bone/45">HP</dt>
+                            <dd className="font-bold tabular-nums">{z.hp.toLocaleString()}</dd>
+                          </div>
+                          <div className="rounded bg-black/45 px-[0.25rem] py-[0.25rem]">
+                            <dt className="text-[0.58rem] uppercase text-bone/45">Spd</dt>
+                            <dd className="font-bold tabular-nums">{z.speed}</dd>
+                          </div>
+                          <div className="rounded bg-black/45 px-[0.25rem] py-[0.25rem]">
+                            <dt className="text-[0.58rem] uppercase text-bone/45">Dmg</dt>
+                            <dd className="font-bold tabular-nums text-blood">{z.dmg}</dd>
+                          </div>
+                        </dl>
+                      </div>
                     </div>
-                    <div className="flex flex-1 flex-col p-[0.65rem]">
-                      <div className="text-[0.95rem] font-bold leading-tight">{z.name}</div>
-                      <p className="mt-[0.28rem] min-h-[2rem] text-[0.74rem] leading-snug text-bone/65">{z.desc}</p>
-                      <dl className="mt-auto grid grid-cols-3 gap-[0.25rem] pt-[0.5rem] text-center text-[0.7rem]">
-                        <div className="rounded bg-black/45 px-[0.25rem] py-[0.25rem]">
-                          <dt className="text-[0.58rem] uppercase text-bone/45">HP</dt>
-                          <dd className="font-bold tabular-nums">{z.hp.toLocaleString()}</dd>
-                        </div>
-                        <div className="rounded bg-black/45 px-[0.25rem] py-[0.25rem]">
-                          <dt className="text-[0.58rem] uppercase text-bone/45">Spd</dt>
-                          <dd className="font-bold tabular-nums">{z.speed}</dd>
-                        </div>
-                        <div className="rounded bg-black/45 px-[0.25rem] py-[0.25rem]">
-                          <dt className="text-[0.58rem] uppercase text-bone/45">Dmg</dt>
-                          <dd className="font-bold tabular-nums text-blood">{z.dmg}</dd>
-                        </div>
-                      </dl>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
           </div>

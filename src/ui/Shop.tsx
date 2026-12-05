@@ -88,18 +88,18 @@ function Card(p: CardProps) {
 
   return (
     <div
-      className={`flex flex-col overflow-hidden rounded-xl border transition-colors ${
+      className={`flex flex-col rounded-xl border transition-colors ${
         p.owned
           ? 'border-toxic/35 bg-gradient-to-b from-toxic/[0.08] to-black/35 shadow-[inset_0_1px_0_rgba(166,227,75,0.12)]'
           : 'border-white/10 bg-black/35 hover:border-white/20'
       }`}
     >
       {p.showcase && (
-        <div className={`canvas-grid relative flex w-full items-center justify-center border-b border-white/10 ${p.showcaseTall ? 'h-[6.2rem]' : 'h-[5.4rem]'}`}>
+        <div className={`canvas-grid relative flex w-full shrink-0 items-center justify-center overflow-hidden rounded-t-[calc(0.75rem-1px)] border-b border-white/10 ${p.showcaseTall ? 'h-[5.2rem]' : 'h-[4.5rem]'}`}>
           {p.icon}
         </div>
       )}
-      <div className="flex flex-1 flex-col p-[0.75rem]">
+      <div className="flex flex-1 flex-col p-[0.65rem]">
         {p.showcase ? (
           headerInfo
         ) : (
@@ -255,7 +255,8 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
           </button>
         </header>
 
-        <div className="thin-scroll grid grid-cols-2 gap-[0.65rem] overflow-y-auto p-[0.9rem] md:grid-cols-4">
+        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto p-[0.85rem]">
+          <div className="grid grid-cols-2 gap-[0.65rem] md:grid-cols-4">
           {tab === 'weapons' && (
             <div className="col-span-2 flex flex-wrap items-center gap-[0.7rem] rounded-xl border border-toxic/30 bg-gradient-to-r from-toxic/[0.08] via-toxic/[0.04] to-transparent px-[0.85rem] py-[0.65rem] md:col-span-4">
               <div className="mr-[0.4rem]">
@@ -463,6 +464,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                 />
               );
             })}
+          </div>
         </div>
       </div>
 
