@@ -44,6 +44,14 @@ class SoundSystem {
     if (this.master) this.master.gain.value = m ? 0 : 0.5;
   }
 
+  suspend() {
+    if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend();
+  }
+
+  resume() {
+    if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
   private tone(f0: number, f1: number, dur: number, type: OscillatorType, vol: number, delay = 0) {
     const c = this.ctx!;
     const t = c.currentTime + delay;

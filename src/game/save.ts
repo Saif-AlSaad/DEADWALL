@@ -2,6 +2,11 @@ import { newProfile, normalizeLoadout, type Profile } from './data';
 
 const KEY = 'last-bastion-save-v1';
 
+export interface AppSettings {
+  autoUpdate: boolean;
+  touchAimOffset: boolean;
+}
+
 export interface SaveData {
   profile: Profile;
   unlocked: number; // highest campaign level available
@@ -9,10 +14,19 @@ export interface SaveData {
   endlessBest: number;
   kills: number;
   muted: boolean;
+  settings: AppSettings;
 }
 
 export function freshSave(): SaveData {
-  return { profile: newProfile(0), unlocked: 1, stars: [], endlessBest: 0, kills: 0, muted: false };
+  return {
+    profile: newProfile(0),
+    unlocked: 1,
+    stars: [],
+    endlessBest: 0,
+    kills: 0,
+    muted: false,
+    settings: { autoUpdate: true, touchAimOffset: true },
+  };
 }
 
 export function loadSave(): SaveData {
@@ -26,6 +40,7 @@ export function loadSave(): SaveData {
       ...d,
       ...p,
       stars: Array.isArray(p.stars) ? p.stars : [],
+      settings: { ...d.settings, ...(p.settings ?? {}) },
       profile: {
         ...d.profile,
         ...pp,

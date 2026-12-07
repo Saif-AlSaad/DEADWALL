@@ -1,9 +1,10 @@
 import { useEffect, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { ChevronRight, Coins, Home, Maximize, Play, RotateCcw, ShoppingCart, Skull, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
-import { CAMPAIGN_LEVELS, H, W, type ItemId, type Profile } from '../game/data';
+import { CAMPAIGN_LEVELS, H, W, clamp, type ItemId, type Profile } from '../game/data';
 import { Game, type Hud, type Result } from '../game/engine';
 import { Renderer } from '../game/render';
 import { sound } from '../game/audio';
+import { isNativeAndroid, useAndroidBack, useAppLifecycle } from '../game/platform';
 import { HudBottom, HudTop } from './Hud';
 import { Shop } from './Shop';
 import { useViewport } from './useViewport';
@@ -14,6 +15,7 @@ interface Props {
   profile: Profile;
   best: number;
   muted: boolean;
+  touchAimOffset: boolean;
   onMute: () => void;
   onPersist: () => void;
   onFinish: (r: Result) => void;
@@ -96,10 +98,15 @@ export function GameScreen(p: Props) {
     return () => window.clearTimeout(t);
   }, [hint]);
 
-  // auto-pause when the tab loses focus
+  // auto-pause when the tab or native app loses focus
   useEffect(() => {
     const vis = () => {
-      if (document.hidden) setPause(true);
+      if (document.hidden) {
+        setPause(true);
+        sound.suspend();
+      } else {
+        sound.resume();
+      }
     };
     const blur = () => {
       game.input.firing = false;
@@ -111,6 +118,17 @@ export function GameScreen(p: Props) {
       window.removeEventListener('blur', blur);
     };
   }, [game]);
+
+  useAppLifecycle(
+    () => {
+      game.input.firing = false;
+      setPause(true);
+      sound.suspend();
+    },
+    () => {
+      sound.resume();
+    }
+  );
 
   const openShop = () => {
     sound.play('click');
@@ -163,8 +181,9 @@ export function GameScreen(p: Props) {
 
   const aim = (e: RPointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    game.input.x = ((e.clientX - r.left) / r.width) * W;
-    game.input.y = ((e.clientY - r.top) / r.height) * H;
+    const touchLift = e.pointerType !== 'mouse' && p.touchAimOffset ? 34 : 0;
+    game.input.x = clamp(((e.clientX - r.left) / r.width) * W, 0, W);
+    game.input.y = clamp(((e.clientY - r.top) / r.height) * H - touchLift, 0, H);
   };
 
   const quit = () => {
@@ -172,12 +191,18 @@ export function GameScreen(p: Props) {
     if (p.mode === 'endless' && !result) p.onFinish(game.result());
     p.onExit();
   };
+
+  useAndroidBack(() => {
+    if (shop) closeShop();
+    else if (result) quit();
+    else setPause((v) => !v);
+  });
   const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
   const lost = result && !result.won;
   const finalWin = result?.won && p.level >= CAMPAIGN_LEVELS;
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-ink">
+    <div className="safe-area fixed inset-0 flex items-center justify-center overflow-hidden bg-ink">
       <div className="relative flex flex-col" style={{ width: vp.w }}>
         <div className={vp.portrait ? '' : 'pointer-events-none absolute inset-x-0 top-0 z-10'}>
           <HudTop hud={hud} portrait={vp.portrait} mode={p.mode} muted={p.muted} onShop={openShop} onPause={() => setPause(true)} onMute={p.onMute} />
@@ -239,7 +264,7 @@ export function GameScreen(p: Props) {
             <div className="chip pointer-events-none absolute bottom-[5.3rem] left-1/2 flex -translate-x-1/2 items-center gap-[0.55rem] whitespace-nowrap px-[0.95rem] py-[0.48rem] text-[0.78rem] text-bone/85">
               {coarse ? (
                 <>
-                  <b className="text-gold">Touch and hold</b> the field to aim and fire · tap the buttons below for gear
+                  <b className="text-gold">Touch and hold</b> the field to aim and fire · tap guns below to switch &amp; reload all
                 </>
               ) : (
                 <>
@@ -310,10 +335,12 @@ export function GameScreen(p: Props) {
                 {p.muted ? <VolumeX className="h-[1.1rem] w-[1.1rem]" /> : <Volume2 className="h-[1.1rem] w-[1.1rem]" />}
                 {p.muted ? 'Muted' : 'Sound'}
               </button>
-              <button className="btn btn-ghost flex-1 text-[0.9rem]" onClick={toggleFullscreen}>
-                <Maximize className="h-[1.1rem] w-[1.1rem]" />
-                Full
-              </button>
+              {!isNativeAndroid() && (
+                <button className="btn btn-ghost flex-1 text-[0.9rem]" onClick={toggleFullscreen}>
+                  <Maximize className="h-[1.1rem] w-[1.1rem]" />
+                  Full
+                </button>
+              )}
             </div>
             <div className="my-[0.15rem] border-t border-white/10" />
             <button className="btn btn-ghost text-[1rem]" onClick={quit}>

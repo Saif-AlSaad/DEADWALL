@@ -73,6 +73,7 @@ export default function App() {
         profile={session.profile}
         best={save.endlessBest}
         muted={save.muted}
+        touchAimOffset={save.settings.touchAimOffset}
         onMute={toggleMute}
         onPersist={persist}
         onFinish={onFinish}

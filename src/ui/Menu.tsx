@@ -9,6 +9,7 @@ import { Renderer } from '../game/render';
 import { bossFor, isBossLevel, newTypeAt, typesAt } from '../game/waves';
 import type { SaveData } from '../game/save';
 import { sound } from '../game/audio';
+import { exitAndroidApp, isNativeAndroid, useAndroidBack, useAppLifecycle } from '../game/platform';
 import { ZombiePortrait } from './icons';
 import { Shop } from './Shop';
 import { toggleFullscreen } from './GameScreen';
@@ -102,12 +103,12 @@ function MenuButton({
 const CONTROLS: [string, string[]][] = [
   ['Aim', ['Mouse', 'Touch field']],
   ['Fire', ['Hold Left Click', 'Hold Finger']],
-  ['Reload', ['R', 'Right Click']],
-  ['Switch weapon', ['1 – 3', 'Scroll']],
+  ['Reload all', ['R', 'Right Click', 'Tap Gun']],
+  ['Switch weapon', ['1 – 3', 'Scroll', 'Tap Slot']],
   ['Grenade · Airstrike', ['Q', 'E']],
   ['Cryo bomb · Repair kit', ['F', 'H']],
   ['Armory', ['B']],
-  ['Pause', ['P', 'Esc']],
+  ['Pause / Back', ['P', 'Esc', 'Back']],
 ];
 const TIPS = [
   'Aim for the head: headshots deal up to 2.5× damage.',
@@ -159,8 +160,21 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
   const shownIsBoss = !!shown.boss;
   const reward = (60 + 30 * sel) * (boss ? 2 : 1);
 
+  useAndroidBack(() => {
+    if (armory) setArmory(false);
+    else if (help) setHelp(false);
+    else if (confirmReset) setConfirmReset(false);
+    else if (view === 'levels') setView('main');
+    else exitAndroidApp();
+  });
+
+  useAppLifecycle(
+    () => sound.suspend(),
+    () => sound.resume()
+  );
+
   return (
-    <div className="fixed inset-0 overflow-hidden bg-ink">
+    <div className="safe-area fixed inset-0 overflow-hidden bg-ink">
       <AttractBackground vp={vp} />
       <div
         className={`absolute inset-0 ${
@@ -246,10 +260,12 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
                 {save.muted ? <VolumeX className="h-[0.95rem] w-[0.95rem]" /> : <Volume2 className="h-[0.95rem] w-[0.95rem]" />}
                 {save.muted ? 'Sound off' : 'Sound on'}
               </button>
-              <button className="btn btn-ghost px-[0.7rem] py-[0.45rem] text-[0.76rem]" onClick={toggleFullscreen}>
-                <Maximize className="h-[0.95rem] w-[0.95rem]" />
-                Fullscreen
-              </button>
+              {!isNativeAndroid() && (
+                <button className="btn btn-ghost px-[0.7rem] py-[0.45rem] text-[0.76rem]" onClick={toggleFullscreen}>
+                  <Maximize className="h-[0.95rem] w-[0.95rem]" />
+                  Fullscreen
+                </button>
+              )}
               {confirmReset ? (
                 <span className="ml-auto flex items-center gap-[0.35rem]">
                   <button
