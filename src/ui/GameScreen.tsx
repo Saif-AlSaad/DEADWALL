@@ -4,7 +4,7 @@ import { CAMPAIGN_LEVELS, H, W, clamp, type ItemId, type Profile } from '../game
 import { Game, type Hud, type Result } from '../game/engine';
 import { Renderer } from '../game/render';
 import { sound } from '../game/audio';
-import { isNativeAndroid, useAndroidBack, useAppLifecycle } from '../game/platform';
+import { isNativeAndroid, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
 import type { SaveData } from '../game/save';
 import type { UpdateState } from '../game/updater';
 import { HudBottom, HudTop } from './Hud';
@@ -63,7 +63,12 @@ export function GameScreen(p: Props) {
 
   // engine wiring + main loop
   useEffect(() => {
-    game.sfx = (n) => sound.play(n);
+    game.sfx = (n) => {
+      sound.play(n);
+      if (n === 'explode') triggerHaptic('heavy', 90);
+      else if (n === 'wall') triggerHaptic('light', 220);
+      else if (n === 'boss' || n === 'lose' || n === 'win') triggerHaptic('medium', 120);
+    };
     game.onEnd = (r) => {
       setResult(r);
       finishRef.current(r);
@@ -147,8 +152,10 @@ export function GameScreen(p: Props) {
     setShop(false);
   };
   const useItem = (id: ItemId) => {
-    if (game.useItem(id)) force();
-    else sound.play('deny');
+    if (game.useItem(id)) {
+      triggerHaptic(id === 'grenade' || id === 'airstrike' ? 'heavy' : 'medium');
+      force();
+    } else sound.play('deny');
   };
 
   // keyboard
@@ -212,7 +219,7 @@ export function GameScreen(p: Props) {
     <div className="safe-area fixed inset-0 flex items-center justify-center overflow-hidden bg-ink">
       <div className="relative flex flex-col" style={{ width: vp.w }}>
         <div className={vp.portrait ? '' : 'pointer-events-none absolute inset-x-0 top-0 z-10'}>
-          <HudTop hud={hud} portrait={vp.portrait} mode={p.mode} muted={p.muted} onShop={openShop} onPause={() => setPause(true)} onMute={p.onMute} />
+          <HudTop hud={hud} portrait={vp.portrait} touch={vp.touch} mode={p.mode} muted={p.muted} onShop={openShop} onPause={() => setPause(true)} onMute={p.onMute} />
         </div>
 
         <div className="relative overflow-hidden" style={{ width: vp.w, height: vp.h }}>
@@ -305,7 +312,9 @@ export function GameScreen(p: Props) {
             hud={hud}
             profile={p.profile}
             portrait={vp.portrait}
+            touch={vp.touch}
             onWeapon={(id) => {
+              triggerHaptic('light');
               game.selectWeapon(id);
               game.reload();
             }}

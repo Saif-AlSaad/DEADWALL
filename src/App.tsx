@@ -3,6 +3,7 @@ import { CAMPAIGN_LEVELS, newProfile, type Profile } from './game/data';
 import type { Result } from './game/engine';
 import { freshSave, loadSave, writeSave, type SaveData } from './game/save';
 import { sound } from './game/audio';
+import { setHapticsEnabled } from './game/platform';
 import { useUpdateState } from './game/updater';
 import { GameScreen } from './ui/GameScreen';
 import { MenuScreen } from './ui/Menu';
@@ -33,6 +34,7 @@ export default function App() {
 
   useEffect(() => {
     sound.setMuted(save.muted);
+    setHapticsEnabled(save.settings.haptics);
     const unlock = () => sound.unlock();
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
@@ -40,7 +42,7 @@ export default function App() {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, [save]);
+  }, [save, save.settings.haptics]);
 
   const toggleMute = () => {
     save.muted = !save.muted;

@@ -5,6 +5,7 @@ const KEY = 'last-bastion-save-v1';
 export interface AppSettings {
   autoUpdate: boolean;
   touchAimOffset: boolean;
+  haptics: boolean;
 }
 
 export interface SaveData {
@@ -25,7 +26,7 @@ export function freshSave(): SaveData {
     endlessBest: 0,
     kills: 0,
     muted: false,
-    settings: { autoUpdate: true, touchAimOffset: true },
+    settings: { autoUpdate: true, touchAimOffset: true, haptics: true },
   };
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isTouchInterface } from '../game/platform';
 
 export interface Viewport {
   vw: number;
@@ -7,14 +8,18 @@ export interface Viewport {
   w: number;
   h: number;
   portrait: boolean;
+  /** Short landscape screens (such as horizontal phones). */
+  compact: boolean;
+  touch: boolean;
 }
 
 function calc(): Viewport {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const portrait = vh > vw * 1.1;
+  const compact = !portrait && vh <= 520;
   const w = portrait ? vw : Math.min(vw, (vh * 16) / 9);
-  return { vw, vh, w, h: (w * 9) / 16, portrait };
+  return { vw, vh, w, h: (w * 9) / 16, portrait, compact, touch: isTouchInterface() };
 }
 
 function applyRootScale(v: Viewport) {

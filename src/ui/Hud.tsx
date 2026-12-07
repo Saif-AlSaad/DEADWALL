@@ -26,6 +26,7 @@ function Pill({ children, className = '' }: { children: React.ReactNode; classNa
 interface TopProps {
   hud: Hud;
   portrait: boolean;
+  touch: boolean;
   mode: 'campaign' | 'endless';
   muted: boolean;
   onShop: () => void;
@@ -33,7 +34,7 @@ interface TopProps {
   onMute: () => void;
 }
 
-export function HudTop({ hud, portrait, mode, muted, onShop, onPause, onMute }: TopProps) {
+export function HudTop({ hud, portrait, touch, mode, muted, onShop, onPause, onMute }: TopProps) {
   const pct = hud.maxHp ? hud.hp / hud.maxHp : 0;
   const hpColor = pct > 0.5 ? '#a6e34b' : pct > 0.25 ? '#ffc94a' : '#e5484d';
   const lowHp = pct <= 0.25 && hud.hp > 0;
@@ -104,18 +105,18 @@ export function HudTop({ hud, portrait, mode, muted, onShop, onPause, onMute }: 
           <span className="text-[1.05rem] font-bold tabular-nums text-gold">{hud.coins.toLocaleString()}</span>
         </Pill>
         <button
-          className="hud-btn h-[2.55rem] gap-[0.45rem] border-gold/45 px-[0.75rem] text-[0.78rem] font-bold uppercase tracking-wider text-gold hover:border-gold hover:bg-gold/12"
+          className={`hud-btn ${touch ? 'h-[2.75rem] px-[0.85rem]' : 'h-[2.55rem] px-[0.75rem]'} gap-[0.45rem] border-gold/45 text-[0.78rem] font-bold uppercase tracking-wider text-gold hover:border-gold hover:bg-gold/12`}
           onClick={onShop}
-          title="Armory (B)"
+          title={touch ? 'Armory' : 'Armory (B)'}
         >
           <ShoppingCart className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
           <span className="hidden sm:inline">Armory</span>
-          <span className="hidden rounded bg-gold/15 px-[0.32rem] py-[0.08rem] text-[0.62rem] font-bold leading-none text-gold/90 sm:inline">B</span>
+          {!touch && <span className="hidden rounded bg-gold/15 px-[0.32rem] py-[0.08rem] text-[0.62rem] font-bold leading-none text-gold/90 sm:inline">B</span>}
         </button>
-        <button className="hud-btn h-[2.55rem] w-[2.55rem]" onClick={onMute} aria-label={muted ? 'Unmute sound' : 'Mute sound'}>
+        <button className={`hud-btn ${touch ? 'h-[2.75rem] w-[2.75rem]' : 'h-[2.55rem] w-[2.55rem]'}`} onClick={onMute} aria-label={muted ? 'Unmute sound' : 'Mute sound'}>
           {muted ? <VolumeX className="h-[1.15rem] w-[1.15rem] text-bone/60" /> : <Volume2 className="h-[1.15rem] w-[1.15rem]" />}
         </button>
-        <button className="hud-btn h-[2.55rem] w-[2.55rem]" onClick={onPause} aria-label="Pause" title="Pause (P)">
+        <button className={`hud-btn ${touch ? 'h-[2.75rem] w-[2.75rem]' : 'h-[2.55rem] w-[2.55rem]'}`} onClick={onPause} aria-label="Pause" title={touch ? 'Pause' : 'Pause (P)'}>
           <Pause className="h-[1.15rem] w-[1.15rem]" />
         </button>
       </div>
@@ -127,11 +128,13 @@ interface BottomProps {
   hud: Hud;
   profile: Profile;
   portrait: boolean;
+  touch: boolean;
   onWeapon: (id: WeaponId) => void;
   onItem: (id: ItemId) => void;
 }
 
-export function HudBottom({ hud, profile, portrait, onWeapon, onItem }: BottomProps) {
+export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: BottomProps) {
+  const cardH = touch ? 'h-[3.45rem]' : 'h-[3.2rem]';
   return (
     <div
       className={
@@ -150,7 +153,7 @@ export function HudBottom({ hud, profile, portrait, onWeapon, onItem }: BottomPr
             return (
               <div
                 key={i}
-                className={`flex h-[3.2rem] items-center justify-center rounded-[0.6rem] border-2 border-dashed border-white/12 bg-black/45 ${portrait ? 'w-[4.5rem]' : 'w-[5.2rem]'}`}
+                className={`flex ${cardH} items-center justify-center rounded-[0.6rem] border-2 border-dashed border-white/12 bg-black/45 ${portrait ? 'w-[4.5rem]' : 'w-[5.2rem]'}`}
                 title="Empty slot"
               >
                 <span className="text-[0.58rem] font-bold uppercase tracking-wider text-bone/35">Empty</span>
@@ -161,7 +164,7 @@ export function HudBottom({ hud, profile, portrait, onWeapon, onItem }: BottomPr
           return (
             <button
               key={s.id}
-              className={`hud-btn relative h-[3.2rem] ${portrait ? 'w-[4.5rem]' : 'w-[5.2rem]'} flex-col gap-[0.1rem] ${
+              className={`hud-btn relative ${cardH} ${portrait ? 'w-[4.5rem]' : touch ? 'w-[5.45rem]' : 'w-[5.2rem]'} flex-col gap-[0.1rem] ${
                 active ? 'border-toxic bg-toxic/14 shadow-[0_0_1rem_rgba(166,227,75,0.2)]' : ''
               }`}
               onClick={() => onWeapon(s.id)}
@@ -199,18 +202,18 @@ export function HudBottom({ hud, profile, portrait, onWeapon, onItem }: BottomPr
           const Icon = ITEM_ICONS[it.id];
           const n = profile.items[it.id];
           return (
-            <button
-              key={it.id}
-              className={`hud-btn h-[3.2rem] w-[3.2rem] flex-col gap-[0.06rem] ${n > 0 ? 'border-gold/35 text-gold hover:border-gold/75' : ''}`}
-              onClick={() => onItem(it.id)}
-              disabled={n <= 0}
-              aria-label={`${it.name}, ${n} left`}
-              title={`${it.name} (${it.key})`}
-            >
-              <span className="absolute left-[0.32rem] top-[0.18rem] text-[0.6rem] font-bold leading-none text-bone/50">{it.key}</span>
-              <Icon className="mt-[0.26rem] h-[1.45rem] w-[1.45rem]" />
-              <span className={`text-[0.7rem] font-bold leading-none tabular-nums ${n > 0 ? 'text-gold' : 'text-bone/45'}`}>{n}</span>
-            </button>
+              <button
+                key={it.id}
+                className={`hud-btn ${touch ? 'h-[3.45rem] w-[3.45rem]' : 'h-[3.2rem] w-[3.2rem]'} flex-col gap-[0.06rem] ${n > 0 ? 'border-gold/35 text-gold hover:border-gold/75' : ''}`}
+                onClick={() => onItem(it.id)}
+                disabled={n <= 0}
+                aria-label={`${it.name}, ${n} left`}
+                title={touch ? it.name : `${it.name} (${it.key})`}
+              >
+                {!touch && <span className="absolute left-[0.32rem] top-[0.18rem] text-[0.6rem] font-bold leading-none text-bone/50">{it.key}</span>}
+                <Icon className={`${touch ? 'mt-[0.1rem]' : 'mt-[0.26rem]'} h-[1.45rem] w-[1.45rem]`} />
+                <span className={`text-[0.7rem] font-bold leading-none tabular-nums ${n > 0 ? 'text-gold' : 'text-bone/45'}`}>{n}</span>
+              </button>
           );
         })}
       </div>

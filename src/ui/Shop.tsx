@@ -10,6 +10,7 @@ import {
 } from '../game/data';
 import type { Game } from '../game/engine';
 import { sound } from '../game/audio';
+import { triggerHaptic } from '../game/platform';
 import { TrapIcon, TurretIcon, WeaponIcon } from './icons';
 
 const TABS = [
@@ -203,11 +204,13 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
   const spend = (cost: number, apply: () => void) => {
     if (profile.coins < cost) {
       sound.play('deny');
+      triggerHaptic('light');
       return;
     }
     profile.coins -= cost;
     apply();
     sound.play('buy');
+    triggerHaptic('medium');
     commit();
   };
 

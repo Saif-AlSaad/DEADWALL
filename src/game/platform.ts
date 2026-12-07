@@ -1,8 +1,34 @@
 import { useEffect, useRef } from 'react';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 export const isNativeAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+
+export function isTouchInterface(): boolean {
+  if (isNativeAndroid()) return true;
+  if (typeof window === 'undefined') return false;
+  return !!window.matchMedia?.('(pointer: coarse)').matches;
+}
+
+let hapticsEnabled = true;
+let lastHapticAt = 0;
+
+export function setHapticsEnabled(enabled: boolean) {
+  hapticsEnabled = enabled;
+}
+
+export function triggerHaptic(kind: 'light' | 'medium' | 'heavy' = 'light', minGapMs = 65) {
+  if (!hapticsEnabled || !isNativeAndroid()) return;
+  const now = performance.now();
+  if (now - lastHapticAt < minGapMs) return;
+  lastHapticAt = now;
+  const style =
+    kind === 'heavy' ? ImpactStyle.Heavy : kind === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light;
+  void Haptics.impact({ style }).catch(() => {
+    /* ignore unsupported devices */
+  });
+}
 
 /** Registers an Android hardware Back button handler cleanly for the active screen. */
 export function useAndroidBack(handler: () => void) {

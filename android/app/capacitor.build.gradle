@@ -9,6 +9,7 @@ android {
 
 dependencies {
     implementation project(':capacitor-app')
+    implementation project(':capacitor-haptics')
     implementation project(':capacitor-network')
     implementation project(':capacitor-status-bar')
 
