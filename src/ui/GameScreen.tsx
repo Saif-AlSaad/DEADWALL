@@ -1,11 +1,14 @@
 import { useEffect, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { ChevronRight, Coins, Home, Maximize, Play, RotateCcw, ShoppingCart, Skull, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { ChevronRight, Coins, Home, Maximize, Play, RotateCcw, Settings, ShoppingCart, Skull, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { CAMPAIGN_LEVELS, H, W, clamp, type ItemId, type Profile } from '../game/data';
 import { Game, type Hud, type Result } from '../game/engine';
 import { Renderer } from '../game/render';
 import { sound } from '../game/audio';
 import { isNativeAndroid, useAndroidBack, useAppLifecycle } from '../game/platform';
+import type { SaveData } from '../game/save';
+import type { UpdateState } from '../game/updater';
 import { HudBottom, HudTop } from './Hud';
+import { SettingsModal } from './Settings';
 import { Shop } from './Shop';
 import { useViewport } from './useViewport';
 
@@ -13,6 +16,8 @@ interface Props {
   mode: 'campaign' | 'endless';
   level: number;
   profile: Profile;
+  save: SaveData;
+  updater: UpdateState;
   best: number;
   muted: boolean;
   touchAimOffset: boolean;
@@ -45,6 +50,7 @@ export function GameScreen(p: Props) {
   const [hud, setHud] = useState<Hud>(() => game.hud());
   const [shop, setShop] = useState(false);
   const [pause, setPause] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [hint, setHint] = useState(p.level === 1);
   const [, force] = useReducer((x: number) => x + 1, 0);
@@ -194,6 +200,7 @@ export function GameScreen(p: Props) {
 
   useAndroidBack(() => {
     if (shop) closeShop();
+    else if (settingsOpen) setSettingsOpen(false);
     else if (result) quit();
     else setPause((v) => !v);
   });
@@ -335,6 +342,10 @@ export function GameScreen(p: Props) {
                 {p.muted ? <VolumeX className="h-[1.1rem] w-[1.1rem]" /> : <Volume2 className="h-[1.1rem] w-[1.1rem]" />}
                 {p.muted ? 'Muted' : 'Sound'}
               </button>
+              <button className="btn btn-ghost flex-1 text-[0.9rem]" onClick={() => setSettingsOpen(true)}>
+                <Settings className="h-[1.1rem] w-[1.1rem]" />
+                Settings
+              </button>
               {!isNativeAndroid() && (
                 <button className="btn btn-ghost flex-1 text-[0.9rem]" onClick={toggleFullscreen}>
                   <Maximize className="h-[1.1rem] w-[1.1rem]" />
@@ -446,6 +457,16 @@ export function GameScreen(p: Props) {
       )}
 
       {shop && <Shop profile={p.profile} game={game} closeLabel={result ? 'Done' : 'Back to battle'} onChange={() => { game.syncProfile(); p.onPersist(); force(); }} onClose={closeShop} />}
+      {settingsOpen && (
+        <SettingsModal
+          save={p.save}
+          updater={p.updater}
+          onPersist={p.onPersist}
+          onMute={p.onMute}
+          onFullscreen={!isNativeAndroid() ? toggleFullscreen : undefined}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
     </div>
   );
 }

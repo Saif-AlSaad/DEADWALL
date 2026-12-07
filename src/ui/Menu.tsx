@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft, ChevronRight, CircleHelp, Coins, Crosshair, Infinity as InfinityIcon, Lock, Maximize, Play, Shield, ShoppingCart, Skull, Star, Swords, Trash2,
+  ArrowLeft, ChevronRight, CircleHelp, Coins, Crosshair, Download, Infinity as InfinityIcon, Lock, Maximize, Play, Settings, Shield, ShoppingCart, Skull, Star, Swords, Trash2,
   Volume2, VolumeX,
 } from 'lucide-react';
 import { BASTION_TIERS, CAMPAIGN_LEVELS, ZOMBIE_LIST, ZOMBIES, bastionTier, clamp, newProfile, type ZombieId } from '../game/data';
@@ -10,7 +10,9 @@ import { bossFor, isBossLevel, newTypeAt, typesAt } from '../game/waves';
 import type { SaveData } from '../game/save';
 import { sound } from '../game/audio';
 import { exitAndroidApp, isNativeAndroid, useAndroidBack, useAppLifecycle } from '../game/platform';
+import type { UpdateState } from '../game/updater';
 import { ZombiePortrait } from './icons';
+import { SettingsModal } from './Settings';
 import { Shop } from './Shop';
 import { toggleFullscreen } from './GameScreen';
 import { useViewport, type Viewport } from './useViewport';
@@ -122,6 +124,7 @@ const TIPS = [
 
 interface MenuProps {
   save: SaveData;
+  updater: UpdateState;
   view: 'main' | 'levels';
   setView: (v: 'main' | 'levels') => void;
   onCampaign: (level: number) => void;
@@ -131,10 +134,11 @@ interface MenuProps {
   onReset: () => void;
 }
 
-export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersist, onMute, onReset }: MenuProps) {
+export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless, onPersist, onMute, onReset }: MenuProps) {
   const vp = useViewport();
   const [armory, setArmory] = useState(false);
   const [help, setHelp] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpTab, setHelpTab] = useState<'manual' | 'bestiary'>('manual');
   const [confirmReset, setConfirmReset] = useState(false);
   const current = Math.min(save.unlocked, CAMPAIGN_LEVELS);
@@ -162,6 +166,7 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
 
   useAndroidBack(() => {
     if (armory) setArmory(false);
+    else if (settingsOpen) setSettingsOpen(false);
     else if (help) setHelp(false);
     else if (confirmReset) setConfirmReset(false);
     else if (view === 'levels') setView('main');
@@ -192,6 +197,19 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
                 <Crosshair className="h-[0.8rem] w-[0.8rem]" />
                 Zombie siege defense
               </div>
+              {updater.status === 'available' && updater.remote && (
+                <button
+                  type="button"
+                  onClick={click(() => setSettingsOpen(true))}
+                  className="mt-[0.45rem] flex w-full items-center justify-between gap-[0.5rem] rounded-lg border border-gold/45 bg-gold/15 px-[0.75rem] py-[0.42rem] text-left text-[0.76rem] font-bold text-gold transition-colors hover:bg-gold/25"
+                >
+                  <span className="flex items-center gap-[0.4rem]">
+                    <Download className="h-[0.9rem] w-[0.9rem]" />
+                    Update v{updater.remote.versionName} available
+                  </span>
+                  <span className="uppercase tracking-wider">Update</span>
+                </button>
+              )}
               <h1 className="mt-[0.55rem] font-display text-[4.8rem] leading-[0.84] tracking-wide drop-shadow-[0_0.3rem_0_rgba(0,0,0,0.85)]">
                 DEAD
                 <br />
@@ -259,6 +277,13 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
               <button className="btn btn-ghost px-[0.7rem] py-[0.45rem] text-[0.76rem]" onClick={onMute}>
                 {save.muted ? <VolumeX className="h-[0.95rem] w-[0.95rem]" /> : <Volume2 className="h-[0.95rem] w-[0.95rem]" />}
                 {save.muted ? 'Sound off' : 'Sound on'}
+              </button>
+              <button className="btn btn-ghost relative px-[0.7rem] py-[0.45rem] text-[0.76rem]" onClick={click(() => setSettingsOpen(true))}>
+                <Settings className="h-[0.95rem] w-[0.95rem]" />
+                Settings
+                {updater.status === 'available' && (
+                  <span className="h-[0.45rem] w-[0.45rem] rounded-full bg-gold shadow-[0_0_0.4rem_#ffc94a]" aria-hidden="true" />
+                )}
               </button>
               {!isNativeAndroid() && (
                 <button className="btn btn-ghost px-[0.7rem] py-[0.45rem] text-[0.76rem]" onClick={toggleFullscreen}>
@@ -636,6 +661,20 @@ export function MenuScreen({ save, view, setView, onCampaign, onEndless, onPersi
       )}
 
       {armory && <Shop profile={save.profile} closeLabel="Done" onChange={onPersist} onClose={click(() => setArmory(false))} />}
+      {settingsOpen && (
+        <SettingsModal
+          save={save}
+          updater={updater}
+          onPersist={onPersist}
+          onMute={onMute}
+          onFullscreen={!isNativeAndroid() ? toggleFullscreen : undefined}
+          onReset={() => {
+            onReset();
+            setSel(1);
+          }}
+          onClose={click(() => setSettingsOpen(false))}
+        />
+      )}
     </div>
   );
 }

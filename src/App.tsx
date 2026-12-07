@@ -3,6 +3,7 @@ import { CAMPAIGN_LEVELS, newProfile, type Profile } from './game/data';
 import type { Result } from './game/engine';
 import { freshSave, loadSave, writeSave, type SaveData } from './game/save';
 import { sound } from './game/audio';
+import { useUpdateState } from './game/updater';
 import { GameScreen } from './ui/GameScreen';
 import { MenuScreen } from './ui/Menu';
 
@@ -23,6 +24,7 @@ export default function App() {
   const [, bump] = useReducer((x: number) => x + 1, 0);
   const [session, setSession] = useState<Session | null>(null);
   const [menuView, setMenuView] = useState<'main' | 'levels'>('main');
+  const updater = useUpdateState(save.settings.autoUpdate);
 
   const persist = () => {
     writeSave(save);
@@ -71,6 +73,8 @@ export default function App() {
         mode={session.mode}
         level={session.level}
         profile={session.profile}
+        save={save}
+        updater={updater}
         best={save.endlessBest}
         muted={save.muted}
         touchAimOffset={save.settings.touchAimOffset}
@@ -92,6 +96,7 @@ export default function App() {
   return (
     <MenuScreen
       save={save}
+      updater={updater}
       view={menuView}
       setView={setMenuView}
       onCampaign={startCampaign}
@@ -100,7 +105,8 @@ export default function App() {
       onMute={toggleMute}
       onReset={() => {
         const muted = save.muted;
-        Object.assign(save, freshSave(), { muted });
+        const settings = { ...save.settings };
+        Object.assign(save, freshSave(), { muted, settings });
         persist();
       }}
     />
