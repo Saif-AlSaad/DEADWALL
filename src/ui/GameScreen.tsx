@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { ChevronRight, Coins, Home, Maximize, Play, RotateCcw, Settings, ShoppingCart, Skull, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
-import { CAMPAIGN_LEVELS, H, W, clamp, type ItemId, type Profile } from '../game/data';
+import { CAMPAIGN_LEVELS, H, W, armoryTabReady, clamp, type ItemId, type Profile } from '../game/data';
 import { Game, type Hud, type Result } from '../game/engine';
 import { Renderer } from '../game/render';
 import { sound } from '../game/audio';
@@ -214,12 +214,30 @@ export function GameScreen(p: Props) {
   const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
   const lost = result && !result.won;
   const finalWin = result?.won && p.level >= CAMPAIGN_LEVELS;
+  const armoryReady = Object.values(armoryTabReady(p.profile)).some(Boolean);
+  const lowWall = hud.maxHp > 0 && hud.hp > 0 && hud.hp <= hud.maxHp * 0.25 && !pause && !shop && !result;
 
   return (
     <div className="safe-area fixed inset-0 flex items-center justify-center overflow-hidden bg-ink">
+      {lowWall && (
+        <div
+          className="pointer-events-none fixed inset-0 z-[5] animate-pulse bg-[radial-gradient(ellipse_at_center,transparent_58%,rgba(229,72,77,0.32)_100%)]"
+          aria-hidden="true"
+        />
+      )}
       <div className="relative flex flex-col" style={{ width: vp.w }}>
         <div className={vp.portrait ? '' : 'pointer-events-none absolute inset-x-0 top-0 z-10'}>
-          <HudTop hud={hud} portrait={vp.portrait} touch={vp.touch} mode={p.mode} muted={p.muted} onShop={openShop} onPause={() => setPause(true)} onMute={p.onMute} />
+          <HudTop
+            hud={hud}
+            portrait={vp.portrait}
+            touch={vp.touch}
+            armoryReady={armoryReady}
+            mode={p.mode}
+            muted={p.muted}
+            onShop={openShop}
+            onPause={() => setPause(true)}
+            onMute={p.onMute}
+          />
         </div>
 
         <div className="relative overflow-hidden" style={{ width: vp.w, height: vp.h }}>

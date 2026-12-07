@@ -1,7 +1,7 @@
 import { Bomb, Castle, Coins, Hammer, Pause, Plane, Shield, ShoppingCart, Skull, Snowflake, Volume2, VolumeX } from 'lucide-react';
-import { BASTION_TIERS, ITEMS, MAX_LOADOUT, WEAPON_MAP, type ItemId, type Profile, type WeaponId } from '../game/data';
+import { BASTION_TIERS, ITEMS, MAX_LOADOUT, WEAPON_MAP, ZOMBIES, type ItemId, type Profile, type WeaponId } from '../game/data';
 import type { Hud } from '../game/engine';
-import { WeaponIcon } from './icons';
+import { WeaponIcon, ZombiePortrait } from './icons';
 
 const ITEM_ICONS: Record<ItemId, typeof Bomb> = { grenade: Bomb, airstrike: Plane, cryo: Snowflake, kit: Hammer };
 
@@ -27,6 +27,7 @@ interface TopProps {
   hud: Hud;
   portrait: boolean;
   touch: boolean;
+  armoryReady: boolean;
   mode: 'campaign' | 'endless';
   muted: boolean;
   onShop: () => void;
@@ -34,11 +35,12 @@ interface TopProps {
   onMute: () => void;
 }
 
-export function HudTop({ hud, portrait, touch, mode, muted, onShop, onPause, onMute }: TopProps) {
+export function HudTop({ hud, portrait, touch, armoryReady, mode, muted, onShop, onPause, onMute }: TopProps) {
   const pct = hud.maxHp ? hud.hp / hud.maxHp : 0;
   const hpColor = pct > 0.5 ? '#a6e34b' : pct > 0.25 ? '#ffc94a' : '#e5484d';
   const lowHp = pct <= 0.25 && hud.hp > 0;
   const label = mode === 'campaign' ? 'LEVEL' : 'WAVE';
+  const freshDef = hud.newType ? ZOMBIES[hud.newType] : null;
 
   return (
     <div className={`flex items-start gap-[0.5rem] p-[0.55rem] ${portrait ? 'flex-wrap' : ''}`}>
@@ -84,7 +86,7 @@ export function HudTop({ hud, portrait, touch, mode, muted, onShop, onPause, onM
 
       {/* boss bar */}
       {hud.boss && (
-        <div className="chip pointer-events-auto absolute left-1/2 top-[4.8rem] w-[min(31rem,82vw)] -translate-x-1/2 border-blood/50 bg-[linear-gradient(180deg,rgba(45,12,16,0.9),rgba(14,8,12,0.92))] px-[0.8rem] py-[0.45rem] shadow-[0_0.5rem_1.8rem_rgba(229,72,77,0.22)]">
+        <div className="chip pop-in pointer-events-auto absolute left-1/2 top-[4.8rem] w-[min(31rem,82vw)] -translate-x-1/2 border-blood/50 bg-[linear-gradient(180deg,rgba(45,12,16,0.9),rgba(14,8,12,0.92))] px-[0.8rem] py-[0.45rem] shadow-[0_0.5rem_1.8rem_rgba(229,72,77,0.22)]">
           <div className="flex items-center justify-between gap-[0.4rem] text-[0.74rem] font-bold uppercase tracking-[0.2em] text-blood">
             <span className="flex items-center gap-[0.4rem]">
               <Skull className="h-[1rem] w-[1rem]" aria-hidden="true" />
@@ -98,6 +100,20 @@ export function HudTop({ hud, portrait, touch, mode, muted, onShop, onPause, onM
         </div>
       )}
 
+      {/* new enemy debut toast */}
+      {!hud.boss && freshDef && hud.newType && (
+        <div className="chip pop-in pointer-events-none absolute left-1/2 top-[4.85rem] flex max-w-[min(28rem,82vw)] -translate-x-1/2 items-center gap-[0.6rem] border-toxic/40 bg-black/85 px-[0.7rem] py-[0.38rem] shadow-[0_0.5rem_1.8rem_rgba(166,227,75,0.16)]">
+          <ZombiePortrait type={hud.newType} className="h-[2.35rem] w-[2.35rem] shrink-0" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-[0.4rem]">
+              <span className="rounded bg-toxic/20 px-[0.32rem] py-[0.06rem] text-[0.55rem] font-bold uppercase tracking-wider text-toxic">New Threat</span>
+              <span className="truncate text-[0.84rem] font-bold leading-none text-bone">{freshDef.name}</span>
+            </div>
+            <p className="mt-[0.16rem] truncate text-[0.68rem] leading-none text-bone/65">{freshDef.desc}</p>
+          </div>
+        </div>
+      )}
+
       {/* coins + system buttons */}
       <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-[0.4rem]">
         <Pill className="h-[2.55rem] border-gold/30 bg-black/75 shadow-[0_0_0.9rem_rgba(255,201,74,0.1)]">
@@ -105,13 +121,19 @@ export function HudTop({ hud, portrait, touch, mode, muted, onShop, onPause, onM
           <span className="text-[1.05rem] font-bold tabular-nums text-gold">{hud.coins.toLocaleString()}</span>
         </Pill>
         <button
-          className={`hud-btn ${touch ? 'h-[2.75rem] px-[0.85rem]' : 'h-[2.55rem] px-[0.75rem]'} gap-[0.45rem] border-gold/45 text-[0.78rem] font-bold uppercase tracking-wider text-gold hover:border-gold hover:bg-gold/12`}
+          className={`hud-btn relative ${touch ? 'h-[2.75rem] px-[0.85rem]' : 'h-[2.55rem] px-[0.75rem]'} gap-[0.45rem] border-gold/45 text-[0.78rem] font-bold uppercase tracking-wider text-gold hover:border-gold hover:bg-gold/12`}
           onClick={onShop}
           title={touch ? 'Armory' : 'Armory (B)'}
         >
           <ShoppingCart className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
           <span className="hidden sm:inline">Armory</span>
           {!touch && <span className="hidden rounded bg-gold/15 px-[0.32rem] py-[0.08rem] text-[0.62rem] font-bold leading-none text-gold/90 sm:inline">B</span>}
+          {armoryReady && (
+            <span
+              className="absolute right-[0.28rem] top-[0.28rem] h-[0.44rem] w-[0.44rem] rounded-full bg-toxic shadow-[0_0_0.45rem_#a6e34b]"
+              aria-label="Upgrades available"
+            />
+          )}
         </button>
         <button className={`hud-btn ${touch ? 'h-[2.75rem] w-[2.75rem]' : 'h-[2.55rem] w-[2.55rem]'}`} onClick={onMute} aria-label={muted ? 'Unmute sound' : 'Mute sound'}>
           {muted ? <VolumeX className="h-[1.15rem] w-[1.15rem] text-bone/60" /> : <Volume2 className="h-[1.15rem] w-[1.15rem]" />}
@@ -165,7 +187,11 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
             <button
               key={s.id}
               className={`hud-btn relative ${cardH} ${portrait ? 'w-[4.5rem]' : touch ? 'w-[5.45rem]' : 'w-[5.2rem]'} flex-col gap-[0.1rem] ${
-                active ? 'border-toxic bg-toxic/14 shadow-[0_0_1rem_rgba(166,227,75,0.2)]' : ''
+                active
+                  ? 'border-toxic bg-toxic/14 shadow-[0_0_1rem_rgba(166,227,75,0.2)]'
+                  : s.reload < 0 && low
+                    ? 'border-blood/55'
+                    : ''
               }`}
               onClick={() => onWeapon(s.id)}
               aria-pressed={active}
@@ -176,7 +202,7 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
               <WeaponIcon id={s.id} className={`mt-[0.3rem] w-[3.45rem] ${active ? '' : 'opacity-65'}`} />
               <span className={`text-[0.68rem] font-bold leading-none tabular-nums ${s.reload >= 0 ? 'text-gold' : low ? 'text-blood' : 'text-bone/75'}`}>
                 {s.reload >= 0 ? (
-                  '···'
+                  `${Math.max(0.1, s.reloadLeft).toFixed(1)}s`
                 ) : (
                   <>
                     {s.mag}
@@ -201,19 +227,30 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
         {ITEMS.map((it) => {
           const Icon = ITEM_ICONS[it.id];
           const n = profile.items[it.id];
+          const cooling = n > 0 && hud.itemCd > 0;
           return (
-              <button
-                key={it.id}
-                className={`hud-btn ${touch ? 'h-[3.45rem] w-[3.45rem]' : 'h-[3.2rem] w-[3.2rem]'} flex-col gap-[0.06rem] ${n > 0 ? 'border-gold/35 text-gold hover:border-gold/75' : ''}`}
-                onClick={() => onItem(it.id)}
-                disabled={n <= 0}
-                aria-label={`${it.name}, ${n} left`}
-                title={touch ? it.name : `${it.name} (${it.key})`}
-              >
-                {!touch && <span className="absolute left-[0.32rem] top-[0.18rem] text-[0.6rem] font-bold leading-none text-bone/50">{it.key}</span>}
-                <Icon className={`${touch ? 'mt-[0.1rem]' : 'mt-[0.26rem]'} h-[1.45rem] w-[1.45rem]`} />
-                <span className={`text-[0.7rem] font-bold leading-none tabular-nums ${n > 0 ? 'text-gold' : 'text-bone/45'}`}>{n}</span>
-              </button>
+            <button
+              key={it.id}
+              className={`hud-btn overflow-hidden ${touch ? 'h-[3.45rem] w-[3.45rem]' : 'h-[3.2rem] w-[3.2rem]'} flex-col gap-[0.06rem] ${
+                n > 0 ? 'border-gold/35 text-gold hover:border-gold/75' : ''
+              }`}
+              onClick={() => onItem(it.id)}
+              disabled={n <= 0 || cooling}
+              aria-label={`${it.name}, ${n} left`}
+              title={touch ? it.name : `${it.name} (${it.key})`}
+            >
+              {cooling && (
+                <span
+                  className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70 transition-[height] duration-75"
+                  style={{ height: `${hud.itemCd * 100}%` }}
+                />
+              )}
+              {!touch && <span className="absolute left-[0.32rem] top-[0.18rem] z-10 text-[0.6rem] font-bold leading-none text-bone/50">{it.key}</span>}
+              <Icon className={`relative z-10 ${touch ? 'mt-[0.1rem]' : 'mt-[0.26rem]'} h-[1.45rem] w-[1.45rem] ${cooling ? 'opacity-45' : ''}`} />
+              <span className={`relative z-10 text-[0.7rem] font-bold leading-none tabular-nums ${cooling ? 'text-bone/80' : n > 0 ? 'text-gold' : 'text-bone/45'}`}>
+                {cooling ? `${hud.itemCdSec.toFixed(1)}s` : n}
+              </span>
+            </button>
           );
         })}
       </div>

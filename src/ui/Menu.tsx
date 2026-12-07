@@ -478,6 +478,10 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                   {tiers.map((t, i) => {
                     const selected = tierSel === i;
                     const eraLocked = t.from > save.unlocked;
+                    const eraColors = ['#d99b52', '#9da8b8', '#78a2d4', '#64d2b4', '#ffc94a'];
+                    const accent = eraColors[i] ?? '#a6e34b';
+                    let eraStars = 0;
+                    for (let lv = t.from; lv <= t.to; lv++) eraStars += save.stars[lv - 1] ?? 0;
                     return (
                       <button
                         key={t.name}
@@ -489,25 +493,29 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                           setInspectId(null);
                           sound.play('click');
                         }}
-                        className={`flex flex-col items-start rounded-lg border px-[0.65rem] py-[0.45rem] text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                        style={selected ? { borderColor: accent, boxShadow: `0 0 1rem ${accent}24` } : undefined}
+                        className={`relative flex flex-col items-start overflow-hidden rounded-lg border px-[0.65rem] pb-[0.5rem] pt-[0.42rem] text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
                           selected
-                            ? 'border-toxic bg-toxic/15 text-toxic shadow-[0_0_1rem_rgba(166,227,75,0.12)]'
+                            ? 'bg-white/[0.09] text-bone'
                             : eraLocked
                               ? 'border-white/8 bg-black/25 text-bone/35 hover:border-white/20 hover:text-bone/60'
                               : 'border-white/10 bg-black/35 text-bone/70 hover:border-white/30 hover:text-bone'
                         }`}
                       >
-                        <div className="flex w-full items-center justify-between text-[0.65rem] font-bold uppercase tracking-wider opacity-75">
-                          <span>Era {i + 1}</span>
-                          <span>{t.from}–{t.to}</span>
+                        <div className="flex w-full items-center justify-between text-[0.62rem] font-bold uppercase tracking-wider opacity-80">
+                          <span style={selected ? { color: accent } : undefined}>Era {i + 1}</span>
+                          <span className="tabular-nums text-gold">{eraStars}/30★</span>
                         </div>
-                        <span className="mt-[0.15rem] hidden w-full truncate text-[0.78rem] font-bold uppercase tracking-wide sm:block">{t.name}</span>
+                        <span className="mt-[0.14rem] hidden w-full truncate text-[0.76rem] font-bold uppercase tracking-wide sm:block">{t.name}</span>
+                        <span className="mt-[0.28rem] block h-[0.18rem] w-full overflow-hidden rounded-full bg-white/10">
+                          <span className="block h-full rounded-full transition-[width] duration-200" style={{ width: `${(eraStars / 30) * 100}%`, background: accent }} />
+                        </span>
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="grid grid-cols-5 content-start gap-[0.55rem]">
+                <div key={tierSel} className="tab-fade grid grid-cols-5 content-start gap-[0.55rem]">
                   {Array.from({ length: 10 }, (_, i) => {
                     const n = tier.from + i;
                     const isBoss = isBossLevel(n);
@@ -515,6 +523,7 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                     const lvLocked = n > save.unlocked;
                     const active = sel === n;
                     const isFrontier = n === current && !lvLocked;
+                    const bossShort = isBoss ? (ZOMBIES[bossFor(n)].name.split(' ').pop() ?? 'Boss') : '';
                     return (
                       <button
                         key={n}
@@ -522,7 +531,7 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                         onClick={() => { setSel(n); setInspectId(null); sound.play('click'); }}
                         onDoubleClick={() => !lvLocked && onCampaign(n)}
                         aria-pressed={active}
-                        aria-label={`Level ${n}${isBoss ? ', boss level' : ''}${lvLocked ? ', locked' : `, ${lvStars} stars`}`}
+                        aria-label={`Level ${n}${isBoss ? `, boss ${bossShort}` : ''}${lvLocked ? ', locked' : `, ${lvStars} stars`}`}
                         className={`group relative flex h-[5.1rem] flex-col items-center justify-center rounded-xl border-2 transition-all duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
                           lvLocked
                             ? 'cursor-not-allowed border-white/5 bg-black/30 text-bone/25'
@@ -536,8 +545,8 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                         }`}
                       >
                         {isBoss && !lvLocked && (
-                          <span className="absolute right-[0.35rem] top-[0.3rem] rounded bg-blood/25 px-[0.28rem] py-[0.06rem] text-[0.55rem] font-bold uppercase tracking-wider text-blood">
-                            Boss
+                          <span className="absolute right-[0.3rem] top-[0.26rem] max-w-[4.2rem] truncate rounded bg-blood/25 px-[0.26rem] py-[0.06rem] text-[0.5rem] font-bold uppercase tracking-wider text-blood">
+                            {bossShort}
                           </span>
                         )}
                         {isFrontier && !active && (
@@ -711,7 +720,7 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
             </div>
 
             {helpTab === 'manual' ? (
-              <div className={`thin-scroll grid gap-[1.3rem] overflow-y-auto p-[1.3rem] ${vp.portrait ? '' : 'grid-cols-2'}`}>
+              <div key="manual" className={`tab-fade thin-scroll grid gap-[1.3rem] overflow-y-auto p-[1.3rem] ${vp.portrait ? '' : 'grid-cols-2'}`}>
                 <section>
                   <h3 className="text-[0.75rem] font-bold uppercase tracking-[0.22em] text-toxic">Controls</h3>
                   <dl className="mt-[0.55rem] space-y-[0.35rem] text-[0.88rem]">
@@ -742,7 +751,7 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                 </section>
               </div>
             ) : (
-              <div className="thin-scroll min-h-0 flex-1 overflow-y-auto p-[1rem]">
+              <div key="bestiary" className="tab-fade thin-scroll min-h-0 flex-1 overflow-y-auto p-[1rem]">
                 <div className="grid grid-cols-2 gap-[0.65rem] md:grid-cols-4">
                   {ZOMBIE_LIST.map((z) => (
                     <div

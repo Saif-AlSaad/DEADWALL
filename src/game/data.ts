@@ -318,6 +318,32 @@ export function normalizeLoadout(p: Profile) {
   p.loadout = lo;
 }
 
+export function armoryTabReady(p: Profile): {
+  weapons: boolean;
+  defenses: boolean;
+  base: boolean;
+  supplies: boolean;
+} {
+  const c = p.coins;
+  return {
+    weapons: WEAPONS.some((w) => {
+      const lv = p.weapons[w.id];
+      const cost = lv <= 0 ? w.cost : lv < MAX_LEVEL ? weaponUpgradeCost(w.id, lv) : Infinity;
+      return c >= cost;
+    }),
+    defenses: DEFENSES.some((d) => {
+      const lv = p.defenses[d.id];
+      const cost = lv <= 0 ? d.cost : lv < MAX_LEVEL ? defenseUpgradeCost(d.id, lv) : Infinity;
+      return c >= cost;
+    }),
+    base: BASE_UPGRADES.some((b) => {
+      const lv = p.base[b.id];
+      return lv < b.max && c >= baseCost(b.id, lv);
+    }),
+    supplies: ITEMS.some((it) => p.items[it.id] < MAX_ITEMS && c >= it.cost),
+  };
+}
+
 export function newProfile(coins = 0): Profile {
   return {
     coins,

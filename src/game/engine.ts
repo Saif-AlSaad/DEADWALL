@@ -183,6 +183,7 @@ export interface HudSlot {
   mag: number;
   magMax: number;
   reload: number;
+  reloadLeft: number;
 }
 
 export interface Hud {
@@ -194,6 +195,9 @@ export interface Hud {
   progress: number;
   remaining: number;
   boss: { name: string; pct: number } | null;
+  newType: ZombieId | null;
+  itemCd: number; // 0..1 remaining fraction
+  itemCdSec: number;
   weapon: WeaponId;
   mag: number;
   magMax: number;
@@ -261,6 +265,7 @@ export class Game {
   private endT = 0;
   private ended = false;
   private itemCd = 0;
+  private itemCdMax = 0;
   private attractT = 0;
   private mineLvl = 0;
   private nextId = 1;
@@ -414,7 +419,13 @@ export class Game {
     const slots = this.profile.loadout.map((w) => {
       const st2 = weaponStats(w, this.profile.weapons[w]);
       const s = this.slots[w];
-      return { id: w, mag: this.mags[w], magMax: st2.mag, reload: s.reloadT > 0 ? 1 - s.reloadT / (st2.reload * (1 - 0.08 * this.profile.base.reload)) : -1 };
+      return {
+        id: w,
+        mag: this.mags[w],
+        magMax: st2.mag,
+        reload: s.reloadT > 0 ? 1 - s.reloadT / (st2.reload * (1 - 0.08 * this.profile.base.reload)) : -1,
+        reloadLeft: s.reloadT > 0 ? s.reloadT : 0,
+      };
     });
     const total = this.wave.entries.length;
     return {
@@ -428,6 +439,9 @@ export class Game {
       tier: this.tier,
       tierName: BASTION_TIERS[this.tier],
       boss: this.boss && !this.boss.dead ? { name: this.boss.def.name, pct: clamp(this.boss.hp / this.boss.maxHp, 0, 1) } : null,
+      newType: this.mode === 'campaign' && this.state === 'playing' && this.waveTime < 5.5 ? (this.wave.newType ?? null) : null,
+      itemCd: this.itemCd > 0 && this.itemCdMax > 0 ? clamp(this.itemCd / this.itemCdMax, 0, 1) : 0,
+      itemCdSec: Math.max(0, this.itemCd),
       weapon: id,
       mag: this.mags[id],
       magMax: st.mag,
@@ -453,7 +467,7 @@ export class Game {
     if (this.wallFlash > 0) this.wallFlash -= dt;
     if (this.freezeFx > 0) this.freezeFx -= dt;
     if (this.banner.t > 0) this.banner.t -= dt;
-    if (this.itemCd > 0) this.itemCd -= dt;
+    if (this.itemCd > 0) this.itemCd = Math.max(0, this.itemCd - dt);
     if (this.plane >= 0) {
       this.plane += dt;
       if (this.plane > 1.6) this.plane = -1;
@@ -714,7 +728,7 @@ export class Game {
         const tx = clamp(this.input.x, WALL_X + 40, W - 10);
         const ty = clamp(this.input.y, LANE_TOP - 10, LANE_BOTTOM + 20);
         this.lobs.push({ kind: 'grenade', sx: HERO_X + 10, sy: HERO_Y - 8, tx, ty, x: HERO_X, y: HERO_Y, t: 0, dur: 0.75, arc: 130, delay: 0, dmg: 240 * scale, radius: 115, enemy: false, style: 'fire' });
-        this.itemCd = 0.35;
+        this.itemCd = this.itemCdMax = 0.35;
         this.sfx('throw');
         break;
       }
@@ -725,7 +739,7 @@ export class Game {
           this.lobs.push({ kind: 'bomb', sx: x - 150, sy: -50, tx: x, ty: y, x: 0, y: 0, t: 0, dur: 0.5, arc: 0, delay: 0.45 + i * 0.11, dmg: 420 * scale, radius: 125, enemy: false, style: 'fire' });
         }
         this.plane = 0;
-        this.itemCd = 2;
+        this.itemCd = this.itemCdMax = 2;
         this.sfx('jet');
         break;
       }
@@ -733,7 +747,7 @@ export class Game {
         for (const z of this.zombies) if (!z.dead) z.freezeT = 5;
         this.freezeFx = 0.6;
         this.rings.push({ x: WALL_X, y: 490, maxR: 1100, life: 0.7, max: 0.7, color: '#aee8ff' });
-        this.itemCd = 1;
+        this.itemCd = this.itemCdMax = 1;
         this.sfx('freeze');
         break;
       }
@@ -741,7 +755,7 @@ export class Game {
         if (this.baseHp >= this.baseMax) return false;
         this.baseHp = Math.min(this.baseMax, this.baseHp + this.baseMax * 0.4);
         for (let i = 0; i < 16; i++) this.particles.push({ x: rand(190, WALL_X), y: rand(340, 680), vx: 0, vy: rand(-70, -30), life: 0.9, max: 0.9, size: 4, color: '#7dff8a', g: 0, kind: 3, floor: 0 });
-        this.itemCd = 0.5;
+        this.itemCd = this.itemCdMax = 0.5;
         this.sfx('heal');
         break;
       }

@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowDownToLine, ArrowUpFromLine, Bomb, BrickWall, Coins, Crosshair, Hammer, Heart, Package, Plane, Shield, Snowflake, Sword, Timer,
   TowerControl, Wrench, X,
 } from 'lucide-react';
 import {
-  BASE_UPGRADES, BASTION_TIERS, DEFENSES, ITEMS, MAX_ITEMS, MAX_LEVEL, MAX_LOADOUT, WEAPON_MAP, WEAPONS, baseCost, bastionTier, defenseLines, defenseUpgradeCost,
+  BASE_UPGRADES, BASTION_TIERS, DEFENSES, ITEMS, MAX_ITEMS, MAX_LEVEL, MAX_LOADOUT, WEAPON_MAP, WEAPONS, armoryTabReady, baseCost, bastionTier, defenseLines, defenseUpgradeCost,
   weaponStats, weaponUpgradeCost,
   type BaseId, type ItemId, type Profile, type TrapId, type TurretId, type WeaponId,
 } from '../game/data';
@@ -25,6 +25,17 @@ const BASE_ICONS: Record<BaseId, typeof Shield> = {
   wall: BrickWall, armor: Shield, repair: Wrench, thorns: Sword, scavenger: Coins, marksman: Crosshair, reload: Timer,
 };
 const ITEM_ICONS: Record<ItemId, typeof Shield> = { grenade: Bomb, airstrike: Plane, cryo: Snowflake, kit: Hammer };
+
+const WEAPON_ROLE: Record<WeaponId, string> = {
+  pistol: 'Headshot 2×',
+  smg: 'Rapid Fire',
+  shotgun: 'Knockback',
+  rifle: 'Pierce 1',
+  sniper: 'Pierce 5',
+  minigun: 'Suppress',
+  rocket: 'Splash',
+  plasma: 'Anti-Armor',
+};
 
 interface Stat {
   label: string;
@@ -47,6 +58,8 @@ interface CardProps {
   coins: number;
   onBuy: () => void;
   badge?: { text: string; tone: 'green' | 'grey' };
+  roleTag?: string;
+  flash?: boolean;
   extra?: ReactNode;
 }
 
@@ -57,15 +70,22 @@ function Card(p: CardProps) {
     <>
       <div className="flex items-center justify-between gap-[0.35rem]">
         <span className="truncate text-[0.98rem] font-bold leading-tight">{p.title}</span>
-        {p.badge && (
-          <span
-            className={`shrink-0 rounded px-[0.38rem] py-[0.12rem] text-[0.6rem] font-bold uppercase tracking-wider ${
-              p.badge.tone === 'green' ? 'border border-toxic/35 bg-toxic/20 text-toxic' : 'border border-white/10 bg-white/8 text-bone/65'
-            }`}
-          >
-            {p.badge.text}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-[0.25rem]">
+          {p.roleTag && (
+            <span className="rounded border border-white/10 bg-white/[0.06] px-[0.34rem] py-[0.1rem] text-[0.55rem] font-bold uppercase tracking-wider text-bone/70">
+              {p.roleTag}
+            </span>
+          )}
+          {p.badge && (
+            <span
+              className={`rounded px-[0.38rem] py-[0.12rem] text-[0.6rem] font-bold uppercase tracking-wider ${
+                p.badge.tone === 'green' ? 'border border-toxic/35 bg-toxic/20 text-toxic' : 'border border-white/10 bg-white/8 text-bone/65'
+              }`}
+            >
+              {p.badge.text}
+            </span>
+          )}
+        </div>
       </div>
       <div className="mt-[0.38rem] flex items-center gap-[0.4rem]">
         <div className="flex flex-1 gap-[0.15rem]" aria-label={`Level ${p.level} of ${p.max}`}>
@@ -90,6 +110,8 @@ function Card(p: CardProps) {
   return (
     <div
       className={`flex flex-col rounded-xl border transition-colors ${
+        p.flash ? 'purchase-flash ' : ''
+      }${
         p.owned
           ? 'border-toxic/35 bg-gradient-to-b from-toxic/[0.08] to-black/35 shadow-[inset_0_1px_0_rgba(166,227,75,0.12)]'
           : 'border-white/10 bg-black/35 hover:border-white/20'
@@ -167,8 +189,21 @@ interface ShopProps {
 export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps) {
   const [tab, setTab] = useState<Tab>('weapons');
   const [swapFor, setSwapFor] = useState<WeaponId | null>(null);
+  const [boughtKey, setBoughtKey] = useState<string | null>(null);
+  const flashTimer = useRef<number | null>(null);
   const coins = profile.coins;
   const loadout = profile.loadout;
+  const tabReady = armoryTabReady(profile);
+
+  useEffect(() => () => {
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+  }, []);
+
+  const flashCard = (key: string) => {
+    setBoughtKey(key);
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setBoughtKey(null), 450);
+  };
 
   const commit = () => {
     if (game) game.syncProfile();
@@ -201,7 +236,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
     commit();
   };
 
-  const spend = (cost: number, apply: () => void) => {
+  const spend = (key: string, cost: number, apply: () => void) => {
     if (profile.coins < cost) {
       sound.play('deny');
       triggerHaptic('light');
@@ -211,6 +246,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
     apply();
     sound.play('buy');
     triggerHaptic('medium');
+    flashCard(key);
     commit();
   };
 
@@ -241,12 +277,18 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                     sound.play('click');
                   }}
                   aria-pressed={active}
-                  className={`flex flex-1 items-center justify-center gap-[0.4rem] rounded-md px-[0.8rem] py-[0.44rem] text-[0.82rem] font-bold uppercase tracking-wider transition-all md:flex-none ${
+                  className={`relative flex flex-1 items-center justify-center gap-[0.4rem] rounded-md px-[0.8rem] py-[0.44rem] text-[0.82rem] font-bold uppercase tracking-wider transition-all md:flex-none ${
                     active ? 'bg-bone text-ink shadow-sm' : 'text-bone/65 hover:bg-white/8 hover:text-bone'
                   }`}
                 >
                   <t.icon className="hidden h-[0.95rem] w-[0.95rem] sm:block" />
                   {t.label}
+                  {tabReady[t.id] && (
+                    <span
+                      className={`h-[0.4rem] w-[0.4rem] rounded-full ${active ? 'bg-toxic ring-1 ring-ink/40' : 'bg-gold shadow-[0_0_0.35rem_#ffc94a]'}`}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -259,24 +301,24 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
         </header>
 
         <div className="thin-scroll min-h-0 flex-1 overflow-y-auto p-[0.85rem]">
-          <div className="grid grid-cols-2 gap-[0.65rem] md:grid-cols-4">
+          <div key={tab} className="tab-fade grid grid-cols-2 gap-[0.65rem] md:grid-cols-4">
           {tab === 'weapons' && (
-            <div className="col-span-2 flex flex-wrap items-center gap-[0.7rem] rounded-xl border border-toxic/30 bg-gradient-to-r from-toxic/[0.08] via-toxic/[0.04] to-transparent px-[0.85rem] py-[0.65rem] md:col-span-4">
-              <div className="mr-[0.4rem]">
-                <div className="text-[0.7rem] font-bold uppercase tracking-[0.22em] text-toxic">Battle loadout</div>
-                <div className="text-[0.78rem] text-bone/60">Carry up to {MAX_LOADOUT} guns. The rest wait in storage.</div>
+            <div className="sticky top-[-0.85rem] z-10 col-span-2 -mx-[0.85rem] mb-[0.15rem] flex flex-wrap items-center gap-[0.65rem] border-b border-white/10 bg-[#10141f]/95 px-[1rem] py-[0.58rem] backdrop-blur-md md:col-span-4">
+              <div className="mr-[0.35rem]">
+                <div className="text-[0.68rem] font-bold uppercase tracking-[0.22em] text-toxic">Battle loadout</div>
+                <div className="text-[0.74rem] text-bone/60">Carry up to {MAX_LOADOUT} guns · fire the selected slot</div>
               </div>
               <div className="flex flex-1 flex-wrap gap-[0.45rem]">
                 {Array.from({ length: MAX_LOADOUT }, (_, i) => {
                   const id = loadout[i];
                   return id ? (
-                    <div key={i} className="flex items-center gap-[0.45rem] rounded-lg border border-white/15 bg-black/50 py-[0.26rem] pl-[0.4rem] pr-[0.65rem] shadow-inner">
+                    <div key={i} className="flex items-center gap-[0.45rem] rounded-lg border border-white/15 bg-black/50 py-[0.24rem] pl-[0.4rem] pr-[0.65rem] shadow-inner">
                       <kbd className="kbd">{i + 1}</kbd>
-                      <WeaponIcon id={id} className="h-[2rem] w-[4.4rem] object-contain" />
-                      <span className="text-[0.8rem] font-semibold">{WEAPON_MAP[id].name}</span>
+                      <WeaponIcon id={id} className="h-[1.85rem] w-[4.2rem] object-contain" />
+                      <span className="text-[0.78rem] font-semibold">{WEAPON_MAP[id].name}</span>
                     </div>
                   ) : (
-                    <div key={i} className="flex h-[2.35rem] min-w-[8.5rem] items-center justify-center gap-[0.35rem] rounded-lg border border-dashed border-white/20 bg-black/25 px-[0.6rem] text-[0.74rem] text-bone/40">
+                    <div key={i} className="flex h-[2.2rem] min-w-[8.2rem] items-center justify-center gap-[0.35rem] rounded-lg border border-dashed border-white/20 bg-black/25 px-[0.6rem] text-[0.74rem] text-bone/40">
                       <kbd className="kbd opacity-50">{i + 1}</kbd>
                       Empty slot
                     </div>
@@ -315,6 +357,8 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                     { label: 'Reload', value: `${cur.reload.toFixed(1)}s`, next: nx ? `${nx.reload.toFixed(1)}s` : undefined },
                   ]}
                   badge={owned ? (slot >= 0 ? { text: `Slot ${slot + 1}`, tone: 'green' } : { text: 'Storage', tone: 'grey' }) : undefined}
+                  roleTag={WEAPON_ROLE[w.id]}
+                  flash={boughtKey === `w:${w.id}`}
                   extra={
                     owned ? (
                       slot >= 0 ? (
@@ -337,7 +381,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                   }
                   onBuy={() =>
                     cost !== null &&
-                    spend(cost, () => {
+                    spend(`w:${w.id}`, cost, () => {
                       profile.weapons[w.id] = lvl + 1;
                       if (!owned) {
                         if (profile.loadout.length < MAX_LOADOUT) {
@@ -381,8 +425,9 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                   cost={cost}
                   label={!owned ? (d.kind === 'turret' ? 'Build' : 'Install') : lvl < MAX_LEVEL ? 'Upgrade' : 'Maxed'}
                   badge={{ text: d.kind === 'turret' ? 'Turret' : 'Trap', tone: owned ? 'green' : 'grey' }}
+                  flash={boughtKey === `d:${d.id}`}
                   stats={cur.map(([label, value], i) => ({ label, value, next: nx ? nx[i][1] : undefined }))}
-                  onBuy={() => cost !== null && spend(cost, () => (profile.defenses[d.id] = lvl + 1))}
+                  onBuy={() => cost !== null && spend(`d:${d.id}`, cost, () => (profile.defenses[d.id] = lvl + 1))}
                 />
               );
             })}
@@ -412,8 +457,9 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                     coins={coins}
                     cost={cost}
                     label={lvl < b.max ? 'Upgrade' : 'Maxed'}
+                    flash={boughtKey === `b:${b.id}`}
                     stats={stats}
-                    onBuy={() => cost !== null && spend(cost, () => (profile.base[b.id] = lvl + 1))}
+                    onBuy={() => cost !== null && spend(`b:${b.id}`, cost, () => (profile.base[b.id] = lvl + 1))}
                   />
                 );
               })}
@@ -427,6 +473,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                 coins={coins}
                 cost={live && missing > 0 && repairPay > 0 ? repairPay : null}
                 label={!live ? 'In battle only' : missing > 0 ? 'Repair' : 'Wall intact'}
+                flash={boughtKey === 'b:repair_now'}
                 stats={[
                   { label: 'Wall', value: live && game ? `${Math.ceil(game.baseHp)} / ${game.baseMax}` : '—' },
                   { label: 'Restores', value: live ? `+${Math.min(missing, repairPay * 2)} HP` : '—' },
@@ -434,7 +481,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                 onBuy={() =>
                   game &&
                   repairPay > 0 &&
-                  spend(repairPay, () => {
+                  spend('b:repair_now', repairPay, () => {
                     game.baseHp = Math.min(game.baseMax, game.baseHp + repairPay * 2);
                   })
                 }
@@ -459,11 +506,12 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                   cost={n < MAX_ITEMS ? it.cost : null}
                   label={n < MAX_ITEMS ? 'Buy one' : 'Full'}
                   badge={{ text: `Key ${it.key}`, tone: n > 0 ? 'green' : 'grey' }}
+                  flash={boughtKey === `s:${it.id}`}
                   stats={[
                     { label: 'In stock', value: `${n} / ${MAX_ITEMS}` },
                     { label: 'Hotkey', value: it.key },
                   ]}
-                  onBuy={() => n < MAX_ITEMS && spend(it.cost, () => (profile.items[it.id] = n + 1))}
+                  onBuy={() => n < MAX_ITEMS && spend(`s:${it.id}`, it.cost, () => (profile.items[it.id] = n + 1))}
                 />
               );
             })}
