@@ -21,8 +21,10 @@ import type { SaveData } from '../game/save';
 import {
   checkForUpdates,
   downloadAndInstallUpdate,
+  downloadOfflineApk,
   installPendingApk,
   openInstallPermissionSettings,
+  RELEASES_PAGE_URL,
   type UpdateState,
 } from '../game/updater';
 
@@ -85,7 +87,23 @@ export function SettingsModal({
       : 'controls');
   const [tab, setTab] = useState<SettingsTab>(defaultTab);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [apkBusy, setApkBusy] = useState(false);
+  const [apkNote, setApkNote] = useState<string | null>(null);
   const native = isNativeAndroid();
+
+  const onDownloadOfflineApk = async () => {
+    sound.play('click');
+    triggerHaptic('medium');
+    setApkBusy(true);
+    setApkNote(null);
+    const res = await downloadOfflineApk();
+    setApkBusy(false);
+    if (!res.ok) {
+      setApkNote(res.reason ?? 'No tagged release APK published yet.');
+    } else if (!native) {
+      setApkNote('Download started (`deadwall.apk`). Install to play offline in landscape fullscreen.');
+    }
+  };
 
   const toggleTouchOffset = () => {
     sound.play('click');
@@ -342,6 +360,44 @@ export function SettingsModal({
                   </div>
                   <Toggle checked={save.settings.autoUpdate} onChange={toggleAutoUpdate} label="Toggle auto-update when online" />
                 </div>
+              </div>
+
+              {/* Offline APK download section */}
+              <div className="rounded-xl border border-gold/25 bg-gradient-to-r from-gold/[0.08] via-black/35 to-black/35 p-[0.8rem]">
+                <div className="flex flex-wrap items-center justify-between gap-[0.6rem]">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[0.86rem] font-bold leading-tight text-gold">
+                      Offline Android APK
+                    </div>
+                    <div className="mt-[0.12rem] text-[0.72rem] text-bone/65">
+                      {native
+                        ? 'Download latest APK installer to play offline or update manually'
+                        : 'Install the APK to launch automatically in horizontal fullscreen offline'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-gold shrink-0 px-[0.78rem] py-[0.44rem] text-[0.74rem]"
+                    disabled={apkBusy}
+                    onClick={() => void onDownloadOfflineApk()}
+                  >
+                    <Download className="h-[0.9rem] w-[0.9rem]" />
+                    {apkBusy ? 'Fetching...' : 'Download APK'}
+                  </button>
+                </div>
+                {apkNote && (
+                  <div className="mt-[0.55rem] flex flex-wrap items-center justify-between gap-[0.4rem] rounded-lg border border-white/10 bg-black/45 px-[0.65rem] py-[0.42rem] text-[0.72rem] text-bone/80">
+                    <span>{apkNote}</span>
+                    <a
+                      href={RELEASES_PAGE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-gold underline underline-offset-2"
+                    >
+                      Open Releases
+                    </a>
+                  </div>
+                )}
               </div>
 
               {onReset && (

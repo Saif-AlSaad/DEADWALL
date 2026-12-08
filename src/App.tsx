@@ -3,9 +3,10 @@ import { CAMPAIGN_LEVELS, newProfile, type Profile } from './game/data';
 import type { Result } from './game/engine';
 import { freshSave, loadSave, writeSave, type SaveData } from './game/save';
 import { sound } from './game/audio';
-import { setHapticsEnabled } from './game/platform';
+import { enterLandscapeFullscreen, isNativeAndroid, isTouchInterface, setHapticsEnabled } from './game/platform';
 import { useUpdateState } from './game/updater';
 import { GameScreen } from './ui/GameScreen';
+import { LandscapeGate } from './ui/LandscapeGate';
 import { MenuScreen } from './ui/Menu';
 
 interface Session {
@@ -38,9 +39,16 @@ export default function App() {
     const unlock = () => sound.unlock();
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
+    const lockLandscapeOnFirstTap = () => {
+      if (!isNativeAndroid() && isTouchInterface() && window.innerHeight > window.innerWidth) {
+        void enterLandscapeFullscreen();
+      }
+    };
+    window.addEventListener('pointerdown', lockLandscapeOnFirstTap, { once: true });
     return () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
+      window.removeEventListener('pointerdown', lockLandscapeOnFirstTap);
     };
   }, [save, save.settings.haptics]);
 
@@ -70,47 +78,53 @@ export default function App() {
 
   if (session) {
     return (
-      <GameScreen
-        key={session.key}
-        mode={session.mode}
-        level={session.level}
-        profile={session.profile}
-        save={save}
-        updater={updater}
-        best={save.endlessBest}
-        muted={save.muted}
-        touchAimOffset={save.settings.touchAimOffset}
-        onMute={toggleMute}
-        onPersist={persist}
-        onFinish={onFinish}
-        onRetry={() => (session.mode === 'campaign' ? startCampaign(session.level) : startEndless())}
-        onNext={() => startCampaign(session.level + 1)}
-        onEndless={startEndless}
-        onExit={() => {
-          persist();
-          setMenuView(session.mode === 'campaign' ? 'levels' : 'main');
-          setSession(null);
-        }}
-      />
+      <>
+        <GameScreen
+          key={session.key}
+          mode={session.mode}
+          level={session.level}
+          profile={session.profile}
+          save={save}
+          updater={updater}
+          best={save.endlessBest}
+          muted={save.muted}
+          touchAimOffset={save.settings.touchAimOffset}
+          onMute={toggleMute}
+          onPersist={persist}
+          onFinish={onFinish}
+          onRetry={() => (session.mode === 'campaign' ? startCampaign(session.level) : startEndless())}
+          onNext={() => startCampaign(session.level + 1)}
+          onEndless={startEndless}
+          onExit={() => {
+            persist();
+            setMenuView(session.mode === 'campaign' ? 'levels' : 'main');
+            setSession(null);
+          }}
+        />
+        <LandscapeGate />
+      </>
     );
   }
 
   return (
-    <MenuScreen
-      save={save}
-      updater={updater}
-      view={menuView}
-      setView={setMenuView}
-      onCampaign={startCampaign}
-      onEndless={startEndless}
-      onPersist={persist}
-      onMute={toggleMute}
-      onReset={() => {
-        const muted = save.muted;
-        const settings = { ...save.settings };
-        Object.assign(save, freshSave(), { muted, settings });
-        persist();
-      }}
-    />
+    <>
+      <MenuScreen
+        save={save}
+        updater={updater}
+        view={menuView}
+        setView={setMenuView}
+        onCampaign={startCampaign}
+        onEndless={startEndless}
+        onPersist={persist}
+        onMute={toggleMute}
+        onReset={() => {
+          const muted = save.muted;
+          const settings = { ...save.settings };
+          Object.assign(save, freshSave(), { muted, settings });
+          persist();
+        }}
+      />
+      <LandscapeGate />
+    </>
   );
 }

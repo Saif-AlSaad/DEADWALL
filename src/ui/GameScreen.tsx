@@ -4,7 +4,7 @@ import { CAMPAIGN_LEVELS, H, W, armoryTabReady, clamp, type ItemId, type Profile
 import { Game, type Hud, type Result } from '../game/engine';
 import { Renderer } from '../game/render';
 import { sound } from '../game/audio';
-import { isNativeAndroid, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
+import { isNativeAndroid, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
 import type { SaveData } from '../game/save';
 import type { UpdateState } from '../game/updater';
 import { HudBottom, HudTop } from './Hud';
@@ -28,15 +28,6 @@ interface Props {
   onRetry: () => void;
   onNext: () => void;
   onEndless: () => void;
-}
-
-export function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.();
-  } catch {
-    /* not supported */
-  }
 }
 
 export function GameScreen(p: Props) {

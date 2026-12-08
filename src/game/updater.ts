@@ -5,6 +5,10 @@ import { isNativeAndroid } from './platform';
 
 export const UPDATE_MANIFEST_URL =
   'https://github.com/Saif-AlSaad/DEADWALL/releases/latest/download/version.json';
+export const OFFLINE_APK_URL =
+  'https://github.com/Saif-AlSaad/DEADWALL/releases/latest/download/deadwall.apk';
+export const RELEASES_PAGE_URL =
+  'https://github.com/Saif-AlSaad/DEADWALL/releases';
 const GITHUB_API_LATEST_URL =
   'https://api.github.com/repos/Saif-AlSaad/DEADWALL/releases/latest';
 
@@ -258,6 +262,79 @@ export async function installPendingApk(): Promise<void> {
   } catch (err) {
     emit({ status: 'error', error: err instanceof Error ? err.message : 'Install failed' });
   }
+}
+
+function triggerBrowserDownload(url: string, filename?: string) {
+  const a = document.createElement('a');
+  a.href = url;
+  if (filename) a.download = filename;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/** Downloads the offline Android APK from the latest GitHub Release (or falls back cleanly). */
+export async function downloadOfflineApk(): Promise<{ ok: boolean; url: string; reason?: string }> {
+  if (isNativeAndroid()) {
+    if (!state.online) {
+      return { ok: false, url: OFFLINE_APK_URL, reason: 'Offline — connect to the internet first.' };
+    }
+    if (state.remote?.apkUrl) {
+      await downloadAndInstallUpdate();
+      return { ok: true, url: state.remote.apkUrl };
+    }
+    await checkForUpdates(true);
+    if (state.remote?.apkUrl) {
+      await downloadAndInstallUpdate();
+      return { ok: true, url: state.remote.apkUrl };
+    }
+    return { ok: false, url: RELEASES_PAGE_URL, reason: 'No published APK release found yet.' };
+  }
+
+  if (state.remote?.apkUrl) {
+    triggerBrowserDownload(state.remote.apkUrl, 'deadwall.apk');
+    return { ok: true, url: state.remote.apkUrl };
+  }
+
+  try {
+    const ctrl = new AbortController();
+    const t = window.setTimeout(() => ctrl.abort(), 7000);
+    const res = await fetch(GITHUB_API_LATEST_URL, { cache: 'no-store', signal: ctrl.signal });
+    window.clearTimeout(t);
+    if (res.ok) {
+      const rel = (await res.json()) as {
+        tag_name?: string;
+        body?: string;
+        assets?: { name?: string; browser_download_url?: string }[];
+      };
+      const apk = rel.assets?.find((a) => a.name?.endsWith('.apk'));
+      if (apk?.browser_download_url) {
+        if (rel.tag_name) {
+          const versionName = rel.tag_name.replace(/^v/i, '');
+          emit({
+            remote: {
+              versionCode: state.installed.versionCode,
+              versionName,
+              apkUrl: apk.browser_download_url,
+              notes: rel.body?.trim() || undefined,
+            },
+          });
+        }
+        triggerBrowserDownload(apk.browser_download_url, apk.name || 'deadwall.apk');
+        return { ok: true, url: apk.browser_download_url };
+      }
+    }
+  } catch {
+    /* network or rate limit fallback below */
+  }
+
+  return {
+    ok: false,
+    url: RELEASES_PAGE_URL,
+    reason: 'No tagged APK release published yet — open Releases/Actions to download.',
+  };
 }
 
 export function useUpdateState(autoCheck: boolean): UpdateState {

@@ -75,3 +75,45 @@ export function exitAndroidApp() {
     void App.exitApp();
   }
 }
+
+type LockableOrientation = ScreenOrientation & { lock?: (orientation: string) => Promise<void>; unlock?: () => void };
+
+/** Requests fullscreen and locks horizontal landscape orientation when supported (e.g. Android Chrome). */
+export async function enterLandscapeFullscreen(): Promise<void> {
+  if (isNativeAndroid()) return;
+  try {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      try {
+        await el.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions);
+      } catch {
+        await el.requestFullscreen();
+      }
+    }
+  } catch {
+    /* fullscreen not supported */
+  }
+  try {
+    const ori = screen.orientation as LockableOrientation | undefined;
+    await ori?.lock?.('landscape');
+  } catch {
+    /* orientation lock requires fullscreen or supported mobile browser */
+  }
+}
+
+export function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      try {
+        (screen.orientation as LockableOrientation | undefined)?.unlock?.();
+      } catch {
+        /* ignore */
+      }
+      void document.exitFullscreen();
+    } else {
+      void enterLandscapeFullscreen();
+    }
+  } catch {
+    /* not supported */
+  }
+}

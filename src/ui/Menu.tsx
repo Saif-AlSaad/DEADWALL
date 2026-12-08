@@ -9,12 +9,11 @@ import { Renderer } from '../game/render';
 import { bossFor, isBossLevel, newTypeAt, typesAt } from '../game/waves';
 import type { SaveData } from '../game/save';
 import { sound } from '../game/audio';
-import { exitAndroidApp, isNativeAndroid, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
+import { exitAndroidApp, isNativeAndroid, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
 import type { UpdateState } from '../game/updater';
 import { ZombiePortrait } from './icons';
 import { SettingsModal } from './Settings';
 import { Shop } from './Shop';
-import { toggleFullscreen } from './GameScreen';
 import { useViewport, type Viewport } from './useViewport';
 
 /** A live, self-playing battle behind the menus. */
