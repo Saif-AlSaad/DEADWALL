@@ -230,7 +230,7 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                   >
                     <span className="flex items-center gap-[0.35rem] truncate">
                       <Download className="h-[0.82rem] w-[0.82rem] shrink-0" />
-                      Update v{updater.remote.versionName} available
+                      Update {updater.remote.versionName ? `v${updater.remote.versionName}` : updater.remote.version} available
                     </span>
                     <span className="shrink-0 uppercase tracking-wider">Update</span>
                   </button>
@@ -331,7 +331,7 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                   >
                     <span className="flex items-center gap-[0.4rem]">
                       <Download className="h-[0.9rem] w-[0.9rem]" />
-                      Update v{updater.remote.versionName} available
+                      Update {updater.remote.versionName ? `v${updater.remote.versionName}` : updater.remote.version} available
                     </span>
                     <span className="uppercase tracking-wider">Update</span>
                   </button>

@@ -1,4 +1,5 @@
 import { newProfile, normalizeLoadout, type Profile } from './data';
+import { loadNativeProgressBackup, syncNativeProgressBackup } from './updater';
 
 const KEY = 'last-bastion-save-v1';
 
@@ -61,8 +62,22 @@ export function loadSave(): SaveData {
 
 export function writeSave(s: SaveData) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    const raw = JSON.stringify(s);
+    localStorage.setItem(KEY, raw);
+    void syncNativeProgressBackup(raw);
   } catch {
     /* storage unavailable: play without persistence */
+  }
+}
+
+export async function restoreSaveBackupIfNeeded(): Promise<SaveData | null> {
+  try {
+    if (localStorage.getItem(KEY) !== null) return null;
+    const raw = await loadNativeProgressBackup();
+    if (!raw) return null;
+    localStorage.setItem(KEY, raw);
+    return loadSave();
+  } catch {
+    return null;
   }
 }

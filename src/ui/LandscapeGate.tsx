@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, Maximize, RotateCw, Smartphone } from 'lucide-react';
 import { sound } from '../game/audio';
 import { enterLandscapeFullscreen, isNativeAndroid } from '../game/platform';
-import { downloadOfflineApk } from '../game/updater';
+import { APK_DOWNLOAD_URL } from '../game/updater';
 import { useViewport } from './useViewport';
 
 /**
@@ -12,7 +12,6 @@ import { useViewport } from './useViewport';
 export function LandscapeGate() {
   const vp = useViewport();
   const [dismissed, setDismissed] = useState(false);
-  const [apkMsg, setApkMsg] = useState<string | null>(null);
 
   if (isNativeAndroid() || !vp.touch || !vp.portrait || dismissed) return null;
 
@@ -55,24 +54,18 @@ export function LandscapeGate() {
             Enter Landscape Mode
           </button>
 
-          <button
-            type="button"
-            className="btn btn-gold w-full py-[0.62rem] text-[0.82rem]"
-            onClick={async () => {
+          <a
+            href={APK_DOWNLOAD_URL}
+            download="DEADWALL.apk"
+            onClick={() => {
               sound.unlock();
               sound.play('click');
-              const res = await downloadOfflineApk();
-              if (!res.ok) {
-                setApkMsg(res.reason ?? 'Opening GitHub Releases...');
-                window.open(res.url, '_blank', 'noopener,noreferrer');
-              }
             }}
+            className="btn btn-gold w-full py-[0.62rem] text-[0.82rem] no-underline"
           >
             <Download className="h-[0.98rem] w-[0.98rem]" />
             Download Offline Android APK
-          </button>
-
-          {apkMsg && <p className="text-[0.72rem] text-gold/85">{apkMsg}</p>}
+          </a>
 
           <button
             type="button"

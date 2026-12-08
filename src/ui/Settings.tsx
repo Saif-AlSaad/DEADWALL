@@ -6,7 +6,6 @@ import {
   Maximize,
   RefreshCw,
   RotateCcw,
-  ShieldAlert,
   Smartphone,
   Vibrate,
   Volume2,
@@ -17,14 +16,11 @@ import {
 } from 'lucide-react';
 import { sound } from '../game/audio';
 import { isNativeAndroid, setHapticsEnabled, triggerHaptic } from '../game/platform';
-import type { SaveData } from '../game/save';
+import { writeSave, type SaveData } from '../game/save';
 import {
+  APK_DOWNLOAD_URL,
   checkForUpdates,
   downloadAndInstallUpdate,
-  downloadOfflineApk,
-  installPendingApk,
-  openInstallPermissionSettings,
-  RELEASES_PAGE_URL,
   type UpdateState,
 } from '../game/updater';
 
@@ -82,28 +78,12 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const defaultTab: SettingsTab =
     initialTab ??
-    (updater.status === 'available' || updater.status === 'downloading' || updater.status === 'needs-permission'
+    (updater.status === 'available' || updater.status === 'downloading' || updater.status === 'applying'
       ? 'system'
       : 'controls');
   const [tab, setTab] = useState<SettingsTab>(defaultTab);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [apkBusy, setApkBusy] = useState(false);
-  const [apkNote, setApkNote] = useState<string | null>(null);
   const native = isNativeAndroid();
-
-  const onDownloadOfflineApk = async () => {
-    sound.play('click');
-    triggerHaptic('medium');
-    setApkBusy(true);
-    setApkNote(null);
-    const res = await downloadOfflineApk();
-    setApkBusy(false);
-    if (!res.ok) {
-      setApkNote(res.reason ?? 'No tagged release APK published yet.');
-    } else if (!native) {
-      setApkNote('Download started (`deadwall.apk`). Install to play offline in landscape fullscreen.');
-    }
-  };
 
   const toggleTouchOffset = () => {
     sound.play('click');
@@ -131,8 +111,7 @@ export function SettingsModal({
   const hasUpdateAlert =
     updater.status === 'available' ||
     updater.status === 'downloading' ||
-    updater.status === 'needs-permission' ||
-    updater.status === 'installing';
+    updater.status === 'applying';
 
   return (
     <div
@@ -243,7 +222,7 @@ export function SettingsModal({
                       <div className="flex flex-wrap items-center gap-[0.4rem] text-[0.88rem] font-bold leading-tight">
                         <span>v{updater.installed.versionName}</span>
                         <span className="text-[0.72rem] font-semibold text-bone/50">
-                          (Build {updater.installed.versionCode} · {native ? 'APK' : 'Web'})
+                          (Build {updater.installed.buildHash} · {native ? 'APK' : 'Web'})
                         </span>
                         <span
                           className={`inline-flex items-center gap-[0.25rem] rounded-full border px-[0.45rem] py-[0.08rem] text-[0.6rem] font-bold uppercase tracking-wider ${
@@ -254,14 +233,16 @@ export function SettingsModal({
                           {updater.online ? 'Online' : 'Offline'}
                         </span>
                       </div>
-                      <div className="mt-[0.12rem] text-[0.72rem] text-bone/55">Play offline anytime; updates automatically online</div>
+                      <div className="mt-[0.12rem] text-[0.72rem] text-bone/55">
+                        {native ? 'Play offline anytime; updates seamlessly when online' : 'Play in browser or install the offline Android APK'}
+                      </div>
                     </div>
                   </div>
 
                   <button
                     type="button"
                     className="btn btn-ghost shrink-0 px-[0.75rem] py-[0.42rem] text-[0.73rem]"
-                    disabled={updater.status === 'checking' || updater.status === 'downloading'}
+                    disabled={updater.status === 'checking' || updater.status === 'downloading' || updater.status === 'applying'}
                     onClick={() => {
                       sound.play('click');
                       void checkForUpdates(true);
@@ -277,9 +258,13 @@ export function SettingsModal({
                     <div className="flex flex-wrap items-center justify-between gap-[0.5rem]">
                       <div>
                         <div className="text-[0.84rem] font-bold text-gold">
-                          New version available: v{updater.remote.versionName}
+                          New update ready ({updater.remote.version})
                         </div>
-                        {updater.remote.notes && <p className="mt-[0.15rem] text-[0.74rem] text-bone/80">{updater.remote.notes}</p>}
+                        <p className="mt-[0.15rem] text-[0.74rem] text-bone/80">
+                          {native
+                            ? 'Applies directly inside the app — coins, stars & upgrades stay safe.'
+                            : 'Reload to switch to the latest build.'}
+                        </p>
                       </div>
                       <button
                         type="button"
@@ -287,56 +272,21 @@ export function SettingsModal({
                         onClick={() => {
                           sound.play('click');
                           triggerHaptic('medium');
-                          void downloadAndInstallUpdate();
+                          void downloadAndInstallUpdate(() => writeSave(save));
                         }}
                       >
                         <Download className="h-[0.92rem] w-[0.92rem]" />
-                        {native ? 'Download & Install' : 'Download APK'}
+                        {native ? 'Update Now' : 'Reload App'}
                       </button>
                     </div>
                   </div>
                 )}
 
-                {updater.status === 'downloading' && (
+                {(updater.status === 'downloading' || updater.status === 'applying') && (
                   <div className="mt-[0.65rem] rounded-lg border border-gold/35 bg-black/50 p-[0.68rem]">
-                    <div className="flex items-center justify-between text-[0.76rem] font-bold text-gold">
-                      <span>Downloading update APK...</span>
-                      <span className="tabular-nums">{updater.progress}%</span>
+                    <div className="text-[0.76rem] font-bold text-gold">
+                      {updater.status === 'applying' ? 'Applying update & saving progress...' : 'Downloading offline update...'}
                     </div>
-                    <div className="mt-[0.35rem] h-[0.48rem] w-full overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full bg-gold transition-[width] duration-150" style={{ width: `${updater.progress}%` }} />
-                    </div>
-                  </div>
-                )}
-
-                {updater.status === 'needs-permission' && (
-                  <div className="mt-[0.65rem] rounded-lg border border-gold/45 bg-gold/10 p-[0.7rem] text-[0.76rem]">
-                    <div className="flex items-center gap-[0.45rem] font-bold text-gold">
-                      <ShieldAlert className="h-[0.98rem] w-[0.98rem]" />
-                      Allow app installs from this source to finish updating.
-                    </div>
-                    <div className="mt-[0.5rem] flex flex-wrap gap-[0.45rem]">
-                      <button
-                        type="button"
-                        className="btn btn-gold px-[0.72rem] py-[0.4rem] text-[0.73rem]"
-                        onClick={() => void openInstallPermissionSettings()}
-                      >
-                        Open Permission Settings
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-primary px-[0.72rem] py-[0.4rem] text-[0.73rem]"
-                        onClick={() => void installPendingApk()}
-                      >
-                        Install Downloaded APK
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {updater.status === 'installing' && (
-                  <div className="mt-[0.6rem] rounded-lg border border-toxic/35 bg-toxic/10 px-[0.68rem] py-[0.45rem] text-[0.76rem] text-toxic">
-                    Installer opened. Confirm installation on Android to update — your save data is preserved.
                   </div>
                 )}
 
@@ -356,49 +306,39 @@ export function SettingsModal({
                 <div className="mt-[0.65rem] flex items-center justify-between border-t border-white/8 pt-[0.6rem]">
                   <div>
                     <div className="text-[0.84rem] font-semibold">Auto-update when online</div>
-                    <div className="text-[0.72rem] text-bone/50">Checks for new APK releases on startup or reconnect</div>
+                    <div className="text-[0.72rem] text-bone/50">Checks for updates on startup or reconnect</div>
                   </div>
                   <Toggle checked={save.settings.autoUpdate} onChange={toggleAutoUpdate} label="Toggle auto-update when online" />
                 </div>
               </div>
 
-              {/* Offline APK download section */}
-              <div className="rounded-xl border border-gold/25 bg-gradient-to-r from-gold/[0.08] via-black/35 to-black/35 p-[0.8rem]">
-                <div className="flex flex-wrap items-center justify-between gap-[0.6rem]">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[0.86rem] font-bold leading-tight text-gold">
-                      Offline Android APK
+              {/* Direct SeaDrift-style Offline Android APK Download */}
+              {!native && (
+                <div className="rounded-xl border border-gold/25 bg-gradient-to-r from-gold/[0.08] via-black/35 to-black/35 p-[0.8rem]">
+                  <div className="flex flex-wrap items-center justify-between gap-[0.6rem]">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[0.86rem] font-bold leading-tight text-gold">
+                        Offline Android APK
+                      </div>
+                      <div className="mt-[0.12rem] text-[0.72rem] text-bone/65">
+                        100% offline playable · launches in horizontal fullscreen
+                      </div>
                     </div>
-                    <div className="mt-[0.12rem] text-[0.72rem] text-bone/65">
-                      {native
-                        ? 'Download latest APK installer to play offline or update manually'
-                        : 'Install the APK to launch automatically in horizontal fullscreen offline'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-gold shrink-0 px-[0.78rem] py-[0.44rem] text-[0.74rem]"
-                    disabled={apkBusy}
-                    onClick={() => void onDownloadOfflineApk()}
-                  >
-                    <Download className="h-[0.9rem] w-[0.9rem]" />
-                    {apkBusy ? 'Fetching...' : 'Download APK'}
-                  </button>
-                </div>
-                {apkNote && (
-                  <div className="mt-[0.55rem] flex flex-wrap items-center justify-between gap-[0.4rem] rounded-lg border border-white/10 bg-black/45 px-[0.65rem] py-[0.42rem] text-[0.72rem] text-bone/80">
-                    <span>{apkNote}</span>
                     <a
-                      href={RELEASES_PAGE_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-bold text-gold underline underline-offset-2"
+                      href={APK_DOWNLOAD_URL}
+                      download="DEADWALL.apk"
+                      onClick={() => {
+                        sound.play('click');
+                        triggerHaptic('medium');
+                      }}
+                      className="btn btn-gold shrink-0 px-[0.78rem] py-[0.44rem] text-[0.74rem] no-underline"
                     >
-                      Open Releases
+                      <Download className="h-[0.9rem] w-[0.9rem]" />
+                      Get APK
                     </a>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {onReset && (
                 <div className="flex flex-wrap items-center justify-between gap-[0.6rem] rounded-xl border border-white/10 bg-black/35 px-[0.85rem] py-[0.62rem]">

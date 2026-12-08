@@ -336,8 +336,8 @@ export function GameScreen(p: Props) {
       {/* ------------------------------------------------------------ pause */}
       {pause && !shop && !result && (
         <div className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/75 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Paused">
-          <div className="panel pop-in my-auto flex w-full max-w-[23rem] flex-col gap-[0.6rem] p-[1.35rem]">
-            <div className="mb-[0.35rem] text-center">
+          <div className="panel pop-in my-auto flex w-full max-w-[24.5rem] flex-col gap-[0.55rem] p-[1.25rem]">
+            <div className="mb-[0.25rem] text-center">
               <div className="text-[0.66rem] font-bold uppercase tracking-[0.24em] text-bone/45">
                 {p.mode === 'campaign' ? `Level ${p.level}` : `Wave ${hud.level}`}
               </div>
@@ -355,19 +355,19 @@ export function GameScreen(p: Props) {
               <RotateCcw className="h-[1.1rem] w-[1.1rem]" />
               Restart
             </button>
-            <div className="flex gap-[0.6rem]">
-              <button className="btn btn-ghost flex-1 text-[0.9rem]" onClick={p.onMute}>
-                {p.muted ? <VolumeX className="h-[1.1rem] w-[1.1rem]" /> : <Volume2 className="h-[1.1rem] w-[1.1rem]" />}
-                {p.muted ? 'Muted' : 'Sound'}
+            <div className={`grid gap-[0.45rem] ${!isNativeAndroid() ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              <button className="btn btn-ghost min-w-0 px-[0.45rem] py-[0.55rem] text-[0.8rem]" onClick={p.onMute}>
+                {p.muted ? <VolumeX className="h-[1rem] w-[1rem] shrink-0" /> : <Volume2 className="h-[1rem] w-[1rem] shrink-0" />}
+                <span className="truncate">{p.muted ? 'Muted' : 'Sound'}</span>
               </button>
-              <button className="btn btn-ghost flex-1 text-[0.9rem]" onClick={() => setSettingsOpen(true)}>
-                <Settings className="h-[1.1rem] w-[1.1rem]" />
-                Settings
+              <button className="btn btn-ghost min-w-0 px-[0.45rem] py-[0.55rem] text-[0.8rem]" onClick={() => setSettingsOpen(true)}>
+                <Settings className="h-[1rem] w-[1rem] shrink-0" />
+                <span className="truncate">Settings</span>
               </button>
               {!isNativeAndroid() && (
-                <button className="btn btn-ghost flex-1 text-[0.9rem]" onClick={toggleFullscreen}>
-                  <Maximize className="h-[1.1rem] w-[1.1rem]" />
-                  Full
+                <button className="btn btn-ghost min-w-0 px-[0.45rem] py-[0.55rem] text-[0.8rem]" onClick={toggleFullscreen}>
+                  <Maximize className="h-[1rem] w-[1rem] shrink-0" />
+                  <span className="truncate">Full</span>
                 </button>
               )}
             </div>

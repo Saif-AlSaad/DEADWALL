@@ -1,23 +1,9 @@
-name: Build & Release Android APK
+name: Build Android APK
 
 on:
   push:
-    branches:
-      - main
-    tags:
-      - 'v*'
+    branches: ["main"]
   workflow_dispatch:
-    inputs:
-      publish_release:
-        description: 'Publish APK & version.json as a GitHub Release'
-        required: false
-        default: false
-        type: boolean
-      release_tag:
-        description: 'Release tag when publishing manually (e.g. v1.0.0)'
-        required: false
-        default: ''
-        type: string
 
 permissions:
   contents: write
@@ -25,35 +11,33 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Read app version metadata
-        id: meta
-        run: |
-          VERSION_NAME=$(node -p "require('./package.json').version")
-          VERSION_CODE=${GITHUB_RUN_NUMBER:-1}
-          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
-
-      - name: Install dependencies and sync Capacitor Android
-        run: |
-          npm ci
-          npx tsc --noEmit
-          npm run cap:sync
-
-      - name: Setup Java 21
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: '21'
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & build web application
+        run: |
+          npx tsc --noEmit
+          npm run build
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -61,10 +45,19 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
-      - name: Setup Gradle cache
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-home-cache-cleanup: true
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Cache Android debug keystore for upgrade compatibility
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: deadwall-android-debug-keystore-v1
 
       - name: Decode release keystore if configured
         id: keystore
@@ -81,56 +74,33 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          chmod +x gradlew
           if [ -n "$RELEASE_KEYSTORE_PATH" ]; then
-            ./gradlew assembleRelease \
-              -PappVersionCode=${{ steps.meta.outputs.version_code }} \
-              -PappVersionName=${{ steps.meta.outputs.version_name }} \
-              --no-daemon
+            ./gradlew assembleRelease --no-daemon --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk ../DEADWALL.apk
           else
-            ./gradlew assembleDebug \
-              -PappVersionCode=${{ steps.meta.outputs.version_code }} \
-              -PappVersionName=${{ steps.meta.outputs.version_name }} \
-              --no-daemon
+            ./gradlew assembleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk ../DEADWALL.apk
           fi
 
-      - name: Prepare release APK & version.json
-        run: |
-          mkdir -p release-out
-          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk release-out/deadwall.apk
-          else
-            cp android/app/build/outputs/apk/debug/app-debug.apk release-out/deadwall.apk
-          fi
-          node -e '
-            const fs = require("fs");
-            const manifest = {
-              versionCode: Number(process.env.VC),
-              versionName: process.env.VN,
-              apkUrl: `https://github.com/${process.env.REPO}/releases/latest/download/deadwall.apk`,
-              notes: `DEADWALL v${process.env.VN} (Build ${process.env.VC})`,
-            };
-            fs.writeFileSync("release-out/version.json", JSON.stringify(manifest, null, 2) + "\n");
-          '
-        env:
-          VC: ${{ steps.meta.outputs.version_code }}
-          VN: ${{ steps.meta.outputs.version_name }}
-          REPO: ${{ github.repository }}
-
-      - name: Upload APK & version.json Artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: deadwall-android-apk
-          path: |
-            release-out/deadwall.apk
-            release-out/version.json
+          name: DEADWALL-Android-APK
+          path: DEADWALL.apk
+          retention-days: 30
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || (inputs.release_tag != '' && inputs.release_tag || format('v{0}-{1}', steps.meta.outputs.version_name, steps.meta.outputs.version_code)) }}
-          files: |
-            release-out/deadwall.apk
-            release-out/version.json
-          generate_release_notes: true
+      - name: Publish or Update GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete v1.0.0 --yes || true
+          git tag -d v1.0.0 || true
+          git push origin :refs/tags/v1.0.0 || true
+          gh release create v1.0.0 DEADWALL.apk \
+            --title "DEADWALL v1.0.0 (Android APK)" \
+            --notes "### DEADWALL - Offline Android Release
+
+          - **100% Offline Playable:** Self-contained single-file engine, local fonts, procedural 2D graphics, and WebAudio SFX.
+          - **Horizontal Fullscreen:** Locks to landscape fullscreen natively on Android.
+          - **Auto-Updates:** Checks for online updates in Settings while preserving all saved coins, stars, and Armory progress.
+          - **Download:** Download \`DEADWALL.apk\` below and install directly on Android."

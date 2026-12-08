@@ -1,27 +1,29 @@
 import { useEffect, useState } from 'react';
-import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { registerPlugin } from '@capacitor/core';
 import { Network } from '@capacitor/network';
 import { isNativeAndroid } from './platform';
 
-export const UPDATE_MANIFEST_URL =
-  'https://github.com/Saif-AlSaad/DEADWALL/releases/latest/download/version.json';
-export const OFFLINE_APK_URL =
-  'https://github.com/Saif-AlSaad/DEADWALL/releases/latest/download/deadwall.apk';
-export const RELEASES_PAGE_URL =
-  'https://github.com/Saif-AlSaad/DEADWALL/releases';
-const GITHUB_API_LATEST_URL =
-  'https://api.github.com/repos/Saif-AlSaad/DEADWALL/releases/latest';
+const PUBLIC_BASE_URL = 'https://saif-alsaad.github.io/DEADWALL';
+export const UPDATE_MANIFEST_URL = `${PUBLIC_BASE_URL}/version.json`;
+export const DEFAULT_BUNDLE_URL = `${PUBLIC_BASE_URL}/index.html`;
+export const APK_DOWNLOAD_URL =
+  'https://github.com/Saif-AlSaad/DEADWALL/releases/latest/download/DEADWALL.apk';
+
+export const APP_BUILD_HASH: string =
+  typeof __DEADWALL_BUILD_HASH__ !== 'undefined' ? __DEADWALL_BUILD_HASH__ : 'dev';
 
 export interface RemoteRelease {
-  versionCode: number;
-  versionName: string;
-  apkUrl: string;
-  notes?: string;
+  version: string;
+  versionName?: string;
+  bundleUrl: string;
+  builtAt?: string;
 }
 
 export interface InstalledVersion {
   versionCode: number;
   versionName: string;
+  buildHash: string;
+  usingOta?: boolean;
 }
 
 export type UpdateStatus =
@@ -30,8 +32,7 @@ export type UpdateStatus =
   | 'up-to-date'
   | 'available'
   | 'downloading'
-  | 'needs-permission'
-  | 'installing'
+  | 'applying'
   | 'error';
 
 export interface UpdateState {
@@ -39,22 +40,22 @@ export interface UpdateState {
   installed: InstalledVersion;
   status: UpdateStatus;
   remote: RemoteRelease | null;
-  progress: number;
   error: string | null;
   lastChecked: number | null;
 }
 
 interface ApkUpdaterPlugin {
-  getVersion(): Promise<InstalledVersion>;
-  canInstallPackages(): Promise<{ allowed: boolean }>;
-  openInstallSettings(): Promise<void>;
-  installDownloaded(): Promise<{ status: 'installing' | 'needs_permission' }>;
-  fetchManifest(opts: { url: string }): Promise<{ notFound?: boolean; body?: string }>;
-  downloadAndInstall(opts: { url: string }): Promise<{ status: 'installing' | 'needs_permission' }>;
-  addListener(
-    eventName: 'downloadProgress',
-    cb: (data: { progress: number; received: number; total: number }) => void
-  ): Promise<PluginListenerHandle>;
+  getVersion(): Promise<{ versionCode: number; versionName: string; usingOta?: boolean; otaVersion?: string }>;
+  checkUpdate(opts: { manifestUrl: string }): Promise<{
+    online: boolean;
+    version?: string;
+    versionName?: string;
+    bundleUrl?: string;
+    builtAt?: string;
+  }>;
+  applyUpdate(opts: { bundleUrl: string; version: string }): Promise<{ updated: boolean; version: string; path: string }>;
+  saveProgressBackup(opts: { snapshot: string }): Promise<void>;
+  loadProgressBackup(): Promise<{ snapshot: string | null }>;
 }
 
 const ApkUpdater = registerPlugin<ApkUpdaterPlugin>('ApkUpdater');
@@ -62,6 +63,7 @@ const ApkUpdater = registerPlugin<ApkUpdaterPlugin>('ApkUpdater');
 const FALLBACK_VERSION: InstalledVersion = {
   versionCode: 1,
   versionName: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.0',
+  buildHash: APP_BUILD_HASH,
 };
 
 let state: UpdateState = {
@@ -69,7 +71,6 @@ let state: UpdateState = {
   installed: FALLBACK_VERSION,
   status: 'idle',
   remote: null,
-  progress: 0,
   error: null,
   lastChecked: null,
 };
@@ -83,19 +84,23 @@ function emit(patch: Partial<UpdateState>) {
   for (const fn of listeners) fn();
 }
 
-function compareSemver(a: string, b: string): number {
-  const pa = a.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const pb = b.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (diff !== 0) return diff;
+export async function syncNativeProgressBackup(rawSaveJson: string): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await ApkUpdater.saveProgressBackup({ snapshot: rawSaveJson });
+  } catch {
+    /* ignore native backup failures */
   }
-  return 0;
 }
 
-function isNewer(remote: RemoteRelease, installed: InstalledVersion): boolean {
-  if (isNativeAndroid()) return remote.versionCode > installed.versionCode;
-  return compareSemver(remote.versionName, installed.versionName) > 0;
+export async function loadNativeProgressBackup(): Promise<string | null> {
+  if (!isNativeAndroid()) return null;
+  try {
+    const res = await ApkUpdater.loadProgressBackup();
+    return res?.snapshot ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function initUpdater(autoCheck: boolean) {
@@ -106,7 +111,14 @@ export async function initUpdater(autoCheck: boolean) {
   if (isNativeAndroid()) {
     try {
       const info = await ApkUpdater.getVersion();
-      emit({ installed: info });
+      emit({
+        installed: {
+          versionCode: info.versionCode,
+          versionName: info.versionName,
+          buildHash: info.otaVersion || APP_BUILD_HASH,
+          usingOta: info.usingOta,
+        },
+      });
     } catch {
       /* fallback version already set */
     }
@@ -162,14 +174,22 @@ export async function checkForUpdates(manual = false): Promise<void> {
   try {
     let remote: RemoteRelease | null = null;
     if (isNativeAndroid()) {
-      const res = await ApkUpdater.fetchManifest({ url: `${UPDATE_MANIFEST_URL}?t=${Date.now()}` });
-      if (res.notFound || !res.body) {
-        emit({ remote: null, lastChecked: Date.now(), status: 'up-to-date', error: null });
+      const res = await ApkUpdater.checkUpdate({ manifestUrl: UPDATE_MANIFEST_URL });
+      if (!res.online || !res.version) {
+        emit({
+          status: manual ? 'error' : 'idle',
+          error: manual ? 'Could not reach update server. Check connection and try again.' : null,
+        });
         return;
       }
-      remote = JSON.parse(res.body) as RemoteRelease;
+      remote = {
+        version: res.version,
+        versionName: res.versionName || undefined,
+        bundleUrl: res.bundleUrl || DEFAULT_BUNDLE_URL,
+        builtAt: res.builtAt,
+      };
     } else {
-      const res = await fetch(GITHUB_API_LATEST_URL, {
+      const res = await fetch(`${UPDATE_MANIFEST_URL}?t=${Date.now()}`, {
         cache: 'no-store',
         signal: ctrl.signal,
       });
@@ -178,37 +198,20 @@ export async function checkForUpdates(manual = false): Promise<void> {
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const rel = (await res.json()) as {
-        tag_name?: string;
-        body?: string;
-        assets?: { name?: string; browser_download_url?: string }[];
-      };
-      const apk = rel.assets?.find((a) => a.name?.endsWith('.apk'));
-      if (rel.tag_name && apk?.browser_download_url) {
-        const versionName = rel.tag_name.replace(/^v/i, '');
-        remote = {
-          versionCode: state.installed.versionCode + (compareSemver(versionName, state.installed.versionName) > 0 ? 1 : 0),
-          versionName,
-          apkUrl: apk.browser_download_url,
-          notes: rel.body?.trim() || undefined,
-        };
-      } else {
-        emit({ remote: null, lastChecked: Date.now(), status: 'up-to-date', error: null });
-        return;
-      }
+      remote = (await res.json()) as RemoteRelease;
     }
 
-    if (!remote || typeof remote.versionCode !== 'number' || !remote.apkUrl) {
+    if (!remote || !remote.version) {
       throw new Error('Invalid update manifest');
     }
+    const isNewer = remote.version !== state.installed.buildHash;
     emit({
       remote,
       lastChecked: Date.now(),
-      status: isNewer(remote, state.installed) ? 'available' : 'up-to-date',
+      status: isNewer ? 'available' : 'up-to-date',
       error: null,
     });
   } catch (err) {
-    // Auto background checks stay silent if offline/blocked/not yet published
     if (manual) {
       emit({
         status: 'error',
@@ -222,119 +225,30 @@ export async function checkForUpdates(manual = false): Promise<void> {
   }
 }
 
-export async function downloadAndInstallUpdate(): Promise<void> {
+export async function downloadAndInstallUpdate(onBeforeReload?: () => Promise<void> | void): Promise<void> {
   const remote = state.remote;
-  if (!remote?.apkUrl) return;
+  if (!remote) return;
 
   if (!isNativeAndroid()) {
-    window.open(remote.apkUrl, '_blank', 'noopener,noreferrer');
+    window.location.reload();
     return;
   }
 
-  let progHandle: PluginListenerHandle | null = null;
-  emit({ status: 'downloading', progress: 0, error: null });
+  emit({ status: 'downloading', error: null });
   try {
-    progHandle = await ApkUpdater.addListener('downloadProgress', (d) => {
-      emit({ progress: d.progress });
+    if (onBeforeReload) await onBeforeReload();
+    emit({ status: 'applying' });
+    await ApkUpdater.applyUpdate({
+      bundleUrl: remote.bundleUrl || DEFAULT_BUNDLE_URL,
+      version: remote.version,
     });
-    const res = await ApkUpdater.downloadAndInstall({ url: remote.apkUrl });
-    emit({ status: res.status === 'needs_permission' ? 'needs-permission' : 'installing', progress: 100 });
+    window.location.reload();
   } catch (err) {
     emit({
       status: 'error',
-      error: err instanceof Error ? err.message : 'Download failed',
+      error: err instanceof Error ? err.message : 'Update failed',
     });
-  } finally {
-    void progHandle?.remove();
   }
-}
-
-export async function openInstallPermissionSettings(): Promise<void> {
-  if (!isNativeAndroid()) return;
-  await ApkUpdater.openInstallSettings();
-}
-
-export async function installPendingApk(): Promise<void> {
-  if (!isNativeAndroid()) return;
-  try {
-    const res = await ApkUpdater.installDownloaded();
-    emit({ status: res.status === 'needs_permission' ? 'needs-permission' : 'installing', error: null });
-  } catch (err) {
-    emit({ status: 'error', error: err instanceof Error ? err.message : 'Install failed' });
-  }
-}
-
-function triggerBrowserDownload(url: string, filename?: string) {
-  const a = document.createElement('a');
-  a.href = url;
-  if (filename) a.download = filename;
-  a.target = '_blank';
-  a.rel = 'noopener noreferrer';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
-/** Downloads the offline Android APK from the latest GitHub Release (or falls back cleanly). */
-export async function downloadOfflineApk(): Promise<{ ok: boolean; url: string; reason?: string }> {
-  if (isNativeAndroid()) {
-    if (!state.online) {
-      return { ok: false, url: OFFLINE_APK_URL, reason: 'Offline — connect to the internet first.' };
-    }
-    if (state.remote?.apkUrl) {
-      await downloadAndInstallUpdate();
-      return { ok: true, url: state.remote.apkUrl };
-    }
-    await checkForUpdates(true);
-    if (state.remote?.apkUrl) {
-      await downloadAndInstallUpdate();
-      return { ok: true, url: state.remote.apkUrl };
-    }
-    return { ok: false, url: RELEASES_PAGE_URL, reason: 'No published APK release found yet.' };
-  }
-
-  if (state.remote?.apkUrl) {
-    triggerBrowserDownload(state.remote.apkUrl, 'deadwall.apk');
-    return { ok: true, url: state.remote.apkUrl };
-  }
-
-  try {
-    const ctrl = new AbortController();
-    const t = window.setTimeout(() => ctrl.abort(), 7000);
-    const res = await fetch(GITHUB_API_LATEST_URL, { cache: 'no-store', signal: ctrl.signal });
-    window.clearTimeout(t);
-    if (res.ok) {
-      const rel = (await res.json()) as {
-        tag_name?: string;
-        body?: string;
-        assets?: { name?: string; browser_download_url?: string }[];
-      };
-      const apk = rel.assets?.find((a) => a.name?.endsWith('.apk'));
-      if (apk?.browser_download_url) {
-        if (rel.tag_name) {
-          const versionName = rel.tag_name.replace(/^v/i, '');
-          emit({
-            remote: {
-              versionCode: state.installed.versionCode,
-              versionName,
-              apkUrl: apk.browser_download_url,
-              notes: rel.body?.trim() || undefined,
-            },
-          });
-        }
-        triggerBrowserDownload(apk.browser_download_url, apk.name || 'deadwall.apk');
-        return { ok: true, url: apk.browser_download_url };
-      }
-    }
-  } catch {
-    /* network or rate limit fallback below */
-  }
-
-  return {
-    ok: false,
-    url: RELEASES_PAGE_URL,
-    reason: 'No tagged APK release published yet — open Releases/Actions to download.',
-  };
 }
 
 export function useUpdateState(autoCheck: boolean): UpdateState {
