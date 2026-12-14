@@ -72,7 +72,7 @@ function MenuRow({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center gap-[0.75rem] px-[0.2rem] py-[0.72rem] text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:py-[0.82rem]"
+      className="group flex w-full items-center gap-[0.75rem] px-0 py-[0.72rem] text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:py-[0.82rem]"
     >
       <span className="shrink-0 text-bone/65 transition-colors group-hover:text-bone">{icon}</span>
       <span className="text-[0.94rem] font-semibold text-bone transition-colors group-hover:text-toxic">{title}</span>
@@ -322,130 +322,133 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
       )}
 
       {(!showGate || gateExiting) && view === 'main' && (
-        <div
-          className={`safe-area thin-scroll relative z-10 flex h-full w-full overflow-y-auto ${
-            vp.portrait
-              ? 'items-center justify-center p-[1.25rem]'
-              : vp.compact
-                ? 'items-center justify-end px-[1rem] py-[0.55rem] pr-[5vw]'
-                : 'items-center justify-end p-[1.5rem] pr-[7vw]'
-          }`}
-        >
-          <main className={`pop-in my-auto flex w-full flex-col ${vp.compact ? 'max-w-[21.5rem]' : 'max-w-[24rem]'}`}>
-            <header>
-              <h1
-                className={`font-display leading-[0.88] tracking-[0.02em] text-bone drop-shadow-[0_0.25rem_0_rgba(0,0,0,0.8)] ${
-                  vp.compact ? 'text-[3.3rem]' : 'text-[4.4rem]'
+        <div className="safe-area fixed inset-0 z-10">
+          <div
+            className={`thin-scroll flex h-full w-full overflow-y-auto ${
+              vp.portrait
+                ? 'items-center justify-center p-[1.25rem]'
+                : vp.compact
+                  ? 'items-center justify-end py-[0.55rem] pl-[1rem] pr-[clamp(1.5rem,5.5vw,4rem)]'
+                  : 'items-center justify-end py-[1.5rem] pl-[1.5rem] pr-[clamp(2rem,6vw,5.5rem)]'
+            }`}
+          >
+            <main className={`pop-in my-auto flex w-full flex-col ${vp.compact ? 'max-w-[20.5rem]' : 'max-w-[23.5rem]'}`}>
+              <header>
+                <h1
+                  className={`whitespace-nowrap font-display leading-[0.9] tracking-[0.01em] text-bone drop-shadow-[0_0.25rem_0_rgba(0,0,0,0.8)] ${
+                    vp.compact ? 'text-[2.7rem]' : 'text-[3.35rem]'
+                  }`}
+                >
+                  DEAD<span className="text-toxic">WALL</span>
+                </h1>
+                <p className={`mt-[0.38rem] leading-snug text-bone/55 ${vp.compact ? 'text-[0.8rem]' : 'text-[0.88rem]'}`}>
+                  Hold the wall. Arm up before the next horde.
+                </p>
+
+                <div className={`flex flex-wrap items-baseline gap-x-[1.15rem] gap-y-[0.2rem] text-bone/45 ${vp.compact ? 'mt-[0.7rem] text-[0.78rem]' : 'mt-[1rem] text-[0.84rem]'}`}>
+                  <span>
+                    <b className="font-bold tabular-nums text-bone">Level {current}</b> / {CAMPAIGN_LEVELS}
+                  </span>
+                  <span>
+                    <b className="font-bold tabular-nums text-bone">{totalStars}</b> stars
+                  </span>
+                  <span>
+                    <b className="font-bold tabular-nums text-bone">{save.profile.coins.toLocaleString()}</b> coins
+                  </span>
+                </div>
+              </header>
+
+              <button
+                type="button"
+                onClick={click(() => setView('levels'))}
+                className={`group flex w-full items-center justify-between rounded-xl bg-toxic px-[1.2rem] text-left font-bold text-[#122007] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
+                  vp.compact ? 'mt-[0.85rem] py-[0.74rem] text-[0.94rem]' : 'mt-[1.1rem] py-[0.92rem] text-[1rem]'
                 }`}
               >
-                DEAD<span className="text-toxic">WALL</span>
-              </h1>
-              <p className={`mt-[0.38rem] leading-snug text-bone/55 ${vp.compact ? 'text-[0.8rem]' : 'text-[0.9rem]'}`}>
-                Hold the wall. Arm up before the next horde.
-              </p>
+                <span>{current === 1 && totalStars === 0 ? 'Start campaign' : 'Continue campaign'}</span>
+                <ChevronRight className="h-[1.05rem] w-[1.05rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
+              </button>
 
-              <div className={`flex flex-wrap items-baseline gap-x-[1.15rem] gap-y-[0.2rem] text-bone/45 ${vp.compact ? 'mt-[0.75rem] text-[0.78rem]' : 'mt-[1.05rem] text-[0.84rem]'}`}>
-                <span>
-                  <b className="font-bold tabular-nums text-bone">Level {current}</b> / {CAMPAIGN_LEVELS}
-                </span>
-                <span>
-                  <b className="font-bold tabular-nums text-bone">{totalStars}</b> stars
-                </span>
-                <span>
-                  <b className="font-bold tabular-nums text-bone">{save.profile.coins.toLocaleString()}</b> coins
-                </span>
-              </div>
-            </header>
+              <nav className={`divide-y divide-white/10 border-b border-white/10 ${vp.compact ? 'mt-[0.25rem]' : 'mt-[0.45rem]'}`} aria-label="Main menu">
+                <MenuRow
+                  icon={<InfinityIcon className="h-[1rem] w-[1rem]" />}
+                  title="Endless"
+                  meta={save.endlessBest > 0 ? `Best: ${save.endlessBest} waves` : 'Survival'}
+                  onClick={click(() => {
+                    if (shouldAutoEnterLandscape()) void enterLandscapeFullscreen();
+                    onEndless();
+                  })}
+                />
+                <MenuRow
+                  icon={<ShoppingCart className="h-[1rem] w-[1rem]" />}
+                  title="Armory"
+                  meta={`${save.profile.coins.toLocaleString()} coins`}
+                  onClick={click(() => setArmory(true))}
+                />
+                <MenuRow
+                  icon={<CircleHelp className="h-[1rem] w-[1rem]" />}
+                  title="How to play"
+                  onClick={click(() => {
+                    setHelpTab('manual');
+                    setHelp(true);
+                  })}
+                />
+              </nav>
 
-            <button
-              type="button"
-              onClick={click(() => setView('levels'))}
-              className={`group flex w-full items-center justify-between rounded-xl bg-toxic px-[1.2rem] text-left font-bold text-[#122007] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
-                vp.compact ? 'mt-[0.85rem] py-[0.74rem] text-[0.94rem]' : 'mt-[1.1rem] py-[0.92rem] text-[1rem]'
-              }`}
-            >
-              <span>{current === 1 && totalStars === 0 ? 'Start campaign' : 'Continue campaign'}</span>
-              <ChevronRight className="h-[1.05rem] w-[1.05rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
-            </button>
-
-            <nav className={`divide-y divide-white/10 border-b border-white/10 ${vp.compact ? 'mt-[0.25rem]' : 'mt-[0.45rem]'}`} aria-label="Main menu">
-              <MenuRow
-                icon={<InfinityIcon className="h-[1rem] w-[1rem]" />}
-                title="Endless"
-                meta={save.endlessBest > 0 ? `Best: ${save.endlessBest} waves` : 'Survival'}
-                onClick={click(() => {
-                  if (shouldAutoEnterLandscape()) void enterLandscapeFullscreen();
-                  onEndless();
-                })}
-              />
-              <MenuRow
-                icon={<ShoppingCart className="h-[1rem] w-[1rem]" />}
-                title="Armory"
-                meta={`${save.profile.coins.toLocaleString()} coins`}
-                onClick={click(() => setArmory(true))}
-              />
-              <MenuRow
-                icon={<CircleHelp className="h-[1rem] w-[1rem]" />}
-                title="How to play"
-                onClick={click(() => {
-                  setHelpTab('manual');
-                  setHelp(true);
-                })}
-              />
-            </nav>
-
-            <footer className={`flex items-center justify-between gap-[0.8rem] ${vp.compact ? 'mt-[0.7rem]' : 'mt-[1rem]'}`}>
-              <div className="flex items-center gap-[1rem]">
-                <button
-                  type="button"
-                  onClick={onMute}
-                  aria-label={save.muted ? 'Unmute sound' : 'Mute sound'}
-                  title={save.muted ? 'Sound off' : 'Sound on'}
-                  className="text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                >
-                  {save.muted ? <VolumeX className="h-[1.05rem] w-[1.05rem]" /> : <Volume2 className="h-[1.05rem] w-[1.05rem]" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={click(() => openSettings())}
-                  aria-label="Settings"
-                  title="Settings"
-                  className="relative text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                >
-                  <Settings className="h-[1.05rem] w-[1.05rem]" />
-                  {updater.status === 'available' && (
-                    <span className="absolute -right-[0.18rem] -top-[0.18rem] h-[0.38rem] w-[0.38rem] rounded-full bg-gold shadow-[0_0_0.35rem_#ffc94a]" aria-hidden="true" />
-                  )}
-                </button>
-                {!isNativeAndroid() && (
+              <footer className={`flex items-center justify-between gap-[0.8rem] ${vp.compact ? 'mt-[0.7rem]' : 'mt-[1rem]'}`}>
+                <div className="flex items-center gap-[1rem]">
                   <button
                     type="button"
-                    onClick={toggleFullscreen}
-                    aria-label="Fullscreen"
-                    title="Fullscreen"
+                    onClick={onMute}
+                    aria-label={save.muted ? 'Unmute sound' : 'Mute sound'}
+                    title={save.muted ? 'Sound off' : 'Sound on'}
                     className="text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
-                    <Maximize className="h-[1.05rem] w-[1.05rem]" />
+                    {save.muted ? <VolumeX className="h-[1.05rem] w-[1.05rem]" /> : <Volume2 className="h-[1.05rem] w-[1.05rem]" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={click(() => openSettings())}
+                    aria-label="Settings"
+                    title="Settings"
+                    className="relative text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  >
+                    <Settings className="h-[1.05rem] w-[1.05rem]" />
+                    {updater.status === 'available' && (
+                      <span className="absolute -right-[0.18rem] -top-[0.18rem] h-[0.38rem] w-[0.38rem] rounded-full bg-gold shadow-[0_0_0.35rem_#ffc94a]" aria-hidden="true" />
+                    )}
+                  </button>
+                  {!isNativeAndroid() && (
+                    <button
+                      type="button"
+                      onClick={toggleFullscreen}
+                      aria-label="Fullscreen"
+                      title="Fullscreen"
+                      className="text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                    >
+                      <Maximize className="h-[1.05rem] w-[1.05rem]" />
+                    </button>
+                  )}
+                </div>
+
+                {updater.status === 'available' && updater.remote && (
+                  <button
+                    type="button"
+                    onClick={click(() => openSettings('system'))}
+                    className="text-[0.78rem] font-medium text-bone/65 underline underline-offset-4 transition-colors hover:text-gold"
+                  >
+                    Update available
                   </button>
                 )}
-              </div>
-
-              {updater.status === 'available' && updater.remote && (
-                <button
-                  type="button"
-                  onClick={click(() => openSettings('system'))}
-                  className="text-[0.78rem] font-medium text-bone/65 underline underline-offset-4 transition-colors hover:text-gold"
-                >
-                  Update available
-                </button>
-              )}
-            </footer>
-          </main>
+              </footer>
+            </main>
+          </div>
         </div>
       )}
 
       {(!showGate || gateExiting) && view === 'levels' && (
-        <div className="safe-area relative z-10 flex h-full w-full items-center justify-center p-[0.7rem] sm:p-[1.2rem]">
+        <div className="safe-area fixed inset-0 z-10 flex items-center justify-center">
+          <div className="flex h-full w-full items-center justify-center p-[0.7rem] sm:p-[1.2rem]">
           <div className="panel pop-in flex max-h-full w-full max-w-[74rem] flex-col">
             <header className="flex flex-wrap items-center gap-[0.7rem] border-b border-white/10 bg-black/20 px-[1.1rem] py-[0.75rem]">
               <button className="btn btn-ghost px-[0.75rem] py-[0.48rem] text-[0.82rem]" onClick={click(() => setView('main'))}>
@@ -681,6 +684,7 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
             </div>
           </div>
         </div>
+      </div>
       )}
 
       {help && (
