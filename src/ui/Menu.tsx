@@ -72,13 +72,13 @@ function MenuRow({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center gap-[0.75rem] px-0 py-[0.72rem] text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:py-[0.82rem]"
+      className="group flex w-full items-center gap-[0.75rem] px-0 py-[0.68rem] text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:py-[0.8rem]"
     >
       <span className="shrink-0 text-bone/65 transition-colors group-hover:text-bone">{icon}</span>
-      <span className="text-[0.94rem] font-semibold text-bone transition-colors group-hover:text-toxic">{title}</span>
-      {meta && <span className="ml-auto truncate text-[0.78rem] text-bone/45">{meta}</span>}
+      <span className="text-[0.98rem] font-semibold text-bone transition-colors group-hover:text-toxic">{title}</span>
+      {meta && <span className="ml-auto truncate text-[0.8rem] text-bone/45">{meta}</span>}
       <ChevronRight
-        className={`${meta ? '' : 'ml-auto'} h-[0.95rem] w-[0.95rem] shrink-0 text-bone/40 transition-transform duration-150 group-hover:translate-x-[0.18rem] group-hover:text-bone/80`}
+        className={`${meta ? '' : 'ml-auto'} h-[1rem] w-[1rem] shrink-0 text-bone/40 transition-transform duration-150 group-hover:translate-x-[0.18rem] group-hover:text-bone/80`}
       />
     </button>
   );
@@ -328,24 +328,24 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
               vp.portrait
                 ? 'items-center justify-center p-[1.25rem]'
                 : vp.compact
-                  ? 'items-center justify-end py-[0.55rem] pl-[1rem] pr-[clamp(1.5rem,5.5vw,4rem)]'
+                  ? 'items-center justify-end py-[0.55rem] pl-[1rem] pr-[clamp(1.25rem,4.5vw,3rem)]'
                   : 'items-center justify-end py-[1.5rem] pl-[1.5rem] pr-[clamp(2rem,6vw,5.5rem)]'
             }`}
           >
-            <main className={`pop-in my-auto flex w-full flex-col ${vp.compact ? 'max-w-[20.5rem]' : 'max-w-[23.5rem]'}`}>
+            <main className={`pop-in my-auto flex w-full flex-col ${vp.compact ? 'max-w-[23rem]' : 'max-w-[23.5rem]'}`}>
               <header>
                 <h1
                   className={`whitespace-nowrap font-display leading-[0.9] tracking-[0.01em] text-bone drop-shadow-[0_0.25rem_0_rgba(0,0,0,0.8)] ${
-                    vp.compact ? 'text-[2.7rem]' : 'text-[3.35rem]'
+                    vp.compact ? 'text-[3.05rem]' : 'text-[3.35rem]'
                   }`}
                 >
                   DEAD<span className="text-toxic">WALL</span>
                 </h1>
-                <p className={`mt-[0.38rem] leading-snug text-bone/55 ${vp.compact ? 'text-[0.8rem]' : 'text-[0.88rem]'}`}>
+                <p className={`mt-[0.36rem] leading-snug text-bone/55 ${vp.compact ? 'text-[0.84rem]' : 'text-[0.88rem]'}`}>
                   Hold the wall. Arm up before the next horde.
                 </p>
 
-                <div className={`flex flex-wrap items-baseline gap-x-[1.15rem] gap-y-[0.2rem] text-bone/45 ${vp.compact ? 'mt-[0.7rem] text-[0.78rem]' : 'mt-[1rem] text-[0.84rem]'}`}>
+                <div className={`flex flex-wrap items-baseline gap-x-[1.15rem] gap-y-[0.2rem] text-bone/45 ${vp.compact ? 'mt-[0.65rem] text-[0.82rem]' : 'mt-[1rem] text-[0.84rem]'}`}>
                   <span>
                     <b className="font-bold tabular-nums text-bone">Level {current}</b> / {CAMPAIGN_LEVELS}
                   </span>
@@ -362,16 +362,16 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
                 type="button"
                 onClick={click(() => setView('levels'))}
                 className={`group flex w-full items-center justify-between rounded-xl bg-toxic px-[1.2rem] text-left font-bold text-[#122007] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
-                  vp.compact ? 'mt-[0.85rem] py-[0.74rem] text-[0.94rem]' : 'mt-[1.1rem] py-[0.92rem] text-[1rem]'
+                  vp.compact ? 'mt-[0.78rem] py-[0.76rem] text-[0.98rem]' : 'mt-[1.1rem] py-[0.92rem] text-[1rem]'
                 }`}
               >
                 <span>{current === 1 && totalStars === 0 ? 'Start campaign' : 'Continue campaign'}</span>
-                <ChevronRight className="h-[1.05rem] w-[1.05rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
+                <ChevronRight className="h-[1.08rem] w-[1.08rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
               </button>
 
               <nav className={`divide-y divide-white/10 border-b border-white/10 ${vp.compact ? 'mt-[0.25rem]' : 'mt-[0.45rem]'}`} aria-label="Main menu">
                 <MenuRow
-                  icon={<InfinityIcon className="h-[1rem] w-[1rem]" />}
+                  icon={<InfinityIcon className="h-[1.08rem] w-[1.08rem]" />}
                   title="Endless"
                   meta={save.endlessBest > 0 ? `Best: ${save.endlessBest} waves` : 'Survival'}
                   onClick={click(() => {
@@ -380,13 +380,13 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
                   })}
                 />
                 <MenuRow
-                  icon={<ShoppingCart className="h-[1rem] w-[1rem]" />}
+                  icon={<ShoppingCart className="h-[1.08rem] w-[1.08rem]" />}
                   title="Armory"
                   meta={`${save.profile.coins.toLocaleString()} coins`}
                   onClick={click(() => setArmory(true))}
                 />
                 <MenuRow
-                  icon={<CircleHelp className="h-[1rem] w-[1rem]" />}
+                  icon={<CircleHelp className="h-[1.08rem] w-[1.08rem]" />}
                   title="How to play"
                   onClick={click(() => {
                     setHelpTab('manual');
@@ -395,27 +395,27 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
                 />
               </nav>
 
-              <footer className={`flex items-center justify-between gap-[0.8rem] ${vp.compact ? 'mt-[0.7rem]' : 'mt-[1rem]'}`}>
-                <div className="flex items-center gap-[1rem]">
+              <footer className={`flex items-center justify-between gap-[0.8rem] ${vp.compact ? 'mt-[0.65rem]' : 'mt-[1rem]'}`}>
+                <div className="flex items-center gap-[0.75rem]">
                   <button
                     type="button"
                     onClick={onMute}
                     aria-label={save.muted ? 'Unmute sound' : 'Mute sound'}
                     title={save.muted ? 'Sound off' : 'Sound on'}
-                    className="text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                    className="p-[0.25rem] text-bone/65 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
-                    {save.muted ? <VolumeX className="h-[1.05rem] w-[1.05rem]" /> : <Volume2 className="h-[1.05rem] w-[1.05rem]" />}
+                    {save.muted ? <VolumeX className="h-[1.15rem] w-[1.15rem]" /> : <Volume2 className="h-[1.15rem] w-[1.15rem]" />}
                   </button>
                   <button
                     type="button"
                     onClick={click(() => openSettings())}
                     aria-label="Settings"
                     title="Settings"
-                    className="relative text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                    className="relative p-[0.25rem] text-bone/65 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
-                    <Settings className="h-[1.05rem] w-[1.05rem]" />
+                    <Settings className="h-[1.15rem] w-[1.15rem]" />
                     {updater.status === 'available' && (
-                      <span className="absolute -right-[0.18rem] -top-[0.18rem] h-[0.38rem] w-[0.38rem] rounded-full bg-gold shadow-[0_0_0.35rem_#ffc94a]" aria-hidden="true" />
+                      <span className="absolute right-[0.05rem] top-[0.05rem] h-[0.4rem] w-[0.4rem] rounded-full bg-gold shadow-[0_0_0.35rem_#ffc94a]" aria-hidden="true" />
                     )}
                   </button>
                   {!isNativeAndroid() && (
@@ -424,9 +424,9 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
                       onClick={toggleFullscreen}
                       aria-label="Fullscreen"
                       title="Fullscreen"
-                      className="text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                      className="p-[0.25rem] text-bone/65 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                     >
-                      <Maximize className="h-[1.05rem] w-[1.05rem]" />
+                      <Maximize className="h-[1.15rem] w-[1.15rem]" />
                     </button>
                   )}
                 </div>
@@ -435,7 +435,7 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
                   <button
                     type="button"
                     onClick={click(() => openSettings('system'))}
-                    className="text-[0.78rem] font-medium text-bone/65 underline underline-offset-4 transition-colors hover:text-gold"
+                    className="text-[0.82rem] font-medium text-bone/65 underline underline-offset-4 transition-colors hover:text-gold"
                   >
                     Update available
                   </button>

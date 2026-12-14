@@ -23,9 +23,11 @@ function calc(): Viewport {
 }
 
 function applyRootScale(v: Viewport) {
-  // The whole UI is sized in rem, so it scales with the battlefield but never
-  // drops below a readable size on small screens.
-  const fs = v.portrait ? Math.min(18, Math.max(12, v.vw / 32)) : Math.min(24, Math.max(12, (v.w / 1280) * 16));
+  // The whole UI is sized in rem; keep Android/touch screens comfortably large without crowding short viewports.
+  const minFs = v.touch ? Math.min(14.5, Math.max(13, v.vh / 28)) : 12;
+  const fs = v.portrait
+    ? Math.min(18, Math.max(13, v.vw / 30))
+    : Math.min(24, Math.max(minFs, (v.w / 1280) * 16));
   document.documentElement.style.fontSize = `${fs.toFixed(2)}px`;
 }
 
