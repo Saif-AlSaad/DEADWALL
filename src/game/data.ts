@@ -129,7 +129,7 @@ export function turretStats(id: TurretId, level: number) {
   return {
     dmg: Math.round(b.dmg * (1 + 0.4 * l)),
     rate: b.rate * (1 + 0.12 * l),
-    range: b.range + 30 * l,
+    range: Math.round((b.range + 30 * l) * 1.1),
     splash: b.splash ? b.splash + 6 * l : 0,
     chains: b.chains ? b.chains + Math.floor(l / 2) + (l >= 1 ? 1 : 0) : 0,
     slow: b.slow ? b.slow + 0.05 * l : 0,
@@ -165,13 +165,13 @@ export function defenseLines(id: DefenseId, level: number): [string, string][] {
   const s = turretStats(id, lv);
   switch (id) {
     case 'gun':
-      return [['Dmg', `${s.dmg}`], ['Rate', `${s.rate.toFixed(1)}/s`]];
+      return [['Dmg', `${s.dmg}`], ['Rate', `${s.rate.toFixed(1)}/s`], ['Range', `${s.range}`]];
     case 'mortar':
-      return [['Blast', `${s.dmg}`], ['Radius', `${s.splash}`]];
+      return [['Blast', `${s.dmg}`], ['Radius', `${s.splash}`], ['Range', `${s.range}`]];
     case 'frost':
       return [['Slow', `${Math.round(s.slow * 100)}%`], ['Range', `${s.range}`]];
     case 'tesla':
-      return [['Dmg', `${s.dmg}`], ['Chains', `${s.chains}`]];
+      return [['Dmg', `${s.dmg}`], ['Chains', `${s.chains}`], ['Range', `${s.range}`]];
     default:
       return [['Dmg/s', `${s.dmg}`], ['Range', `${s.range}`]];
   }

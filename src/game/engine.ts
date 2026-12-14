@@ -862,7 +862,7 @@ export class Game {
             px = cx;
             py = cy;
             let next: Zombie | null = null;
-            let nd = 190;
+            let nd = Math.round(190 * 1.1);
             for (const z of this.zombies) {
               if (z.dead || z.phased || hit.includes(z) || z.x > W - 15) continue;
               const d = Math.hypot(z.x - cx, z.y - z.h * 0.55 - cy);
