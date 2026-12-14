@@ -13,7 +13,7 @@ export function WeaponIcon({ id, className, dim }: { id: WeaponId; className?: s
     const renderFrame = (t: number) => {
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, cv.width, cv.height);
-      drawWeaponFit(c, id, cv.width, cv.height, 0.08, t);
+      drawWeaponFit(c, id, cv.width, cv.height, 0.03, t);
     };
     if (!animated) {
       renderFrame(0.3);
@@ -32,11 +32,11 @@ export function WeaponIcon({ id, className, dim }: { id: WeaponId; className?: s
 }
 
 const TURRET_FIT: Record<TurretId, { x: number; y: number; s: number; aim: boolean }> = {
-  gun: { x: 176, y: 180, s: 3.35, aim: true },
-  mortar: { x: 192, y: 180, s: 3.35, aim: false },
-  frost: { x: 192, y: 192, s: 2.3, aim: false },
-  tesla: { x: 192, y: 194, s: 2.2, aim: false },
-  laser: { x: 184, y: 180, s: 3.3, aim: true },
+  gun: { x: 168, y: 194, s: 3.75, aim: true },
+  mortar: { x: 188, y: 196, s: 3.75, aim: false },
+  frost: { x: 190, y: 204, s: 2.7, aim: false },
+  tesla: { x: 192, y: 206, s: 2.55, aim: false },
+  laser: { x: 178, y: 196, s: 3.75, aim: true },
 };
 
 export function TurretIcon({ id, level, className }: { id: TurretId; level: number; className?: string }) {
@@ -81,8 +81,8 @@ export function TrapIcon({ id, className }: { id: TrapId; className?: string }) 
     const renderFrame = (t: number) => {
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, cv.width, cv.height);
-      c.setTransform(5.4, 0, 0, 5.4, 0, 0);
-      drawTrap(c, id, cv.width / 10.8, (cv.height * 0.62) / 5.4, t);
+      c.setTransform(6.8, 0, 0, 6.8, 0, 0);
+      drawTrap(c, id, cv.width / 13.6, (cv.height * 0.65) / 6.8, t);
     };
     if (reduced) {
       renderFrame(1.2);

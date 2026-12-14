@@ -67,6 +67,8 @@ interface Stat {
 
 interface CardProps {
   art: ReactNode;
+  tallArt?: boolean;
+  compact?: boolean;
   title: string;
   status?: { text: string; active?: boolean };
   roleTag?: string;
@@ -90,21 +92,31 @@ function Card(p: CardProps) {
 
   return (
     <div
-      className={`flex flex-col rounded-xl border bg-[#0e1110] p-[0.85rem] transition-colors ${
+      className={`flex flex-col rounded-xl border bg-[#0e1110] transition-colors ${
+        p.compact ? 'p-[0.58rem]' : 'p-[0.75rem]'
+      } ${
         p.flash ? 'purchase-flash ' : ''
       }${p.owned ? 'border-white/15' : 'border-white/10 hover:border-white/20'}`}
     >
       {/* Top artwork strip */}
-      <div className="flex h-[3.6rem] w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/8 bg-[#131716] px-[0.6rem]">
+      <div
+        className={`flex w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/8 bg-[#131716] ${
+          p.tallArt
+            ? p.compact
+              ? 'h-[6.9rem] px-[0.25rem] py-[0.15rem]'
+              : 'h-[7.2rem] px-[0.3rem] py-[0.2rem]'
+            : 'h-[3.5rem] px-[0.6rem]'
+        }`}
+      >
         {p.art}
       </div>
 
       {/* Title & right-aligned inline status */}
-      <div className="mt-[0.75rem] flex items-baseline justify-between gap-[0.5rem]">
-        <h3 className="truncate text-[0.98rem] font-bold leading-tight text-bone">{p.title}</h3>
+      <div className={`${p.compact ? 'mt-[0.42rem]' : 'mt-[0.58rem]'} flex items-baseline justify-between gap-[0.45rem]`}>
+        <h3 className={`truncate font-bold leading-tight text-bone ${p.compact ? 'text-[0.82rem]' : 'text-[0.86rem]'}`}>{p.title}</h3>
         {p.status && (
           <span
-            className={`shrink-0 text-[0.72rem] font-semibold ${
+            className={`shrink-0 font-semibold ${p.compact ? 'text-[0.62rem]' : 'text-[0.65rem]'} ${
               p.status.active ? 'text-toxic' : 'text-bone/40'
             }`}
           >
@@ -114,26 +126,32 @@ function Card(p: CardProps) {
       </div>
 
       {/* Segmented progress bar + n/max */}
-      <div className="mt-[0.42rem] flex items-center gap-[0.5rem]">
-        <div className="flex flex-1 gap-[0.18rem]" aria-label={`Level ${p.level} of ${p.max}`}>
+      <div className="mt-[0.26rem] flex items-center gap-[0.45rem]">
+        <div className="flex flex-1 gap-[0.16rem]" aria-label={`Level ${p.level} of ${p.max}`}>
           {Array.from({ length: p.max }, (_, i) => (
             <span
               key={i}
-              className={`h-[2.5px] flex-1 rounded-full transition-colors ${
+              className={`h-[2px] flex-1 rounded-full transition-colors ${
                 i < p.level ? 'bg-toxic' : 'bg-white/12'
               }`}
             />
           ))}
         </div>
         {p.max > 1 && (
-          <span className={`shrink-0 text-[0.68rem] font-semibold tabular-nums ${maxed ? 'text-toxic' : 'text-bone/45'}`}>
+          <span className={`shrink-0 text-[0.6rem] font-semibold tabular-nums ${maxed ? 'text-toxic' : 'text-bone/45'}`}>
             {p.level}/{p.max}
           </span>
         )}
       </div>
 
       {/* Role tag + description */}
-      <p className="mt-[0.55rem] min-h-[2.1rem] text-[0.74rem] leading-snug text-bone/55">
+      <p
+        className={`text-bone/55 ${
+          p.compact
+            ? 'mt-[0.34rem] truncate text-[0.64rem] leading-tight'
+            : 'mt-[0.42rem] min-h-[1.85rem] text-[0.68rem] leading-[1.3]'
+        }`}
+      >
         {p.roleTag && (
           <>
             <span className="font-semibold text-toxic">{p.roleTag}</span>
@@ -144,9 +162,15 @@ function Card(p: CardProps) {
       </p>
 
       {/* Clean key-value stats */}
-      <dl className="mb-[0.75rem] mt-[0.5rem] space-y-[0.2rem] text-[0.75rem]">
+      <dl
+        className={
+          p.compact
+            ? 'mb-[0.45rem] mt-[0.34rem] grid grid-cols-2 gap-x-[0.7rem] gap-y-[0.1rem] text-[0.64rem]'
+            : 'mb-[0.58rem] mt-[0.38rem] space-y-[0.14rem] text-[0.69rem]'
+        }
+      >
         {p.stats.map((s) => (
-          <div key={s.label} className="flex items-baseline justify-between gap-2 whitespace-nowrap">
+          <div key={s.label} className="flex items-baseline justify-between gap-1.5 whitespace-nowrap">
             <dt className="text-bone/45">{s.label}</dt>
             <dd className="font-semibold tabular-nums text-bone">
               {s.value}
@@ -162,7 +186,7 @@ function Card(p: CardProps) {
       </dl>
 
       {/* Action buttons pinned to bottom */}
-      <div className="mt-auto flex flex-col gap-[0.4rem]">
+      <div className={`mt-auto ${p.compact && p.secondaryAction ? 'grid grid-cols-2 gap-[0.35rem]' : 'flex flex-col gap-[0.34rem]'}`}>
         {p.secondaryAction}
         <button
           type="button"
@@ -170,7 +194,9 @@ function Card(p: CardProps) {
           aria-disabled={!afford}
           title={p.cost !== null && !afford ? `You need ${(p.cost - p.coins).toLocaleString()} more coins` : undefined}
           onClick={p.onBuy}
-          className={`flex w-full items-center justify-center rounded-lg py-[0.56rem] text-[0.82rem] font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+          className={`flex w-full items-center justify-center rounded-lg font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+            p.compact ? 'py-[0.42rem] text-[0.71rem]' : 'py-[0.46rem] text-[0.75rem]'
+          } ${
             p.cost === null
               ? 'cursor-default border border-white/8 bg-white/[0.03] text-bone/40'
               : afford
@@ -365,7 +391,9 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                 return (
                   <Card
                     key={w.id}
-                    art={<WeaponIcon id={w.id} className="h-[2.6rem] w-full max-w-[9rem] object-contain" dim={!owned} />}
+                    tallArt
+                    compact={vp.compact}
+                    art={<WeaponIcon id={w.id} className="h-full w-full object-contain" dim={!owned} />}
                     title={w.name}
                     status={owned ? (slot >= 0 ? { text: `Slot ${slot + 1}`, active: true } : { text: 'Storage' }) : { text: 'Locked' }}
                     roleTag={WEAPON_ROLE[w.id]}
@@ -391,18 +419,18 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                             disabled={loadout.length <= 1}
                             title={loadout.length <= 1 ? 'You must carry at least one gun' : 'Move to storage'}
                             onClick={() => stow(w.id)}
-                            className="flex w-full cursor-pointer items-center justify-center gap-[0.4rem] rounded-lg border border-white/14 bg-transparent py-[0.48rem] text-[0.78rem] font-semibold text-bone/80 transition-colors hover:border-white/35 hover:text-bone disabled:cursor-not-allowed disabled:opacity-35"
+                            className="flex w-full cursor-pointer items-center justify-center gap-[0.35rem] rounded-lg border border-white/14 bg-transparent py-[0.42rem] text-[0.72rem] font-semibold text-bone/80 transition-colors hover:border-white/35 hover:text-bone disabled:cursor-not-allowed disabled:opacity-35"
                           >
-                            <ArrowDown className="h-[0.85rem] w-[0.85rem]" />
+                            <ArrowDown className="h-[0.78rem] w-[0.78rem]" />
                             <span>Stow</span>
                           </button>
                         ) : (
                           <button
                             type="button"
                             onClick={() => equip(w.id)}
-                            className="flex w-full cursor-pointer items-center justify-center gap-[0.4rem] rounded-lg border border-toxic/45 bg-transparent py-[0.48rem] text-[0.78rem] font-semibold text-toxic transition-colors hover:bg-toxic/10"
+                            className="flex w-full cursor-pointer items-center justify-center gap-[0.35rem] rounded-lg border border-toxic/45 bg-transparent py-[0.42rem] text-[0.72rem] font-semibold text-toxic transition-colors hover:bg-toxic/10"
                           >
-                            <ArrowUp className="h-[0.85rem] w-[0.85rem]" />
+                            <ArrowUp className="h-[0.78rem] w-[0.78rem]" />
                             <span>{loadout.length < MAX_LOADOUT ? 'Equip' : 'Swap in'}</span>
                           </button>
                         )
@@ -436,11 +464,13 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                 return (
                   <Card
                     key={d.id}
+                    tallArt
+                    compact={vp.compact}
                     art={
                       d.kind === 'trap' ? (
-                        <TrapIcon id={d.id as TrapId} className={`h-[3rem] w-full object-contain ${owned ? '' : 'opacity-65'}`} />
+                        <TrapIcon id={d.id as TrapId} className={`h-full w-full object-contain ${owned ? '' : 'opacity-65'}`} />
                       ) : (
-                        <TurretIcon id={d.id as TurretId} level={lvl} className={`h-[3.1rem] w-full object-contain ${owned ? '' : 'opacity-65'}`} />
+                        <TurretIcon id={d.id as TurretId} level={lvl} className={`h-full w-full object-contain ${owned ? '' : 'opacity-65'}`} />
                       )
                     }
                     title={d.name}
@@ -480,6 +510,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                   return (
                     <Card
                       key={b.id}
+                      compact={vp.compact}
                       art={<Icon className={`h-[1.75rem] w-[1.75rem] ${lvl > 0 ? 'text-toxic' : 'text-bone/50'}`} />}
                       title={b.name}
                       status={lvl >= b.max ? { text: 'Maxed', active: true } : lvl > 0 ? { text: 'Active', active: true } : { text: 'Tier 0' }}
@@ -498,6 +529,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                   );
                 })}
                 <Card
+                  compact={vp.compact}
                   art={<Heart className={`h-[1.75rem] w-[1.75rem] ${live && missing > 0 ? 'text-blood' : 'text-bone/45'}`} />}
                   title="Emergency Repair"
                   status={{ text: live ? 'Battle' : 'Standby', active: live && missing > 0 }}
@@ -532,6 +564,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                 return (
                   <Card
                     key={it.id}
+                    compact={vp.compact}
                     art={<Icon className={`h-[1.75rem] w-[1.75rem] ${n > 0 ? 'text-toxic' : 'text-bone/50'}`} />}
                     title={it.name}
                     status={n > 0 ? { text: `Key ${it.key}`, active: true } : { text: `Key ${it.key}` }}
