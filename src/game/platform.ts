@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { StatusBar, Style } from '@capacitor/status-bar';
 
 export const isNativeAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
@@ -77,33 +78,69 @@ export function exitAndroidApp() {
 }
 
 type LockableOrientation = ScreenOrientation & { lock?: (orientation: string) => Promise<void>; unlock?: () => void };
+type WebkitFullscreenEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+
+let userExitedFullscreen = false;
+
+export function ensureNativeFullscreen(): void {
+  if (!isNativeAndroid()) return;
+  void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+  void StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
+  void StatusBar.hide().catch(() => {});
+}
+
+export function shouldAutoEnterLandscape(): boolean {
+  return !userExitedFullscreen && !isNativeAndroid() && isTouchInterface();
+}
 
 /** Requests fullscreen and locks horizontal landscape orientation when supported (e.g. Android Chrome). */
-export async function enterLandscapeFullscreen(): Promise<void> {
-  if (isNativeAndroid()) return;
+export async function enterLandscapeFullscreen(): Promise<{ fullscreen: boolean; locked: boolean }> {
+  if (isNativeAndroid()) {
+    ensureNativeFullscreen();
+    return { fullscreen: true, locked: true };
+  }
+  userExitedFullscreen = false;
+  let fullscreen = !!document.fullscreenElement;
   try {
-    const el = document.documentElement;
-    if (!document.fullscreenElement && el.requestFullscreen) {
-      try {
-        await el.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions);
-      } catch {
-        await el.requestFullscreen();
+    const el = document.documentElement as WebkitFullscreenEl;
+    if (!fullscreen) {
+      if (el.requestFullscreen) {
+        try {
+          await el.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions);
+        } catch {
+          await el.requestFullscreen();
+        }
+        fullscreen = !!document.fullscreenElement;
+      } else if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
+        fullscreen = !!document.fullscreenElement;
       }
     }
   } catch {
     /* fullscreen not supported */
   }
+  let locked = false;
   try {
     const ori = screen.orientation as LockableOrientation | undefined;
-    await ori?.lock?.('landscape');
+    if (ori?.lock) {
+      try {
+        await ori.lock('landscape');
+        locked = true;
+      } catch {
+        await ori.lock('landscape-primary');
+        locked = true;
+      }
+    }
   } catch {
     /* orientation lock requires fullscreen or supported mobile browser */
   }
+  return { fullscreen, locked };
 }
 
 export function toggleFullscreen() {
   try {
     if (document.fullscreenElement) {
+      userExitedFullscreen = true;
       try {
         (screen.orientation as LockableOrientation | undefined)?.unlock?.();
       } catch {

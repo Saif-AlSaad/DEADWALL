@@ -9,6 +9,17 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
     backgroundColor: '#05060b',
   },
+  plugins: {
+    SystemBars: {
+      hidden: true,
+      insetsHandling: 'disable',
+      style: 'DARK',
+    },
+    StatusBar: {
+      overlaysWebView: true,
+      style: 'DARK',
+    },
+  },
 };
 
 export default config;

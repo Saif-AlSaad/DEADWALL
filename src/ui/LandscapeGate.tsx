@@ -12,8 +12,18 @@ import { useViewport } from './useViewport';
 export function LandscapeGate() {
   const vp = useViewport();
   const [dismissed, setDismissed] = useState(false);
+  const [lockBlocked, setLockBlocked] = useState(false);
 
   if (isNativeAndroid() || !vp.touch || !vp.portrait || dismissed) return null;
+
+  const tryLandscape = async () => {
+    sound.unlock();
+    sound.play('click');
+    const res = await enterLandscapeFullscreen();
+    if (!res.locked && window.innerHeight > window.innerWidth) {
+      setLockBlocked(true);
+    }
+  };
 
   return (
     <div
@@ -37,17 +47,21 @@ export function LandscapeGate() {
           SWITCH TO LANDSCAPE
         </h2>
         <p className="mt-[0.55rem] text-[0.84rem] leading-snug text-bone/70">
-          DEADWALL is built for horizontal fullscreen. Rotate your phone or tap below to lock landscape mode.
+          DEADWALL is built for horizontal fullscreen. Rotate your phone sideways or tap below to lock landscape mode.
         </p>
+
+        {lockBlocked && (
+          <div className="mt-[0.65rem] rounded-lg border border-gold/35 bg-gold/10 px-[0.75rem] py-[0.5rem] text-[0.76rem] leading-snug text-gold">
+            Your browser blocked automatic rotation. Rotate your phone sideways or install the offline Android APK for automatic fullscreen landscape.
+          </div>
+        )}
 
         <div className="mt-[1.1rem] flex flex-col gap-[0.55rem]">
           <button
             type="button"
             className="btn btn-primary w-full py-[0.75rem] text-[0.92rem]"
             onClick={() => {
-              sound.unlock();
-              sound.play('click');
-              void enterLandscapeFullscreen();
+              void tryLandscape();
             }}
           >
             <Maximize className="h-[1.05rem] w-[1.05rem]" />

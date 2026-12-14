@@ -4,7 +4,7 @@ import { CAMPAIGN_LEVELS, H, W, armoryTabReady, clamp, type ItemId, type Profile
 import { Game, type Hud, type Result } from '../game/engine';
 import { Renderer } from '../game/render';
 import { sound } from '../game/audio';
-import { isNativeAndroid, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
+import { ensureNativeFullscreen, isNativeAndroid, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
 import type { SaveData } from '../game/save';
 import type { UpdateState } from '../game/updater';
 import { HudBottom, HudTop } from './Hud';
@@ -85,9 +85,12 @@ export function GameScreen(p: Props) {
     return () => cancelAnimationFrame(raf);
   }, [game]);
 
+  const canvasW = vp.portrait ? vp.w : vp.vw;
+  const canvasH = vp.portrait ? vp.h : vp.vh;
+
   useEffect(() => {
-    rendererRef.current?.resize(vp.w, vp.h);
-  }, [vp.w, vp.h]);
+    rendererRef.current?.resize(canvasW, canvasH);
+  }, [canvasW, canvasH]);
 
   useEffect(() => {
     game.paused = shop || pause || !!result;
@@ -128,6 +131,7 @@ export function GameScreen(p: Props) {
       sound.suspend();
     },
     () => {
+      ensureNativeFullscreen();
       sound.resume();
     }
   );
@@ -185,9 +189,12 @@ export function GameScreen(p: Props) {
 
   const aim = (e: RPointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
+    const k = Math.min(r.width / W, r.height / H);
+    const ox = (r.width - W * k) / 2;
+    const oy = (r.height - H * k) / 2;
     const touchLift = e.pointerType !== 'mouse' && p.touchAimOffset ? 34 : 0;
-    game.input.x = clamp(((e.clientX - r.left) / r.width) * W, 0, W);
-    game.input.y = clamp(((e.clientY - r.top) / r.height) * H - touchLift, 0, H);
+    game.input.x = clamp((e.clientX - r.left - ox) / k, 0, W);
+    game.input.y = clamp((e.clientY - r.top - oy) / k - touchLift, 0, H);
   };
 
   const quit = () => {
@@ -209,15 +216,15 @@ export function GameScreen(p: Props) {
   const lowWall = hud.maxHp > 0 && hud.hp > 0 && hud.hp <= hud.maxHp * 0.25 && !pause && !shop && !result;
 
   return (
-    <div className="safe-area fixed inset-0 flex items-center justify-center overflow-hidden bg-ink">
+    <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-ink">
       {lowWall && (
         <div
           className="pointer-events-none fixed inset-0 z-[5] animate-pulse bg-[radial-gradient(ellipse_at_center,transparent_58%,rgba(229,72,77,0.32)_100%)]"
           aria-hidden="true"
         />
       )}
-      <div className="relative flex flex-col" style={{ width: vp.w }}>
-        <div className={vp.portrait ? '' : 'pointer-events-none absolute inset-x-0 top-0 z-10'}>
+      <div className="relative flex flex-col" style={{ width: canvasW }}>
+        <div className={vp.portrait ? 'safe-area' : 'safe-area pointer-events-none fixed inset-x-0 top-0 z-10'}>
           <HudTop
             hud={hud}
             portrait={vp.portrait}
@@ -231,11 +238,11 @@ export function GameScreen(p: Props) {
           />
         </div>
 
-        <div className="relative overflow-hidden" style={{ width: vp.w, height: vp.h }}>
+        <div className="relative overflow-hidden" style={{ width: canvasW, height: canvasH }}>
           <canvas
             ref={canvasRef}
             className="block cursor-none touch-none"
-            style={{ width: vp.w, height: vp.h }}
+            style={{ width: canvasW, height: canvasH }}
             aria-label="Battlefield. Aim with the pointer and hold to fire."
             onPointerDown={(e) => {
               sound.unlock();
@@ -316,7 +323,7 @@ export function GameScreen(p: Props) {
           )}
         </div>
 
-        <div className={vp.portrait ? '' : 'pointer-events-none absolute inset-x-0 bottom-0 z-10'}>
+        <div className={vp.portrait ? 'safe-area' : 'safe-area pointer-events-none fixed inset-x-0 bottom-0 z-10'}>
           <HudBottom
             hud={hud}
             profile={p.profile}

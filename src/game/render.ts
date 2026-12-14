@@ -37,7 +37,7 @@ function tree(c: Ctx, x: number, y: number, len: number, ang: number, depth: num
   for (let i = 0; i < n; i++) tree(c, x1, y1, len * (0.55 + r() * 0.2), ang + (r() - 0.5) * 1.5, depth - 1, r);
 }
 
-function paintBackground(c: Ctx, tier: number) {
+function paintBackground(c: Ctx, tier: number, padX = M) {
   const r = srand(1337);
   // --- sky
   let g = c.createLinearGradient(0, -M, 0, HORIZON + 10);
@@ -46,12 +46,22 @@ function paintBackground(c: Ctx, tier: number) {
   g.addColorStop(0.82, '#3c1c45');
   g.addColorStop(1, '#8d3342');
   c.fillStyle = g;
-  c.fillRect(-M, -M, W + 2 * M, HORIZON + 10 + M);
+  c.fillRect(-padX, -M, W + 2 * padX, HORIZON + 10 + M);
   c.fillStyle = '#ffffff';
   for (let i = 0; i < 120; i++) {
     c.globalAlpha = 0.2 + r() * 0.7;
     const s = r() < 0.12 ? 2 : 1.2;
     c.fillRect(r() * W, r() * 235, s, s);
+  }
+  if (padX > M) {
+    const sr = srand(9001);
+    const extra = Math.ceil((padX - M) / 10);
+    for (let i = 0; i < extra; i++) {
+      c.globalAlpha = 0.2 + sr() * 0.7;
+      const s = sr() < 0.12 ? 2 : 1.2;
+      const side = i % 2 === 0 ? -padX + sr() * (padX - M) : W + M + sr() * (padX - M);
+      c.fillRect(side, sr() * 235, s, s);
+    }
   }
   c.globalAlpha = 1;
   // --- moon
@@ -78,7 +88,7 @@ function paintBackground(c: Ctx, tier: number) {
   }
   // --- ruined skyline
   let x = 250;
-  while (x < W + M) {
+  while (x < W + padX) {
     const bw = 26 + r() * 60;
     const bh = 18 + r() * 88;
     c.fillStyle = '#1c1334';
@@ -92,9 +102,9 @@ function paintBackground(c: Ctx, tier: number) {
   // --- hills + dead trees
   c.fillStyle = '#110c22';
   c.beginPath();
-  c.moveTo(-M, HORIZON + 14);
-  for (x = -M; x <= W + M; x += 30) c.lineTo(x, HORIZON - 5 - Math.sin(x * 0.011) * 9 - Math.sin(x * 0.031 + 2) * 6);
-  c.lineTo(W + M, HORIZON + 14);
+  c.moveTo(-padX, HORIZON + 14);
+  for (x = -padX; x <= W + padX; x += 30) c.lineTo(x, HORIZON - 5 - Math.sin(x * 0.011) * 9 - Math.sin(x * 0.031 + 2) * 6);
+  c.lineTo(W + padX, HORIZON + 14);
   c.fill();
   c.strokeStyle = '#0c0919';
   c.lineCap = 'round';
@@ -107,7 +117,7 @@ function paintBackground(c: Ctx, tier: number) {
   g.addColorStop(0.6, '#3e372b');
   g.addColorStop(1, '#2b261e');
   c.fillStyle = g;
-  c.fillRect(-M, HORIZON + 4, W + 2 * M, H - HORIZON + M);
+  c.fillRect(-padX, HORIZON + 4, W + 2 * padX, H - HORIZON + M);
   for (let i = 0; i < 30; i++) {
     c.fillStyle = r() < 0.6 ? 'rgba(0,0,0,0.11)' : 'rgba(150,125,85,0.07)';
     ellipse(c, r() * W, HORIZON + 30 + r() * 400, 40 + r() * 110, 7 + r() * 18);
@@ -116,8 +126,8 @@ function paintBackground(c: Ctx, tier: number) {
   c.fillStyle = 'rgba(165,140,100,0.075)';
   c.beginPath();
   c.moveTo(WALL_X, 452);
-  for (let tx = WALL_X; tx <= W + M; tx += 40) c.lineTo(tx, 452 + Math.sin(tx * 0.013) * 14 - (tx - WALL_X) * 0.012);
-  for (let tx = W + M; tx >= WALL_X; tx -= 40) c.lineTo(tx, 540 + Math.sin(tx * 0.017 + 1) * 16 + (tx - WALL_X) * 0.012);
+  for (let tx = WALL_X; tx <= W + padX; tx += 40) c.lineTo(tx, 452 + Math.sin(tx * 0.013) * 14 - (tx - WALL_X) * 0.012);
+  for (let tx = W + padX; tx >= WALL_X; tx -= 40) c.lineTo(tx, 540 + Math.sin(tx * 0.017 + 1) * 16 + (tx - WALL_X) * 0.012);
   c.closePath();
   c.fill();
   for (let i = 0; i < 170; i++) {
@@ -154,16 +164,16 @@ function paintBackground(c: Ctx, tier: number) {
   g.addColorStop(0.35, 'rgba(160,70,90,0.22)');
   g.addColorStop(1, 'rgba(160,70,90,0)');
   c.fillStyle = g;
-  c.fillRect(-M, HORIZON - 30, W + 2 * M, 130);
+  c.fillRect(-padX, HORIZON - 30, W + 2 * padX, 130);
 
-  paintCastle(c, tier, r);
+  paintCastle(c, tier, r, padX);
 
   // foreground falloff
   g = c.createLinearGradient(0, 640, 0, H + M);
   g.addColorStop(0, 'rgba(0,0,0,0)');
   g.addColorStop(1, 'rgba(0,0,0,0.6)');
   c.fillStyle = g;
-  c.fillRect(-M, 640, W + 2 * M, H - 640 + M);
+  c.fillRect(-padX, 640, W + 2 * padX, H - 640 + M);
 }
 
 function bricks(c: Ctx, x: number, y: number, w: number, h: number, bh: number, bw: number, r: () => number = srand(5)) {
@@ -193,10 +203,10 @@ function bricks(c: Ctx, x: number, y: number, w: number, h: number, bh: number, 
   }
 }
 
-function paintCastle(c: Ctx, tier: number, r: () => number) {
+function paintCastle(c: Ctx, tier: number, r: () => number, padX = M) {
   // courtyard
   c.fillStyle = '#2a2520';
-  c.fillRect(-M, HORIZON + 6, 214 + M, H - HORIZON + M);
+  c.fillRect(-padX, HORIZON + 6, 214 + padX, H - HORIZON + M);
   c.fillStyle = 'rgba(255,255,255,0.045)';
   for (let i = 0; i < 80; i++) ellipse(c, r() * 200, HORIZON + 24 + r() * 400, 6 + r() * 7, 2.5 + r() * 2.5);
   // supply crates + tent in the yard
@@ -717,24 +727,28 @@ export class Renderer {
     }
   }
 
-  private ensureBg(k: number, tier: number) {
-    const key = `${this.canvas.width}:${tier}`;
+  private ensureBg(k: number, tier: number, padX: number) {
+    const key = `${this.canvas.width}:${this.canvas.height}:${tier}`;
     if (key === this.bgKey && this.bg) return;
     this.bgKey = key;
     const b = this.bg ?? document.createElement('canvas');
-    b.width = Math.ceil((W + 2 * M) * k);
+    b.width = Math.ceil((W + 2 * padX) * k);
     b.height = Math.ceil((H + 2 * M) * k);
     const c = b.getContext('2d')!;
-    c.setTransform(k, 0, 0, k, M * k, M * k);
-    paintBackground(c, tier);
+    c.setTransform(k, 0, 0, k, padX * k, M * k);
+    paintBackground(c, tier, padX);
     this.bg = b;
   }
 
   draw(g: Game, o: DrawOpts) {
     const c = this.ctx;
-    const k = this.canvas.width / W;
+    const k = Math.min(this.canvas.width / W, this.canvas.height / H);
+    const ox = (this.canvas.width - W * k) / 2;
+    const oy = (this.canvas.height - H * k) / 2;
+    const padX = Math.max(M, Math.ceil(Math.max(0, ox) / k) + M);
+    const padY = Math.max(M, Math.ceil(Math.max(0, oy) / k) + M);
     const tier = g.tier;
-    this.ensureBg(k, tier);
+    this.ensureBg(k, tier, padX);
     const t = g.time;
     const sh = this.calm ? 0 : Math.min(g.shake, 12);
     const sx = sh ? (Math.random() - 0.5) * sh * 1.3 : 0;
@@ -743,8 +757,10 @@ export class Renderer {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    c.drawImage(this.bg!, Math.round((sx - M) * k), Math.round((sy - M) * k));
-    c.setTransform(k, 0, 0, k, sx * k, sy * k);
+    c.fillStyle = '#05060b';
+    c.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    c.drawImage(this.bg!, Math.round(ox + (sx - padX) * k), Math.round(oy + (sy - M) * k));
+    c.setTransform(k, 0, 0, k, ox + sx * k, oy + sy * k);
 
     this.drawDecals(c, g);
     this.drawTraps(c, g, t);
@@ -758,25 +774,25 @@ export class Renderer {
     if (g.plane >= 0) this.drawPlane(c, g.plane);
 
     // --- screen-space overlays (no shake)
-    c.setTransform(k, 0, 0, k, 0, 0);
+    c.setTransform(k, 0, 0, k, ox, oy);
     c.globalAlpha = 1;
-    const vg = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95);
+    const vg = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, Math.max(W, H) * 0.95);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
     vg.addColorStop(1, 'rgba(0,0,0,0.5)');
     c.fillStyle = vg;
-    c.fillRect(0, 0, W, H);
+    c.fillRect(-padX, -padY, W + 2 * padX, H + 2 * padY);
     if (g.freezeFx > 0) {
       c.fillStyle = `rgba(165,225,255,${(g.freezeFx / 0.6) * 0.35})`;
-      c.fillRect(0, 0, W, H);
+      c.fillRect(-padX, -padY, W + 2 * padX, H + 2 * padY);
     }
     const hpPct = g.baseHp / g.baseMax;
     if (!o.attract && hpPct < 0.35 && g.state !== 'won') {
       const a = (0.35 - Math.max(0, hpPct)) * 1.3 * (0.7 + Math.sin(t * 6) * 0.3);
-      const rg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.9);
+      const rg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, Math.max(W, H) * 0.9);
       rg.addColorStop(0, 'rgba(255,0,0,0)');
       rg.addColorStop(1, `rgba(255,20,20,${clamp(a, 0, 0.55)})`);
       c.fillStyle = rg;
-      c.fillRect(0, 0, W, H);
+      c.fillRect(-padX, -padY, W + 2 * padX, H + 2 * padY);
     }
     if (!o.attract) this.drawBanner(c, g);
     if (o.cursor && !o.attract) this.drawCursor(c, g);

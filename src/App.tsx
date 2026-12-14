@@ -3,7 +3,7 @@ import { CAMPAIGN_LEVELS, newProfile, type Profile } from './game/data';
 import type { Result } from './game/engine';
 import { freshSave, loadSave, restoreSaveBackupIfNeeded, writeSave, type SaveData } from './game/save';
 import { sound } from './game/audio';
-import { enterLandscapeFullscreen, isNativeAndroid, isTouchInterface, setHapticsEnabled } from './game/platform';
+import { ensureNativeFullscreen, enterLandscapeFullscreen, setHapticsEnabled, shouldAutoEnterLandscape } from './game/platform';
 import { useUpdateState } from './game/updater';
 import { GameScreen } from './ui/GameScreen';
 import { LandscapeGate } from './ui/LandscapeGate';
@@ -36,6 +36,7 @@ export default function App() {
   useEffect(() => {
     sound.setMuted(save.muted);
     setHapticsEnabled(save.settings.haptics);
+    ensureNativeFullscreen();
     void restoreSaveBackupIfNeeded().then((restored) => {
       if (restored) {
         saveRef.current = restored;
@@ -45,16 +46,16 @@ export default function App() {
     const unlock = () => sound.unlock();
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
-    const lockLandscapeOnFirstTap = () => {
-      if (!isNativeAndroid() && isTouchInterface() && window.innerHeight > window.innerWidth) {
+    const lockLandscapeOnGesture = () => {
+      if (shouldAutoEnterLandscape() && (!document.fullscreenElement || window.innerHeight > window.innerWidth)) {
         void enterLandscapeFullscreen();
       }
     };
-    window.addEventListener('pointerdown', lockLandscapeOnFirstTap, { once: true });
+    window.addEventListener('click', lockLandscapeOnGesture);
     return () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
-      window.removeEventListener('pointerdown', lockLandscapeOnFirstTap);
+      window.removeEventListener('click', lockLandscapeOnGesture);
     };
   }, [save, save.settings.haptics]);
 

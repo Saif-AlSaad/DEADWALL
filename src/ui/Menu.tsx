@@ -9,7 +9,7 @@ import { Renderer } from '../game/render';
 import { bossFor, isBossLevel, newTypeAt, typesAt } from '../game/waves';
 import type { SaveData } from '../game/save';
 import { sound } from '../game/audio';
-import { exitAndroidApp, isNativeAndroid, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
+import { ensureNativeFullscreen, enterLandscapeFullscreen, exitAndroidApp, isNativeAndroid, shouldAutoEnterLandscape, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
 import type { UpdateState } from '../game/updater';
 import { ZombiePortrait } from './icons';
 import { SettingsModal } from './Settings';
@@ -191,11 +191,14 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
 
   useAppLifecycle(
     () => sound.suspend(),
-    () => sound.resume()
+    () => {
+      ensureNativeFullscreen();
+      sound.resume();
+    }
   );
 
   return (
-    <div className="safe-area fixed inset-0 overflow-hidden bg-ink">
+    <div className="fixed inset-0 overflow-hidden bg-ink">
       <AttractBackground vp={vp} />
       <div
         className={`absolute inset-0 ${
@@ -207,7 +210,7 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
 
       {view === 'main' && (
         <div
-          className={`thin-scroll relative z-10 flex h-full w-full overflow-y-auto ${
+          className={`safe-area thin-scroll relative z-10 flex h-full w-full overflow-y-auto ${
             vp.compact
               ? 'items-center justify-center px-[1rem] py-[0.65rem]'
               : vp.portrait
@@ -296,7 +299,10 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                   icon={<InfinityIcon className="h-[1.25rem] w-[1.25rem]" />}
                   title="ENDLESS"
                   sub={save.endlessBest > 0 ? `Best: ${save.endlessBest} waves` : 'Survival mode'}
-                  onClick={click(onEndless)}
+                  onClick={click(() => {
+                    if (shouldAutoEnterLandscape()) void enterLandscapeFullscreen();
+                    onEndless();
+                  })}
                 />
                 <MenuButton
                   accent="gold"
@@ -382,7 +388,10 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                 icon={<InfinityIcon className="h-[1.4rem] w-[1.4rem]" />}
                 title="ENDLESS"
                 sub={save.endlessBest > 0 ? `Best run: ${save.endlessBest} waves survived` : 'Fresh start. How long can you last?'}
-                onClick={click(onEndless)}
+                onClick={click(() => {
+                  if (shouldAutoEnterLandscape()) void enterLandscapeFullscreen();
+                  onEndless();
+                })}
               />
               <MenuButton
                 accent="gold"
@@ -446,7 +455,7 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
       )}
 
       {view === 'levels' && (
-        <div className="relative z-10 flex h-full w-full items-center justify-center p-[0.7rem] sm:p-[1.2rem]">
+        <div className="safe-area relative z-10 flex h-full w-full items-center justify-center p-[0.7rem] sm:p-[1.2rem]">
           <div className="panel pop-in flex max-h-full w-full max-w-[74rem] flex-col">
             <header className="flex flex-wrap items-center gap-[0.7rem] border-b border-white/10 bg-black/20 px-[1.1rem] py-[0.75rem]">
               <button className="btn btn-ghost px-[0.75rem] py-[0.48rem] text-[0.82rem]" onClick={click(() => setView('main'))}>
@@ -667,7 +676,14 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
                   </div>
                 </dl>
 
-                <button className="btn btn-primary mt-auto pt-[0.82rem] pb-[0.82rem] text-[1.1rem] tracking-wider" style={{ marginTop: '1rem' }} onClick={() => onCampaign(sel)}>
+                <button
+                  className="btn btn-primary mt-auto pt-[0.82rem] pb-[0.82rem] text-[1.1rem] tracking-wider"
+                  style={{ marginTop: '1rem' }}
+                  onClick={() => {
+                    if (shouldAutoEnterLandscape()) void enterLandscapeFullscreen();
+                    onCampaign(sel);
+                  }}
+                >
                   <Play className="h-[1.2rem] w-[1.2rem]" />
                   Defend
                 </button>
