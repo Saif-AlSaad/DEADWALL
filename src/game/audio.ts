@@ -12,8 +12,13 @@ const MIN_GAP: Partial<Record<SfxName, number>> = {
 class SoundSystem {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private musicGain: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private last: Partial<Record<SfxName, number>> = {};
+  private wantsMenuMusic = false;
+  private musicTimer: number | null = null;
+  private musicStep = 0;
+  private nextStepAt = 0;
   muted = false;
 
   unlock() {
@@ -25,6 +30,9 @@ class SoundSystem {
         this.ctx = new AC();
         this.master = this.ctx.createGain();
         this.master.gain.value = this.muted ? 0 : 0.5;
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = 0.72;
+        this.musicGain.connect(this.master);
         const comp = this.ctx.createDynamicsCompressor();
         this.master.connect(comp);
         comp.connect(this.ctx.destination);
@@ -33,10 +41,236 @@ class SoundSystem {
         const d = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume().then(() => {
+          if (this.wantsMenuMusic && this.ctx?.state === 'running' && this.musicTimer === null) {
+            this.beginMusicLoop();
+          }
+        });
+      } else if (this.wantsMenuMusic && this.ctx.state === 'running' && this.musicTimer === null) {
+        this.beginMusicLoop();
+      }
     } catch {
       this.ctx = null;
     }
+  }
+
+  startMenuMusic() {
+    this.wantsMenuMusic = true;
+    this.unlock();
+    if (this.ctx?.state === 'running' && this.musicTimer === null) {
+      this.beginMusicLoop();
+    }
+  }
+
+  stopMenuMusic() {
+    this.wantsMenuMusic = false;
+    if (this.musicTimer !== null) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    if (this.ctx && this.musicGain) {
+      const t = this.ctx.currentTime;
+      this.musicGain.gain.cancelScheduledValues(t);
+      this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, t);
+      this.musicGain.gain.linearRampToValueAtTime(0.0001, t + 0.32);
+    }
+  }
+
+  private beginMusicLoop() {
+    if (!this.ctx || !this.musicGain || this.musicTimer !== null || !this.wantsMenuMusic) return;
+    const t = this.ctx.currentTime;
+    this.musicGain.gain.cancelScheduledValues(t);
+    this.musicGain.gain.setValueAtTime(0.0001, t);
+    this.musicGain.gain.linearRampToValueAtTime(0.75, t + 0.55);
+    this.musicStep = 0;
+    this.nextStepAt = t + 0.05;
+    this.pumpMusic();
+    this.musicTimer = window.setInterval(() => this.pumpMusic(), 90);
+  }
+
+  private pumpMusic() {
+    if (!this.ctx || !this.wantsMenuMusic || this.ctx.state !== 'running') return;
+    const stepDur = 0.145; // ~103.4 BPM 16th/8th war march grid
+    const horizon = this.ctx.currentTime + 0.28;
+    while (this.nextStepAt < horizon) {
+      this.scheduleMusicStep(this.musicStep, this.nextStepAt);
+      this.musicStep = (this.musicStep + 1) % 64;
+      this.nextStepAt += stepDur;
+    }
+  }
+
+  private scheduleMusicStep(step: number, t: number) {
+    if (!this.ctx || !this.musicGain) return;
+    const barStep = step % 16;
+
+    // 1. Heavy War Drums (taiko sub punch + double war stomp)
+    if (barStep === 0 || barStep === 3 || barStep === 6 || barStep === 10 || (step >= 48 && barStep === 14)) {
+      this.warDrum(t, barStep === 0 ? 1 : 0.76);
+    }
+    // 2. Metallic War Anvil / Snare Slam on backbeats & siege fills
+    if (barStep === 4 || barStep === 12 || (barStep === 15 && step % 32 >= 16)) {
+      this.warAnvil(t, barStep === 12 ? 0.85 : 0.65);
+    }
+    // 3. Marching Tension Low-Pass Bass Pulse (D Phrygian: D1, Eb1, F1, C#1, Bb0, A0)
+    if (step % 2 === 0) {
+      const roots = [36.71, 36.71, 38.89, 34.65]; // D1, D1, Eb1, C#1 per 16-step bar
+      const bassHz = roots[Math.floor(step / 16)] ?? 36.71;
+      const accent = barStep === 0 || barStep === 6 || barStep === 12 ? 0.2 : 0.12;
+      this.warBass(t, bassHz, 0.22, accent);
+    }
+    // 4. Eerie Zombie Dread Choir / Tritone Moan Pad (starts each 16-step bar)
+    if (barStep === 0) {
+      const chords: [number, number, number][] = [
+        [146.83, 174.61, 207.65], // D3 - F3 - Ab3 (undead tritone dread)
+        [146.83, 155.56, 220.0],  // D3 - Eb3 - A3 (Phrygian tension)
+        [116.54, 155.56, 207.65], // Bb2 - Eb3 - Ab3
+        [110.0, 138.59, 174.61],  // A2 - C#3 - F3 (harmonic minor pull)
+      ];
+      const ch = chords[Math.floor(step / 16)] ?? chords[0];
+      this.zombieChoir(t, ch, 2.28);
+    }
+    // 5. Urgent War String Ostinato (builds tension across bars)
+    if (step >= 16 && barStep % 2 === 0) {
+      const pat = [293.66, 311.13, 293.66, 349.23, 293.66, 277.18, 220.0, 233.08];
+      const note = pat[(step / 2) % pat.length];
+      this.warPulse(t, note, step >= 32 ? 0.085 : 0.05);
+    }
+  }
+
+  private warDrum(t: number, intensity: number) {
+    const c = this.ctx!;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(98, t);
+    o.frequency.exponentialRampToValueAtTime(30, t + 0.24);
+    g.gain.setValueAtTime(0.42 * intensity, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+    o.connect(g);
+    g.connect(this.musicGain!);
+    o.start(t);
+    o.stop(t + 0.3);
+
+    if (this.noiseBuf) {
+      const s = c.createBufferSource();
+      s.buffer = this.noiseBuf;
+      const f = c.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(320, t);
+      f.frequency.exponentialRampToValueAtTime(80, t + 0.16);
+      const ng = c.createGain();
+      ng.gain.setValueAtTime(0.24 * intensity, t);
+      ng.gain.exponentialRampToValueAtTime(0.0008, t + 0.18);
+      s.connect(f);
+      f.connect(ng);
+      ng.connect(this.musicGain!);
+      s.start(t);
+      s.stop(t + 0.2);
+    }
+  }
+
+  private warAnvil(t: number, intensity: number) {
+    const c = this.ctx!;
+    if (this.noiseBuf) {
+      const s = c.createBufferSource();
+      s.buffer = this.noiseBuf;
+      const f = c.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(1400, t);
+      f.Q.value = 1.6;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.18 * intensity, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+      s.connect(f);
+      f.connect(g);
+      g.connect(this.musicGain!);
+      s.start(t);
+      s.stop(t + 0.24);
+    }
+    for (const freq of [410, 618]) {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.055 * intensity, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
+      o.connect(g);
+      g.connect(this.musicGain!);
+      o.start(t);
+      o.stop(t + 0.18);
+    }
+  }
+
+  private warBass(t: number, hz: number, dur: number, vol: number) {
+    const c = this.ctx!;
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(360, t);
+    f.frequency.exponentialRampToValueAtTime(140, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    f.connect(g);
+    g.connect(this.musicGain!);
+
+    for (const det of [-6, 6]) {
+      const o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(hz, t);
+      o.detune.setValueAtTime(det, t);
+      o.connect(f);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+  }
+
+  private zombieChoir(t: number, freqs: [number, number, number], dur: number) {
+    const c = this.ctx!;
+    const f = c.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(520, t);
+    f.frequency.linearRampToValueAtTime(780, t + dur * 0.55);
+    f.frequency.linearRampToValueAtTime(440, t + dur);
+    f.Q.value = 1.2;
+
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0008, t);
+    g.gain.linearRampToValueAtTime(0.095, t + dur * 0.35);
+    g.gain.linearRampToValueAtTime(0.07, t + dur * 0.78);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    f.connect(g);
+    g.connect(this.musicGain!);
+
+    freqs.forEach((hz, idx) => {
+      const o = c.createOscillator();
+      o.type = idx === 1 ? 'sawtooth' : 'triangle';
+      o.frequency.setValueAtTime(hz, t);
+      o.frequency.linearRampToValueAtTime(hz * (idx === 1 ? 0.985 : 1.006), t + dur);
+      o.connect(f);
+      o.start(t);
+      o.stop(t + dur + 0.03);
+    });
+  }
+
+  private warPulse(t: number, hz: number, vol: number) {
+    const c = this.ctx!;
+    const o = c.createOscillator();
+    const f = c.createBiquadFilter();
+    const g = c.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(hz, t);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(1100, t);
+    f.frequency.exponentialRampToValueAtTime(360, t + 0.14);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.15);
+    o.connect(f);
+    f.connect(g);
+    g.connect(this.musicGain!);
+    o.start(t);
+    o.stop(t + 0.16);
   }
 
   setMuted(m: boolean) {
@@ -49,7 +283,13 @@ class SoundSystem {
   }
 
   resume() {
-    if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume().then(() => {
+        if (this.wantsMenuMusic && this.ctx?.state === 'running' && this.musicTimer === null) {
+          this.beginMusicLoop();
+        }
+      });
+    }
   }
 
   private tone(f0: number, f1: number, dur: number, type: OscillatorType, vol: number, delay = 0) {

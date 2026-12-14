@@ -212,6 +212,15 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
     }
   );
 
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) sound.suspend();
+      else sound.resume();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
   const handleEnter = () => {
     if (entered || gateExiting) return;
     sound.unlock();
@@ -227,6 +236,11 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
       onEnter();
     }, 320);
   };
+
+  useEffect(() => {
+    sound.startMenuMusic();
+    return () => sound.stopMenuMusic();
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -320,15 +334,6 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
               <Play className="h-[1.15rem] w-[1.15rem] fill-current" />
               {vp.touch ? 'Tap to Enter' : 'Click to Enter'}
             </button>
-
-            {!vp.touch && (
-              <div className="mt-[0.7rem] flex items-center gap-[0.4rem] text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-bone/55">
-                <span>Or press</span>
-                <kbd className="kbd">Space</kbd>
-                <span>/</span>
-                <kbd className="kbd">Enter</kbd>
-              </div>
-            )}
           </div>
         </div>
       )}
