@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft, ChevronRight, CircleHelp, Coins, Crosshair, Infinity as InfinityIcon, Lock, Maximize, Play, Settings, Shield, ShoppingCart, Skull, Star,
+  ArrowLeft, ChevronRight, CircleHelp, Crosshair, Infinity as InfinityIcon, Lock, Maximize, Play, Settings, ShoppingCart, Star,
   Volume2, VolumeX,
 } from 'lucide-react';
 import { BASTION_TIERS, CAMPAIGN_LEVELS, ZOMBIE_LIST, ZOMBIES, bastionTier, clamp, newProfile, type ZombieId } from '../game/data';
@@ -140,6 +140,7 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
   const totalStars = save.stars.reduce((a, b) => a + (b ?? 0), 0);
   const [sel, setSel] = useState(current);
   const [inspectId, setInspectId] = useState<ZombieId | null>(null);
+  const [showAllHorde, setShowAllHorde] = useState(false);
   const [tierSel, setTierSel] = useState(bastionTier(current));
   const tiers = BASTION_TIERS.map((name, i) => ({ name, from: i * 10 + 1, to: i * 10 + 10 }));
   // the era shown in the panel always follows the selected level
@@ -159,8 +160,9 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
   const boss = isBossLevel(sel) ? ZOMBIES[bossFor(sel)] : null;
   const fresh = newTypeAt(sel);
   const roster = typesAt(sel);
-  const featured = boss ?? fresh ?? roster[roster.length - 1];
-  const shown = inspectId ? ZOMBIES[inspectId] : featured;
+  const hordesCount = Math.min(3 + Math.floor(sel / 5), 7);
+  const hordeList = boss ? [boss, ...roster] : roster;
+  const shown = inspectId ? ZOMBIES[inspectId] : (boss ?? fresh ?? roster[roster.length - 1]);
   const shownIsBoss = !!shown.boss;
   const reward = (60 + 30 * sel) * (boss ? 2 : 1);
 
@@ -447,128 +449,158 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
       )}
 
       {(!showGate || gateExiting) && view === 'levels' && (
-        <div className="safe-area fixed inset-0 z-10 flex items-center justify-center">
-          <div className="flex h-full w-full items-center justify-center p-[0.7rem] sm:p-[1.2rem]">
-          <div className="panel pop-in flex max-h-full w-full max-w-[74rem] flex-col">
-            <header className="flex flex-wrap items-center gap-[0.7rem] border-b border-white/10 bg-black/20 px-[1.1rem] py-[0.75rem]">
-              <button className="btn btn-ghost px-[0.75rem] py-[0.48rem] text-[0.82rem]" onClick={click(() => setView('main'))}>
-                <ArrowLeft className="h-[1rem] w-[1rem]" />
-                Menu
-              </button>
-              <div className="flex items-baseline gap-[0.6rem]">
-                <h2 className="font-display text-[1.65rem] leading-none tracking-wide">CAMPAIGN</h2>
-                <span className="hidden text-[0.75rem] font-semibold uppercase tracking-[0.18em] text-bone/45 sm:inline">
-                  {CAMPAIGN_LEVELS} sectors · 5 eras
-                </span>
+        <div className="safe-area fixed inset-0 z-10 bg-[#0a0c0c]">
+          <div
+            className={`pop-in flex h-full w-full flex-col ${
+              vp.compact
+                ? 'px-[clamp(0.9rem,3vw,1.6rem)] py-[clamp(0.55rem,2.2vh,0.9rem)]'
+                : 'px-[clamp(1.1rem,3.2vw,2.75rem)] py-[clamp(0.9rem,3vh,2rem)]'
+            }`}
+          >
+            {/* Top bar */}
+            <header className={`flex shrink-0 items-center justify-between gap-[0.8rem] ${vp.compact ? 'mb-[0.75rem]' : 'mb-[1.45rem]'}`}>
+              <div className="flex items-baseline gap-[0.95rem]">
+                <button
+                  type="button"
+                  onClick={click(() => setView('main'))}
+                  className="inline-flex items-center gap-[0.42rem] text-[0.84rem] font-semibold text-bone/70 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  <ArrowLeft className="h-[0.95rem] w-[0.95rem]" />
+                  <span>Menu</span>
+                </button>
+                <h2 className={`font-display leading-none tracking-wide text-bone ${vp.compact ? 'text-[1.75rem]' : 'text-[2.15rem]'}`}>
+                  CAMPAIGN
+                </h2>
+                {!vp.compact && (
+                  <span className="hidden text-[0.78rem] text-bone/45 md:inline">
+                    {CAMPAIGN_LEVELS} sectors · 5 eras
+                  </span>
+                )}
               </div>
-              <div className="ml-auto flex items-center gap-[0.55rem]">
-                <span className="flex items-center gap-[0.35rem] rounded-full border border-gold/25 bg-black/45 px-[0.7rem] py-[0.32rem] text-[0.92rem] font-bold text-gold tabular-nums">
-                  <Star className="h-[0.95rem] w-[0.95rem] fill-gold" />
-                  {totalStars} / {CAMPAIGN_LEVELS * 3}
+
+              <div className="flex items-center gap-[0.95rem]">
+                <span className="text-[0.82rem] text-bone/50">
+                  <b className="font-bold tabular-nums text-bone">{totalStars}</b> / {CAMPAIGN_LEVELS * 3} stars
                 </span>
-                <button className="btn btn-gold px-[0.85rem] py-[0.48rem] text-[0.82rem]" onClick={click(() => setArmory(true))}>
-                  <Coins className="h-[1rem] w-[1rem]" />
-                  {save.profile.coins.toLocaleString()} · Armory
+                <button
+                  type="button"
+                  onClick={click(() => setArmory(true))}
+                  className="inline-flex items-center gap-[0.45rem] rounded-lg border border-white/15 bg-white/[0.02] px-[0.85rem] py-[0.45rem] text-[0.8rem] font-semibold text-bone transition-colors hover:border-white/35 hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  <span>
+                    Armory · {save.profile.coins.toLocaleString()}
+                    {!vp.compact && <span className="hidden sm:inline"> coins</span>}
+                  </span>
+                  {!vp.compact && <ChevronRight className="h-[0.88rem] w-[0.88rem] text-bone/55" />}
                 </button>
               </div>
             </header>
 
-            <div className={`thin-scroll flex gap-[1rem] overflow-y-auto p-[1rem] ${vp.portrait ? 'flex-col' : 'flex-row'}`}>
-              <div className="flex min-w-0 flex-1 flex-col gap-[0.8rem]">
-                <div className="grid grid-cols-5 gap-[0.35rem]" role="tablist" aria-label="Bastion eras">
+            {/* Body split */}
+            <div className={`min-h-0 flex flex-1 ${vp.portrait ? 'thin-scroll flex-col gap-[1rem] overflow-y-auto' : vp.compact ? 'flex-row gap-[1.1rem]' : 'flex-row gap-[clamp(1.25rem,2.6vw,2.4rem)]'}`}>
+              {/* Left: Era underline tabs + 2x5 Level Grid */}
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className={`grid grid-cols-5 ${vp.compact ? 'gap-[0.55rem]' : 'gap-[0.8rem]'}`} role="tablist" aria-label="Bastion eras">
                   {tiers.map((t, i) => {
                     const selected = tierSel === i;
                     const eraLocked = t.from > save.unlocked;
-                    const eraColors = ['#d99b52', '#9da8b8', '#78a2d4', '#64d2b4', '#ffc94a'];
-                    const accent = eraColors[i] ?? '#a6e34b';
                     let eraStars = 0;
                     for (let lv = t.from; lv <= t.to; lv++) eraStars += save.stars[lv - 1] ?? 0;
                     return (
                       <button
                         key={t.name}
+                        type="button"
                         role="tab"
                         aria-selected={selected}
                         onClick={() => {
                           setTierSel(i);
                           setSel(clamp(current, t.from, t.to));
                           setInspectId(null);
+                          setShowAllHorde(false);
                           sound.play('click');
                         }}
-                        style={selected ? { borderColor: accent, boxShadow: `0 0 1rem ${accent}24` } : undefined}
-                        className={`relative flex flex-col items-start overflow-hidden rounded-lg border px-[0.65rem] pb-[0.5rem] pt-[0.42rem] text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-                          selected
-                            ? 'bg-white/[0.09] text-bone'
-                            : eraLocked
-                              ? 'border-white/8 bg-black/25 text-bone/35 hover:border-white/20 hover:text-bone/60'
-                              : 'border-white/10 bg-black/35 text-bone/70 hover:border-white/30 hover:text-bone'
-                        }`}
+                        className="group flex flex-col items-start text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                       >
-                        <div className="flex w-full items-center justify-between text-[0.62rem] font-bold uppercase tracking-wider opacity-80">
-                          <span style={selected ? { color: accent } : undefined}>Era {i + 1}</span>
-                          <span className="tabular-nums text-gold">{eraStars}/30★</span>
+                        <div className={`text-[0.64rem] font-semibold uppercase tracking-[0.1em] tabular-nums transition-colors ${selected ? 'text-bone' : eraLocked ? 'text-bone/30' : 'text-bone/45 group-hover:text-bone/75'}`}>
+                          ERA {i + 1} · {eraStars}/30
                         </div>
-                        <span className="mt-[0.14rem] hidden w-full truncate text-[0.76rem] font-bold uppercase tracking-wide sm:block">{t.name}</span>
-                        <span className="mt-[0.28rem] block h-[0.18rem] w-full overflow-hidden rounded-full bg-white/10">
-                          <span className="block h-full rounded-full transition-[width] duration-200" style={{ width: `${(eraStars / 30) * 100}%`, background: accent }} />
-                        </span>
+                        <div
+                          className={`mt-[0.15rem] w-full truncate text-[0.78rem] font-semibold leading-tight transition-colors ${
+                            selected ? 'text-bone' : eraLocked ? 'text-bone/30' : 'text-bone/50 group-hover:text-bone/80'
+                          }`}
+                        >
+                          {t.name}
+                        </div>
+                        <span
+                          className={`mt-[0.42rem] block h-[2px] w-full rounded-full transition-colors ${
+                            selected ? 'bg-toxic shadow-[0_0_0.5rem_rgba(166,227,75,0.45)]' : 'bg-white/10 group-hover:bg-white/25'
+                          }`}
+                        />
                       </button>
                     );
                   })}
                 </div>
 
-                <div key={tierSel} className="tab-fade grid grid-cols-5 content-start gap-[0.55rem]">
+                <div
+                  key={tierSel}
+                  className={`tab-fade grid grid-cols-5 ${vp.compact ? 'mt-[0.75rem] min-h-0 flex-1 grid-rows-2 gap-[0.55rem]' : 'mt-[1.15rem] content-start gap-[0.75rem]'}`}
+                >
                   {Array.from({ length: 10 }, (_, i) => {
                     const n = tier.from + i;
                     const isBoss = isBossLevel(n);
                     const lvStars = save.stars[n - 1] ?? 0;
                     const lvLocked = n > save.unlocked;
                     const active = sel === n;
-                    const isFrontier = n === current && !lvLocked;
-                    const bossShort = isBoss ? (ZOMBIES[bossFor(n)].name.split(' ').pop() ?? 'Boss') : '';
                     return (
                       <button
                         key={n}
+                        type="button"
                         disabled={lvLocked}
-                        onClick={() => { setSel(n); setInspectId(null); sound.play('click'); }}
+                        onClick={() => {
+                          setSel(n);
+                          setInspectId(null);
+                          setShowAllHorde(false);
+                          sound.play('click');
+                        }}
                         onDoubleClick={() => !lvLocked && onCampaign(n)}
                         aria-pressed={active}
-                        aria-label={`Level ${n}${isBoss ? `, boss ${bossShort}` : ''}${lvLocked ? ', locked' : `, ${lvStars} stars`}`}
-                        className={`group relative flex h-[5.1rem] flex-col items-center justify-center rounded-xl border-2 transition-all duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                        aria-label={`Level ${n}${isBoss ? ', boss' : ''}${lvLocked ? ', locked' : `, ${lvStars} stars`}`}
+                        className={`group relative flex flex-col items-center justify-center rounded-xl transition-all duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                          vp.compact ? 'h-full min-h-[4.4rem]' : 'h-[clamp(5.2rem,21vh,8.4rem)]'
+                        } ${
                           lvLocked
-                            ? 'cursor-not-allowed border-white/5 bg-black/30 text-bone/25'
+                            ? 'cursor-not-allowed border border-white/6 bg-transparent text-bone/25'
                             : active
-                              ? isBoss
-                                ? 'border-blood bg-gradient-to-b from-blood/30 to-blood/15 text-bone shadow-[0_0_1.2rem_rgba(229,72,77,0.28)]'
-                                : 'border-toxic bg-gradient-to-b from-toxic/22 to-toxic/8 text-bone shadow-[0_0_1.2rem_rgba(166,227,75,0.22)]'
-                              : isBoss
-                                ? 'border-blood/35 bg-blood/10 text-bone hover:border-blood/80 hover:bg-blood/18'
-                                : 'border-white/10 bg-white/[0.04] text-bone hover:border-white/40 hover:bg-white/[0.08]'
+                              ? 'border-2 border-toxic bg-toxic/[0.04] text-bone shadow-[0_0_1.2rem_rgba(166,227,75,0.12)]'
+                              : 'border border-white/10 bg-white/[0.015] text-bone hover:border-white/35 hover:bg-white/[0.04]'
                         }`}
                       >
-                        {isBoss && !lvLocked && (
-                          <span className="absolute right-[0.3rem] top-[0.26rem] max-w-[4.2rem] truncate rounded bg-blood/25 px-[0.26rem] py-[0.06rem] text-[0.5rem] font-bold uppercase tracking-wider text-blood">
-                            {bossShort}
-                          </span>
-                        )}
-                        {isFrontier && !active && (
-                          <span className="absolute left-[0.4rem] top-[0.35rem] h-[0.4rem] w-[0.4rem] rounded-full bg-toxic shadow-[0_0_0.45rem_#a6e34b]" />
-                        )}
                         {lvLocked ? (
-                          <div className="flex flex-col items-center gap-[0.25rem]">
-                            <Lock className="h-[1.15rem] w-[1.15rem]" />
-                            <span className="text-[0.65rem] font-bold tabular-nums opacity-60">{n}</span>
+                          <div className="flex flex-col items-center gap-[0.28rem]">
+                            <Lock className="h-[0.95rem] w-[0.95rem]" />
+                            <span className="text-[0.68rem] font-semibold tabular-nums">{n}</span>
                           </div>
                         ) : (
                           <>
-                            <span className="flex items-center gap-[0.25rem] font-display text-[1.6rem] leading-none transition-transform group-hover:scale-105">
-                              {isBoss && <Skull className="h-[1.05rem] w-[1.05rem] text-blood" />}
+                            <span className={`font-display leading-none transition-transform group-hover:scale-105 ${vp.compact ? 'text-[1.75rem]' : 'text-[2.1rem]'}`}>
                               {n}
                             </span>
-                            <span className="mt-[0.4rem] flex gap-[0.12rem]">
-                              {[1, 2, 3].map((sp) => (
-                                <Star key={sp} className={`h-[0.82rem] w-[0.82rem] ${sp <= lvStars ? 'fill-gold text-gold drop-shadow-[0_0_0.25rem_rgba(255,201,74,0.45)]' : 'text-white/15'}`} />
-                              ))}
-                            </span>
+                            {isBoss ? (
+                              <span className="mt-[0.35rem] text-[0.62rem] font-bold uppercase tracking-[0.16em] text-toxic">
+                                Boss
+                              </span>
+                            ) : (
+                              <span className="mt-[0.38rem] flex gap-[0.18rem]">
+                                {[1, 2, 3].map((sp) => (
+                                  <Star
+                                    key={sp}
+                                    className={`h-[0.72rem] w-[0.72rem] ${
+                                      sp <= lvStars ? 'fill-bone text-bone' : 'fill-white/15 text-white/15'
+                                    }`}
+                                  />
+                                ))}
+                              </span>
+                            )}
                           </>
                         )}
                       </button>
@@ -577,114 +609,148 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
                 </div>
               </div>
 
-              <aside className={`flex shrink-0 flex-col rounded-xl border border-white/12 bg-black/45 p-[1.05rem] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ${vp.portrait ? 'w-full' : 'w-[24rem]'}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-bone/45">Mission briefing</div>
-                    <h3 className="mt-[0.15rem] font-display text-[1.8rem] leading-none tracking-wide">LEVEL {sel}</h3>
-                  </div>
-                  {boss ? (
-                    <span className="inline-flex items-center gap-[0.3rem] rounded-md bg-blood px-[0.55rem] py-[0.25rem] text-[0.72rem] font-bold uppercase tracking-widest text-white shadow-[0_0_0.9rem_rgba(229,72,77,0.4)]">
-                      <Skull className="h-[0.85rem] w-[0.85rem]" />
-                      Boss
-                    </span>
-                  ) : (
-                    <span className="rounded-md border border-toxic/30 bg-toxic/12 px-[0.55rem] py-[0.22rem] text-[0.7rem] font-bold uppercase tracking-wider text-toxic">
-                      Era {tierSel + 1} · {tier.name}
-                    </span>
-                  )}
-                </div>
+              {/* Right: Minimal Mission Briefing Rail */}
+              <aside
+                className={`flex shrink-0 flex-col ${
+                  vp.portrait
+                    ? 'w-full border-t border-white/10 pt-[1rem]'
+                    : vp.compact
+                      ? 'w-[18.2rem] border-l border-white/10 pl-[1.1rem]'
+                      : 'w-[clamp(19rem,26vw,23.5rem)] border-l border-white/10 pl-[clamp(1.25rem,2.4vw,2rem)]'
+                }`}
+              >
+                {vp.compact ? (
+                  <>
+                    <div>
+                      <h3 className="font-display text-[2.4rem] leading-[0.88] tracking-wide text-bone">
+                        LEVEL {sel}
+                      </h3>
+                      <div className="mt-[0.25rem] text-[0.78rem]">
+                        <span className="font-semibold text-toxic">{boss ? 'Boss' : `Era ${tierSel + 1}`}</span>
+                        <span className="text-bone/45"> · {tier.name}</span>
+                      </div>
+                    </div>
 
-                {boss && (
-                  <div className="mt-[0.45rem] flex items-center gap-[0.45rem] text-[0.72rem] font-bold uppercase tracking-[0.16em] text-toxic">
-                    <Shield className="h-[0.85rem] w-[0.85rem]" />
-                    {tier.name}
-                  </div>
+                    <div className="mt-[0.85rem]">
+                      <div className="text-[0.98rem] font-bold leading-tight text-bone">{shown.name}</div>
+                      <p className="mt-[0.22rem] line-clamp-2 text-[0.78rem] leading-snug text-bone/55">{shown.desc}</p>
+                    </div>
+
+                    <div className="mt-[0.7rem] space-y-[0.18rem] text-[0.74rem] text-bone/50">
+                      <div>
+                        <b className="font-semibold tabular-nums text-bone">{hordesCount}</b> hordes ·{' '}
+                        <b className="font-semibold tabular-nums text-bone">{stars} / 3</b> stars ·{' '}
+                        <b className="font-semibold tabular-nums text-bone">+{reward}</b> bonus
+                      </div>
+                      <div className="truncate text-bone/45">
+                        {roster.slice(0, 4).map((z) => z.name).join(', ')}
+                        {roster.length > 4 ? ` +${roster.length - 4}` : ''}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <div className="text-[0.64rem] font-semibold uppercase tracking-[0.18em] text-bone/45">
+                        Mission briefing
+                      </div>
+                      <h3 className="mt-[0.25rem] font-display text-[2.95rem] leading-[0.9] tracking-wide text-bone">
+                        LEVEL {sel}
+                      </h3>
+                      <div className="mt-[0.3rem] text-[0.84rem]">
+                        <span className="font-semibold text-toxic">{boss ? 'Boss level' : `Era ${tierSel + 1}`}</span>
+                        <span className="text-bone/50"> · {tier.name}</span>
+                      </div>
+                    </div>
+
+                    <div className="my-[1rem] border-t border-white/10" />
+
+                    <div>
+                      <div className="text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-bone/45">
+                        {shownIsBoss ? 'Boss' : shown.id === fresh?.id ? 'New threat' : inspectId ? 'Horde intel' : 'Threat'}
+                      </div>
+                      <div className="mt-[0.28rem] text-[1.15rem] font-bold leading-tight text-bone">{shown.name}</div>
+                      <p className="mt-[0.25rem] text-[0.82rem] leading-snug text-bone/55">{shown.desc}</p>
+                    </div>
+
+                    <div className="mt-[1.05rem]">
+                      <div className="text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-bone/45">
+                        In the horde
+                      </div>
+                      <div className="mt-[0.45rem] flex flex-wrap gap-[0.38rem]">
+                        {(showAllHorde ? hordeList : hordeList.slice(0, 6)).map((z) => {
+                          const active = shown.id === z.id;
+                          return (
+                            <button
+                              type="button"
+                              key={z.id}
+                              onClick={() => {
+                                setInspectId(z.id);
+                                sound.play('click');
+                              }}
+                              className={`cursor-pointer rounded-md border px-[0.55rem] py-[0.22rem] text-[0.74rem] font-medium transition-colors ${
+                                active
+                                  ? 'border-white/45 bg-white/[0.08] text-bone'
+                                  : 'border-white/12 bg-transparent text-bone/65 hover:border-white/30 hover:text-bone'
+                              }`}
+                            >
+                              {z.name}
+                            </button>
+                          );
+                        })}
+                        {!showAllHorde && hordeList.length > 6 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowAllHorde(true);
+                              sound.play('click');
+                            }}
+                            className="cursor-pointer rounded-md border border-white/12 px-[0.55rem] py-[0.22rem] text-[0.74rem] font-medium text-bone/50 transition-colors hover:border-white/30 hover:text-bone"
+                          >
+                            +{hordeList.length - 6}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="my-[1rem] border-t border-white/10" />
+
+                    <dl className="flex items-baseline gap-[1.75rem]">
+                      <div>
+                        <dt className="text-[0.7rem] text-bone/45">Hordes</dt>
+                        <dd className="mt-[0.14rem] text-[1.05rem] font-bold tabular-nums text-bone">{hordesCount}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[0.7rem] text-bone/45">Stars</dt>
+                        <dd className="mt-[0.14rem] text-[1.05rem] font-bold tabular-nums text-bone">{stars} / 3</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[0.7rem] text-bone/45">Bonus</dt>
+                        <dd className="mt-[0.14rem] text-[1.05rem] font-bold tabular-nums text-bone">+{reward}</dd>
+                      </div>
+                    </dl>
+                  </>
                 )}
 
-                <div className="mt-[0.85rem] flex gap-[0.85rem] rounded-lg border border-white/8 bg-black/40 p-[0.65rem]">
-                  <div className={`relative shrink-0 overflow-hidden rounded-lg p-[0.15rem] ${shownIsBoss ? 'bg-blood/15 ring-1 ring-blood/45' : 'bg-white/5 ring-1 ring-white/12'}`}>
-                    <ZombiePortrait key={shown.id} type={shown.id} className="h-[7rem] w-[7rem] rounded-md" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className={`text-[0.68rem] font-bold uppercase tracking-[0.2em] ${shownIsBoss ? 'text-blood' : shown.id === fresh?.id ? 'text-toxic' : 'text-bone/50'}`}>
-                      {shownIsBoss ? 'Boss fight' : shown.id === fresh?.id ? 'New threat' : inspectId ? 'Horde intel' : 'Latest threat'}
-                    </div>
-                    <div className="mt-[0.2rem] text-[1.18rem] font-bold leading-tight">{shown.name}</div>
-                    <p className="mt-[0.3rem] text-[0.82rem] leading-snug text-bone/70">{shown.desc}</p>
-                  </div>
-                </div>
-
-                <div className="mt-[0.9rem] flex items-center justify-between text-[0.68rem] font-bold uppercase tracking-[0.2em] text-bone/45">
-                  <span>In the horde</span>
-                  <span className="text-[0.62rem] font-medium normal-case tracking-normal text-bone/40">Click to inspect</span>
-                </div>
-                <div className="mt-[0.4rem] flex flex-wrap gap-[0.32rem]">
-                  {boss && (
-                    <button
-                      type="button"
-                      onClick={() => { setInspectId(boss.id); sound.play('click'); }}
-                      className={`cursor-pointer rounded-md border px-[0.5rem] py-[0.22rem] text-[0.74rem] font-semibold transition-colors ${
-                        shown.id === boss.id
-                          ? 'border-blood bg-blood/25 text-white'
-                          : 'border-blood/40 bg-blood/12 text-blood hover:border-blood'
-                      }`}
-                    >
-                      {boss.name}
-                    </button>
-                  )}
-                  {roster.map((z) => {
-                    const active = shown.id === z.id;
-                    return (
-                      <button
-                        type="button"
-                        key={z.id}
-                        onClick={() => { setInspectId(z.id); sound.play('click'); }}
-                        className={`cursor-pointer rounded-md border px-[0.5rem] py-[0.22rem] text-[0.74rem] font-semibold transition-colors ${
-                          active
-                            ? 'border-toxic bg-toxic/20 text-toxic'
-                            : z.id === fresh?.id
-                              ? 'border-toxic/35 bg-toxic/12 text-toxic/85 hover:border-toxic'
-                              : 'border-white/8 bg-white/[0.06] text-bone/80 hover:border-white/30 hover:text-bone'
-                        }`}
-                      >
-                        {z.name}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <dl className="mt-[0.9rem] grid grid-cols-3 gap-[0.45rem] text-[0.85rem]">
-                  <div className="rounded-lg border border-white/8 bg-black/45 px-[0.6rem] py-[0.45rem]">
-                    <dt className="text-[0.68rem] uppercase tracking-wider text-bone/45">Hordes</dt>
-                    <dd className="mt-[0.15rem] text-[1rem] font-bold tabular-nums">{Math.min(3 + Math.floor(sel / 5), 7)}</dd>
-                  </div>
-                  <div className="rounded-lg border border-white/8 bg-black/45 px-[0.6rem] py-[0.45rem]">
-                    <dt className="text-[0.68rem] uppercase tracking-wider text-bone/45">Stars</dt>
-                    <dd className="mt-[0.15rem] text-[1rem] font-bold tabular-nums text-gold">{stars} / 3</dd>
-                  </div>
-                  <div className="rounded-lg border border-white/8 bg-black/45 px-[0.6rem] py-[0.45rem]">
-                    <dt className="text-[0.68rem] uppercase tracking-wider text-bone/45">Bonus</dt>
-                    <dd className="mt-[0.15rem] text-[1rem] font-bold tabular-nums text-gold">+{reward}</dd>
-                  </div>
-                </dl>
-
                 <button
-                  className="btn btn-primary mt-auto pt-[0.82rem] pb-[0.82rem] text-[1.1rem] tracking-wider"
-                  style={{ marginTop: '1rem' }}
+                  type="button"
                   onClick={() => {
+                    sound.play('click');
+                    triggerHaptic('medium');
                     if (shouldAutoEnterLandscape()) void enterLandscapeFullscreen();
                     onCampaign(sel);
                   }}
+                  className={`mt-auto flex w-full items-center justify-center gap-[0.55rem] rounded-xl bg-toxic font-bold text-[#122007] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
+                    vp.compact ? 'py-[0.74rem] text-[0.95rem]' : 'py-[0.92rem] text-[1rem]'
+                  }`}
                 >
-                  <Play className="h-[1.2rem] w-[1.2rem]" />
-                  Defend
+                  <Play className="h-[0.95rem] w-[0.95rem]" />
+                  <span>Defend</span>
                 </button>
               </aside>
             </div>
           </div>
         </div>
-      </div>
       )}
 
       {help && (
