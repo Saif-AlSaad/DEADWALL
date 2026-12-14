@@ -27,6 +27,158 @@ const PAL = [
   { wall: '#6a7383', dark: '#4a515f', light: '#8f98a8' },
 ];
 
+interface ScenePalette {
+  sky: [string, string, string, string];
+  cloud: string;
+  moonGlow: string;
+  moonBody: string;
+  moonCrater: string;
+  moonR: number;
+  skyline: string;
+  windowLit: string;
+  hill: string;
+  tree: string;
+  ground: [string, string, string, string];
+  track: string;
+  grassA: string;
+  grassB: string;
+  stoneA: string;
+  stoneB: string;
+  marker: string;
+  markerAlt: string;
+  haze: string;
+  yard: string;
+  yardShade: string;
+}
+
+const SCENES: ScenePalette[] = [
+  // Era 1 (Lv 1-10): Timber Palisade — Dusk Forest Outpost
+  {
+    sky: ['#070a1c', '#1a183f', '#4c2448', '#9c433e'],
+    cloud: 'rgba(26,18,48,0.58)',
+    moonGlow: 'rgba(255,226,165,0.34)',
+    moonBody: '#f8ebd0',
+    moonCrater: 'rgba(176,154,112,0.45)',
+    moonR: 48,
+    skyline: '#191433',
+    windowLit: 'rgba(255,190,100,0.48)',
+    hill: '#131622',
+    tree: '#0c1018',
+    ground: ['#21261e', '#2e3525', '#3a3728', '#25231a'],
+    track: 'rgba(155,132,92,0.09)',
+    grassA: '#547338',
+    grassB: '#415c2b',
+    stoneA: '#5d574a',
+    stoneB: '#4b453b',
+    marker: '#4e3b2a',
+    markerAlt: '#3e2d20',
+    haze: 'rgba(175,90,75,0.2)',
+    yard: '#2c251d',
+    yardShade: 'rgba(255,215,150,0.05)',
+  },
+  // Era 2 (Lv 11-20): Stone Rampart — Midnight Ruins
+  {
+    sky: ['#050716', '#14143a', '#3c1c45', '#8d3342'],
+    cloud: 'rgba(18,14,40,0.6)',
+    moonGlow: 'rgba(255,236,190,0.34)',
+    moonBody: '#f4ecd0',
+    moonCrater: 'rgba(176,164,132,0.5)',
+    moonR: 52,
+    skyline: '#1c1334',
+    windowLit: 'rgba(255,170,90,0.55)',
+    hill: '#110c22',
+    tree: '#0c0919',
+    ground: ['#211c24', '#302a29', '#3e372b', '#2b261e'],
+    track: 'rgba(165,140,100,0.075)',
+    grassA: '#4b5c35',
+    grassB: '#3b4a2c',
+    stoneA: '#57524a',
+    stoneB: '#474239',
+    marker: '#3b3945',
+    markerAlt: '#32303b',
+    haze: 'rgba(160,70,90,0.22)',
+    yard: '#2a2520',
+    yardShade: 'rgba(255,255,255,0.045)',
+  },
+  // Era 3 (Lv 21-30): Iron Bastion — Industrial Smog & Foundry
+  {
+    sky: ['#08090e', '#171923', '#362322', '#823f1f'],
+    cloud: 'rgba(24,22,26,0.68)',
+    moonGlow: 'rgba(255,175,110,0.3)',
+    moonBody: '#e9b784',
+    moonCrater: 'rgba(145,95,62,0.48)',
+    moonR: 50,
+    skyline: '#1a1b24',
+    windowLit: 'rgba(255,135,55,0.62)',
+    hill: '#15141a',
+    tree: '#101014',
+    ground: ['#1d1c20', '#29272b', '#322e30', '#201e20'],
+    track: 'rgba(120,128,142,0.085)',
+    grassA: '#504b3e',
+    grassB: '#3d3930',
+    stoneA: '#5b616c',
+    stoneB: '#434852',
+    marker: '#4c515c',
+    markerAlt: '#694433',
+    haze: 'rgba(190,95,45,0.22)',
+    yard: '#23242a',
+    yardShade: 'rgba(160,180,210,0.045)',
+  },
+  // Era 4 (Lv 31-40): Steel Bunker — Toxic Wasteland
+  {
+    sky: ['#040c10', '#0a2029', '#123839', '#27614c'],
+    cloud: 'rgba(12,30,36,0.62)',
+    moonGlow: 'rgba(155,245,200,0.28)',
+    moonBody: '#d4f2df',
+    moonCrater: 'rgba(105,155,130,0.48)',
+    moonR: 50,
+    skyline: '#0e1f26',
+    windowLit: 'rgba(120,245,165,0.52)',
+    hill: '#0b181e',
+    tree: '#081216',
+    ground: ['#171e23', '#212a30', '#2a3338', '#191f23'],
+    track: 'rgba(95,115,125,0.1)',
+    grassA: '#3e6350',
+    grassB: '#2d4d3e',
+    stoneA: '#556069',
+    stoneB: '#3f4850',
+    marker: '#465058',
+    markerAlt: '#665b33',
+    haze: 'rgba(65,180,125,0.2)',
+    yard: '#1f2429',
+    yardShade: 'rgba(160,210,200,0.04)',
+  },
+  // Era 5 (Lv 41-50): Grand Citadel — Blood Moon Apocalypse
+  {
+    sky: ['#0d0308', '#260814', '#581122', '#a11f2e'],
+    cloud: 'rgba(34,10,20,0.68)',
+    moonGlow: 'rgba(245,70,80,0.42)',
+    moonBody: '#e85860',
+    moonCrater: 'rgba(128,24,36,0.55)',
+    moonR: 62,
+    skyline: '#220b16',
+    windowLit: 'rgba(255,110,75,0.65)',
+    hill: '#190810',
+    tree: '#12050b',
+    ground: ['#181216', '#251b1f', '#2f2023', '#1a1214'],
+    track: 'rgba(140,65,75,0.09)',
+    grassA: '#54353a',
+    grassB: '#3d252a',
+    stoneA: '#4e464d',
+    stoneB: '#3a3339',
+    marker: '#2e2730',
+    markerAlt: '#4a202b',
+    haze: 'rgba(210,45,60,0.26)',
+    yard: '#1e1b21',
+    yardShade: 'rgba(255,210,150,0.045)',
+  },
+];
+
+function pine(c: Ctx, x: number, y: number, h: number) {
+  poly(c, [x, y - h, x - h * 0.28, y, x + h * 0.28, y]);
+  poly(c, [x, y - h * 1.18, x - h * 0.2, y - h * 0.45, x + h * 0.2, y - h * 0.45]);
+}
+
 function tree(c: Ctx, x: number, y: number, len: number, ang: number, depth: number, r: () => number) {
   const x1 = x + Math.cos(ang) * len;
   const y1 = y + Math.sin(ang) * len;
@@ -38,26 +190,27 @@ function tree(c: Ctx, x: number, y: number, len: number, ang: number, depth: num
 }
 
 function paintBackground(c: Ctx, tier: number, padX = M) {
-  const r = srand(1337);
+  const sc = SCENES[clamp(tier, 0, SCENES.length - 1)];
+  const r = srand(1337 + tier * 101);
   // --- sky
   let g = c.createLinearGradient(0, -M, 0, HORIZON + 10);
-  g.addColorStop(0, '#050716');
-  g.addColorStop(0.5, '#14143a');
-  g.addColorStop(0.82, '#3c1c45');
-  g.addColorStop(1, '#8d3342');
+  g.addColorStop(0, sc.sky[0]);
+  g.addColorStop(0.5, sc.sky[1]);
+  g.addColorStop(0.82, sc.sky[2]);
+  g.addColorStop(1, sc.sky[3]);
   c.fillStyle = g;
   c.fillRect(-padX, -M, W + 2 * padX, HORIZON + 10 + M);
-  c.fillStyle = '#ffffff';
+  c.fillStyle = tier === 4 ? '#ffd6d6' : '#ffffff';
   for (let i = 0; i < 120; i++) {
-    c.globalAlpha = 0.2 + r() * 0.7;
+    c.globalAlpha = (tier === 2 ? 0.1 : 0.2) + r() * 0.65;
     const s = r() < 0.12 ? 2 : 1.2;
     c.fillRect(r() * W, r() * 235, s, s);
   }
   if (padX > M) {
-    const sr = srand(9001);
+    const sr = srand(9001 + tier * 37);
     const extra = Math.ceil((padX - M) / 10);
     for (let i = 0; i < extra; i++) {
-      c.globalAlpha = 0.2 + sr() * 0.7;
+      c.globalAlpha = (tier === 2 ? 0.1 : 0.2) + sr() * 0.65;
       const s = sr() < 0.12 ? 2 : 1.2;
       const side = i % 2 === 0 ? -padX + sr() * (padX - M) : W + M + sr() * (padX - M);
       c.fillRect(side, sr() * 235, s, s);
@@ -66,92 +219,183 @@ function paintBackground(c: Ctx, tier: number, padX = M) {
   c.globalAlpha = 1;
   // --- moon
   const mx = 1012;
-  const my = 106;
-  g = c.createRadialGradient(mx, my, 30, mx, my, 230);
-  g.addColorStop(0, 'rgba(255,236,190,0.34)');
-  g.addColorStop(1, 'rgba(255,236,190,0)');
+  const my = tier === 4 ? 112 : 106;
+  const mr = sc.moonR;
+  g = c.createRadialGradient(mx, my, mr * 0.55, mx, my, 240);
+  g.addColorStop(0, sc.moonGlow);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = g;
-  c.fillRect(mx - 230, my - 230, 460, 460);
-  c.fillStyle = '#f4ecd0';
-  circle(c, mx, my, 52);
-  c.fillStyle = 'rgba(176,164,132,0.5)';
-  circle(c, mx - 18, my - 12, 10);
-  circle(c, mx + 15, my + 17, 7);
-  circle(c, mx + 21, my - 21, 5);
-  circle(c, mx - 7, my + 24, 4);
-  // --- clouds
-  c.fillStyle = 'rgba(18,14,40,0.6)';
+  c.fillRect(mx - 240, my - 240, 480, 480);
+  c.fillStyle = sc.moonBody;
+  circle(c, mx, my, mr);
+  c.fillStyle = sc.moonCrater;
+  circle(c, mx - mr * 0.35, my - mr * 0.22, mr * 0.19);
+  circle(c, mx + mr * 0.29, my + mr * 0.32, mr * 0.14);
+  circle(c, mx + mr * 0.4, my - mr * 0.4, mr * 0.1);
+  circle(c, mx - mr * 0.14, my + mr * 0.45, mr * 0.08);
+  // --- clouds / ash haze
+  c.fillStyle = sc.cloud;
   for (let i = 0; i < 7; i++) {
     const cx = r() * W;
     const cy = 36 + r() * 175;
     for (let j = 0; j < 5; j++) ellipse(c, cx + j * 40 - 80 + r() * 20, cy + r() * 10, 52 + r() * 40, 9 + r() * 8);
   }
-  // --- ruined skyline
-  let x = 250;
+  // --- era skyline silhouettes
+  let x = 230;
   while (x < W + padX) {
-    const bw = 26 + r() * 60;
-    const bh = 18 + r() * 88;
-    c.fillStyle = '#1c1334';
-    c.fillRect(x, HORIZON - bh, bw, bh + 12);
-    if (r() < 0.55) poly(c, [x, HORIZON - bh, x + bw * 0.3, HORIZON - bh - 8 - r() * 12, x + bw * 0.55, HORIZON - bh]);
-    c.fillStyle = 'rgba(255,170,90,0.55)';
-    const wn = Math.floor(r() * 3);
-    for (let i = 0; i < wn; i++) c.fillRect(x + 4 + r() * (bw - 10), HORIZON - bh + 6 + r() * (bh - 12), 3, 4);
-    x += bw + r() * 34;
+    if (tier === 0) {
+      // distant ridge pines + occasional timber outpost cabin
+      const ph = 30 + r() * 44;
+      c.fillStyle = sc.skyline;
+      pine(c, x + 12, HORIZON + 4, ph);
+      if (r() < 0.18) {
+        c.fillRect(x + 26, HORIZON - 24, 34, 28);
+        poly(c, [x + 22, HORIZON - 24, x + 43, HORIZON - 40, x + 64, HORIZON - 24]);
+        c.fillStyle = sc.windowLit;
+        c.fillRect(x + 36, HORIZON - 16, 6, 7);
+      }
+      x += 22 + r() * 24;
+    } else if (tier === 2) {
+      // industrial foundry: smokestacks + sawtooth factory roofs
+      const bw = 42 + r() * 68;
+      const bh = 28 + r() * 66;
+      c.fillStyle = sc.skyline;
+      c.fillRect(x, HORIZON - bh, bw, bh + 12);
+      if (r() < 0.65) poly(c, [x, HORIZON - bh, x + bw * 0.35, HORIZON - bh - 16, x + bw * 0.35, HORIZON - bh, x + bw * 0.7, HORIZON - bh - 16, x + bw, HORIZON - bh]);
+      if (r() < 0.6) c.fillRect(x + bw * 0.72, HORIZON - bh - 34 - r() * 24, 8, 40 + r() * 24);
+      c.fillStyle = sc.windowLit;
+      const wn = 1 + Math.floor(r() * 3);
+      for (let i = 0; i < wn; i++) c.fillRect(x + 6 + i * 12, HORIZON - bh + 10, 6, 5);
+      x += bw + 14 + r() * 30;
+    } else if (tier === 3) {
+      // toxic wasteland: radar domes, radio pylons & shattered concrete overpasses
+      const bw = 34 + r() * 60;
+      const bh = 24 + r() * 58;
+      c.fillStyle = sc.skyline;
+      if (r() < 0.4) {
+        c.fillRect(x, HORIZON - bh, bw, bh + 12);
+        c.beginPath();
+        c.arc(x + bw / 2, HORIZON - bh, bw * 0.36, Math.PI, 0);
+        c.fill();
+      } else {
+        c.fillRect(x, HORIZON - bh, bw, bh + 12);
+        c.fillRect(x + bw * 0.45, HORIZON - bh - 32, 3, 34);
+        c.fillRect(x + bw * 0.3, HORIZON - bh - 22, bw * 0.34, 2);
+      }
+      c.fillStyle = sc.windowLit;
+      if (r() < 0.65) circle(c, x + bw * 0.46, HORIZON - bh - 33, 2);
+      x += bw + 20 + r() * 38;
+    } else if (tier === 4) {
+      // blood-moon gothic cathedral spires & shattered monoliths
+      const bw = 28 + r() * 54;
+      const bh = 36 + r() * 88;
+      c.fillStyle = sc.skyline;
+      c.fillRect(x, HORIZON - bh, bw, bh + 12);
+      poly(c, [x + 2, HORIZON - bh, x + bw * 0.5, HORIZON - bh - 26 - r() * 22, x + bw - 2, HORIZON - bh]);
+      c.fillStyle = sc.windowLit;
+      if (r() < 0.7) {
+        rr(c, x + bw * 0.5 - 3, HORIZON - bh + 12, 6, 14, 3);
+      }
+      x += bw + 14 + r() * 30;
+    } else {
+      const bw = 26 + r() * 60;
+      const bh = 18 + r() * 88;
+      c.fillStyle = sc.skyline;
+      c.fillRect(x, HORIZON - bh, bw, bh + 12);
+      if (r() < 0.55) poly(c, [x, HORIZON - bh, x + bw * 0.3, HORIZON - bh - 8 - r() * 12, x + bw * 0.55, HORIZON - bh]);
+      c.fillStyle = sc.windowLit;
+      const wn = Math.floor(r() * 3);
+      for (let i = 0; i < wn; i++) c.fillRect(x + 4 + r() * (bw - 10), HORIZON - bh + 6 + r() * (bh - 12), 3, 4);
+      x += bw + r() * 34;
+    }
   }
-  // --- hills + dead trees
-  c.fillStyle = '#110c22';
+  // --- hills + trees
+  c.fillStyle = sc.hill;
   c.beginPath();
   c.moveTo(-padX, HORIZON + 14);
   for (x = -padX; x <= W + padX; x += 30) c.lineTo(x, HORIZON - 5 - Math.sin(x * 0.011) * 9 - Math.sin(x * 0.031 + 2) * 6);
   c.lineTo(W + padX, HORIZON + 14);
   c.fill();
-  c.strokeStyle = '#0c0919';
+  c.strokeStyle = sc.tree;
   c.lineCap = 'round';
-  for (let i = 0; i < 11; i++) tree(c, 300 + r() * 960, HORIZON + 4 + r() * 10, 26 + r() * 22, -Math.PI / 2 + (r() - 0.5) * 0.3, 4, r);
+  const treeCount = tier === 0 ? 15 : tier >= 2 && tier <= 3 ? 6 : 11;
+  for (let i = 0; i < treeCount; i++) tree(c, 300 + r() * 960, HORIZON + 4 + r() * 10, 26 + r() * 22, -Math.PI / 2 + (r() - 0.5) * 0.3, 4, r);
 
   // --- ground
   g = c.createLinearGradient(0, HORIZON, 0, H);
-  g.addColorStop(0, '#211c24');
-  g.addColorStop(0.14, '#302a29');
-  g.addColorStop(0.6, '#3e372b');
-  g.addColorStop(1, '#2b261e');
+  g.addColorStop(0, sc.ground[0]);
+  g.addColorStop(0.14, sc.ground[1]);
+  g.addColorStop(0.6, sc.ground[2]);
+  g.addColorStop(1, sc.ground[3]);
   c.fillStyle = g;
   c.fillRect(-padX, HORIZON + 4, W + 2 * padX, H - HORIZON + M);
   for (let i = 0; i < 30; i++) {
-    c.fillStyle = r() < 0.6 ? 'rgba(0,0,0,0.11)' : 'rgba(150,125,85,0.07)';
+    c.fillStyle = r() < 0.6 ? 'rgba(0,0,0,0.12)' : 'rgba(150,125,85,0.065)';
     ellipse(c, r() * W, HORIZON + 30 + r() * 400, 40 + r() * 110, 7 + r() * 18);
   }
-  // worn track down the middle
-  c.fillStyle = 'rgba(165,140,100,0.075)';
+  // era-specific lane track / road
+  c.fillStyle = sc.track;
   c.beginPath();
   c.moveTo(WALL_X, 452);
   for (let tx = WALL_X; tx <= W + padX; tx += 40) c.lineTo(tx, 452 + Math.sin(tx * 0.013) * 14 - (tx - WALL_X) * 0.012);
   for (let tx = W + padX; tx >= WALL_X; tx -= 40) c.lineTo(tx, 540 + Math.sin(tx * 0.017 + 1) * 16 + (tx - WALL_X) * 0.012);
   c.closePath();
   c.fill();
+  if (tier === 3) {
+    // weathered road hazard dashes + toxic pools
+    c.fillStyle = 'rgba(210,180,65,0.22)';
+    for (let tx = WALL_X + 60; tx < W + padX; tx += 90) c.fillRect(tx, 492, 42, 4);
+    for (let i = 0; i < 7; i++) {
+      c.fillStyle = 'rgba(85,220,130,0.14)';
+      ellipse(c, 420 + r() * 820, 360 + r() * 260, 18 + r() * 26, 7 + r() * 9);
+    }
+  } else if (tier === 4) {
+    // faint glowing volcanic magma cracks in basalt floor
+    c.strokeStyle = 'rgba(235,65,45,0.24)';
+    c.lineWidth = 1.6;
+    for (let i = 0; i < 8; i++) {
+      let fx = 340 + r() * 900;
+      let fy = 350 + r() * 290;
+      c.beginPath();
+      c.moveTo(fx, fy);
+      for (let j = 0; j < 4; j++) {
+        fx += 24 + r() * 34;
+        fy += (r() - 0.5) * 26;
+        c.lineTo(fx, fy);
+      }
+      c.stroke();
+    }
+  }
   for (let i = 0; i < 170; i++) {
     const tx = 262 + r() * (W - 250);
     const ty = HORIZON + 26 + r() * 400;
     const s = 0.7 + ((ty - HORIZON) / 420) * 0.7;
-    c.strokeStyle = r() < 0.5 ? '#4b5c35' : '#3b4a2c';
+    c.strokeStyle = r() < 0.5 ? sc.grassA : sc.grassB;
     c.lineWidth = 1.4;
     line(c, tx, ty, tx - 3 * s, ty - 6 * s);
     line(c, tx, ty, tx + 0.5 * s, ty - 8 * s);
     line(c, tx, ty, tx + 4 * s, ty - 5 * s);
   }
   for (let i = 0; i < 60; i++) {
-    c.fillStyle = r() < 0.5 ? '#57524a' : '#474239';
+    c.fillStyle = r() < 0.5 ? sc.stoneA : sc.stoneB;
     ellipse(c, 262 + r() * (W - 250), HORIZON + 30 + r() * 400, 2 + r() * 4, 1.4 + r() * 2);
   }
-  // graveyard along the back edge
+  // back-edge scenario props along HORIZON + 18..38
   for (let i = 0; i < 16; i++) {
     const tx = 300 + r() * 960;
     const ty = 318 + r() * 20;
     c.fillStyle = 'rgba(0,0,0,0.3)';
     ellipse(c, tx + 2, ty, 9, 2.5);
-    c.fillStyle = r() < 0.5 ? '#3b3945' : '#32303b';
-    if (r() < 0.5) {
+    c.fillStyle = r() < 0.5 ? sc.marker : sc.markerAlt;
+    if (tier === 2 || tier === 3) {
+      // industrial barrels & concrete barriers
+      rr(c, tx - 7, ty - 12, 14, 12, 2);
+      c.fillStyle = 'rgba(255,255,255,0.12)';
+      c.fillRect(tx - 6, ty - 10, 12, 2);
+    } else if (tier === 4) {
+      // jagged dark obelisk markers
+      poly(c, [tx - 5, ty, tx - 2, ty - 22, tx + 2, ty - 22, tx + 5, ty]);
+    } else if (tier === 0 || r() < 0.5) {
       c.fillRect(tx - 1.5, ty - 18, 3, 18);
       c.fillRect(tx - 6, ty - 13, 12, 3);
     } else {
@@ -160,13 +404,13 @@ function paintBackground(c: Ctx, tier: number, padX = M) {
   }
   // horizon haze
   g = c.createLinearGradient(0, HORIZON - 30, 0, HORIZON + 100);
-  g.addColorStop(0, 'rgba(160,70,90,0)');
-  g.addColorStop(0.35, 'rgba(160,70,90,0.22)');
-  g.addColorStop(1, 'rgba(160,70,90,0)');
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.35, sc.haze);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = g;
   c.fillRect(-padX, HORIZON - 30, W + 2 * padX, 130);
 
-  paintCastle(c, tier, r, padX);
+  paintCastle(c, tier, r, padX, sc);
 
   // foreground falloff
   g = c.createLinearGradient(0, 640, 0, H + M);
@@ -203,123 +447,107 @@ function bricks(c: Ctx, x: number, y: number, w: number, h: number, bh: number, 
   }
 }
 
-function paintCastle(c: Ctx, tier: number, r: () => number, padX = M) {
+function paintCastle(c: Ctx, tier: number, r: () => number, padX = M, sc: ScenePalette = SCENES[1]) {
   // courtyard
-  c.fillStyle = '#2a2520';
+  c.fillStyle = sc.yard;
   c.fillRect(-padX, HORIZON + 6, 214 + padX, H - HORIZON + M);
-  c.fillStyle = 'rgba(255,255,255,0.045)';
+  c.fillStyle = sc.yardShade;
   for (let i = 0; i < 80; i++) ellipse(c, r() * 200, HORIZON + 24 + r() * 400, 6 + r() * 7, 2.5 + r() * 2.5);
   // supply crates + tent in the yard
   c.fillStyle = 'rgba(0,0,0,0.3)';
   ellipse(c, 70, 610, 62, 12);
-  c.fillStyle = '#5c6b45';
+  c.fillStyle = tier >= 3 ? '#464d56' : '#5c6b45';
   poly(c, [14, 606, 66, 528, 126, 606]);
-  c.fillStyle = '#48553a';
+  c.fillStyle = tier >= 3 ? '#343a42' : '#48553a';
   poly(c, [66, 528, 126, 606, 88, 606]);
   c.fillStyle = '#1c1a17';
   poly(c, [52, 606, 66, 566, 78, 606]);
   for (const [bx, by, bs] of [[136, 650, 30], [160, 668, 24], [112, 676, 22]] as const) {
-    c.fillStyle = '#6e5231';
+    c.fillStyle = tier >= 2 ? '#505660' : '#6e5231';
     c.fillRect(bx, by - bs, bs, bs);
-    c.strokeStyle = '#3f2e1a';
+    c.strokeStyle = tier >= 2 ? '#2c3038' : '#3f2e1a';
     c.lineWidth = 2;
     c.strokeRect(bx + 1, by - bs + 1, bs - 2, bs - 2);
     line(c, bx + 1, by - bs + 1, bx + bs - 1, by - 1);
   }
-  // --- keep
-  c.fillStyle = 'rgba(0,0,0,0.35)';
-  ellipse(c, 70, 452, 90, 14);
-  c.fillStyle = '#4c505d';
-  c.fillRect(6, 258, 106, 192);
-  bricks(c, 6, 258, 106, 192, 14, 26, r);
-  c.fillStyle = 'rgba(0,0,0,0.22)';
-  c.fillRect(6, 258, 14, 192);
-  c.fillStyle = '#6d2d2d';
-  poly(c, [-8, 264, 58, 194, 124, 264]);
-  c.fillStyle = '#531f1f';
-  poly(c, [58, 194, 124, 264, 96, 264]);
-  c.strokeStyle = 'rgba(0,0,0,0.25)';
-  for (let i = 1; i < 6; i++) line(c, 58 - i * 11, 194 + i * 11.6, 58 + i * 11, 194 + i * 11.6);
-  // windows
-  for (const wx of [30, 76]) {
-    c.fillStyle = '#2a1c12';
-    rr(c, wx - 2, 296, 20, 30, 9);
-    c.fillStyle = '#ffcb66';
-    rr(c, wx, 298, 16, 26, 8);
-    c.strokeStyle = '#3a2718';
-    c.lineWidth = 1.5;
-    line(c, wx + 8, 298, wx + 8, 324);
-    line(c, wx, 311, wx + 16, 311);
-  }
-  c.fillStyle = '#35241a';
-  rr(c, 42, 388, 34, 62, 14);
-  c.strokeStyle = '#1f150e';
-  c.lineWidth = 1.5;
-  for (let i = 1; i < 4; i++) line(c, 42 + i * 8.5, 394, 42 + i * 8.5, 450);
-  c.fillStyle = '#c9a34a';
-  circle(c, 70, 422, 2);
-  // --- watchtower
-  c.fillStyle = '#5c6170';
-  c.fillRect(106, 250, 70, 228);
-  bricks(c, 106, 250, 70, 228, 15, 24, r);
-  c.fillStyle = 'rgba(0,0,0,0.24)';
-  c.fillRect(160, 250, 16, 228);
-  c.fillStyle = '#10111a';
-  rr(c, 136, 300, 9, 28, 4);
-  rr(c, 136, 384, 9, 28, 4);
-  c.fillStyle = '#7b8191';
-  c.fillRect(97, 238, 88, 14);
-  c.fillStyle = '#3f434e';
-  c.fillRect(97, 251, 88, 4);
-  c.fillRect(100, 255, 6, 10);
-  c.fillRect(176, 255, 6, 10);
 
-  // --- keep & tower (rebuilt every 10 levels)
-  if (tier >= 3) {
-    // command keep: concrete bunker block with slit windows and a radio mast
-    c.fillStyle = 'rgba(0,0,0,0.4)';
-    ellipse(c, 74, 456, 96, 16);
-    c.fillStyle = vgrad(c, 250, 450, [[0, '#8d9298'], [0.5, '#6e7379'], [1, '#4a4e53']]);
-    c.fillRect(10, 250, 128, 200);
-    // exposed aggregate on the concrete
-    c.fillStyle = 'rgba(0,0,0,0.14)';
-    for (let i = 0; i < 130; i++) {
-      const px = 12 + r() * 124;
-      const py = 252 + r() * 196;
-      ellipse(c, px, py, 1 + r() * 2, 1 + r() * 1.4);
+  // --- keep & watchtower (rebuilt for each 10-level era)
+  if (tier === 0) {
+    // Timber outpost: log cabin keep + braced timber watchtower
+    c.fillStyle = 'rgba(0,0,0,0.35)';
+    ellipse(c, 70, 452, 90, 14);
+    for (let y = 262; y < 448; y += 10) {
+      c.fillStyle = y % 20 === 0 ? '#78502e' : '#654123';
+      c.fillRect(8, y, 102, 9);
+      c.fillStyle = 'rgba(255,215,160,0.08)';
+      c.fillRect(8, y, 102, 1.5);
     }
+    c.fillStyle = '#5a3a1e';
+    poly(c, [-6, 266, 59, 198, 124, 266]);
+    c.fillStyle = '#402814';
+    poly(c, [59, 198, 124, 266, 94, 266]);
+    for (const wx of [30, 74]) {
+      c.fillStyle = '#2a1c12';
+      rr(c, wx - 2, 298, 20, 26, 4);
+      c.fillStyle = '#ffcc66';
+      rr(c, wx, 300, 16, 22, 3);
+    }
+    c.fillStyle = '#432b16';
+    rr(c, 42, 390, 34, 60, 6);
+    // wooden watchtower
+    c.fillStyle = '#5c3c20';
+    c.fillRect(110, 250, 10, 228);
+    c.fillRect(164, 250, 10, 228);
+    c.fillStyle = '#482e17';
+    c.fillRect(120, 252, 44, 224);
+    c.strokeStyle = '#704b2a';
+    c.lineWidth = 4;
+    line(c, 115, 270, 169, 345);
+    line(c, 169, 270, 115, 345);
+    line(c, 115, 360, 169, 440);
+    line(c, 169, 360, 115, 440);
+    c.fillStyle = '#8b5e34';
+    c.fillRect(97, 238, 88, 14);
+    c.fillStyle = '#4a3019';
+    c.fillRect(97, 251, 88, 4);
+    c.fillRect(102, 228, 7, 10);
+    c.fillRect(172, 228, 7, 10);
+  } else if (tier === 3) {
+    // Steel Bunker: reinforced concrete command block covering watchtower footprint (x = 2..184)
+    c.fillStyle = 'rgba(0,0,0,0.4)';
+    ellipse(c, 90, 456, 108, 16);
+    c.fillStyle = vgrad(c, 250, 456, [[0, '#868c92'], [0.5, '#666c72'], [1, '#44484d']]);
+    c.fillRect(10, 250, 166, 206);
+    c.fillStyle = 'rgba(0,0,0,0.14)';
+    for (let i = 0; i < 160; i++) ellipse(c, 12 + r() * 162, 252 + r() * 200, 1 + r() * 2, 1 + r() * 1.4);
     c.strokeStyle = 'rgba(20,22,26,0.5)';
     c.lineWidth = 1;
-    for (let y = 250; y < 450; y += 46) line(c, 10, y, 138, y);
-    // flat roof + overhang
+    for (let y = 250; y < 456; y += 46) line(c, 10, y, 176, y);
     c.fillStyle = vgrad(c, 232, 252, [[0, '#5d6268'], [1, '#33373c']]);
-    c.fillRect(2, 232, 144, 20);
+    c.fillRect(2, 232, 182, 20);
     c.fillStyle = 'rgba(255,255,255,0.16)';
-    c.fillRect(2, 232, 144, 3);
+    c.fillRect(2, 232, 182, 3);
     c.fillStyle = '#2a2e33';
-    c.fillRect(2, 250, 144, 4);
-    // slit embrasures with sandbags
-    for (const [sx, sy] of [[30, 300], [84, 300], [30, 380], [84, 380]] as const) {
+    c.fillRect(2, 250, 182, 4);
+    for (const [sx, sy] of [[30, 300], [116, 300], [30, 380], [116, 380]] as const) {
       c.fillStyle = '#14171c';
-      c.fillRect(sx, sy, 24, 9);
+      c.fillRect(sx, sy, 28, 9);
       c.fillStyle = '#a9b4c0';
-      c.fillRect(sx + 1, sy + 1, 22, 2.4);
+      c.fillRect(sx + 1, sy + 1, 26, 2.4);
       c.fillStyle = '#8f959c';
-      c.fillRect(sx + 1, sy + 6, 22, 1.4);
-      for (let i = 0; i < 4; i++) {
+      c.fillRect(sx + 1, sy + 6, 26, 1.4);
+      for (let i = 0; i < 5; i++) {
         c.fillStyle = i % 2 ? '#7c8288' : '#6f757b';
-        ellipse(c, sx + 3 + i * 6, sy - 3.5, 4.4, 3);
+        ellipse(c, sx + 3 + i * 5.5, sy - 3.5, 4.2, 3);
       }
     }
-    // blast door
     c.fillStyle = '#22262c';
-    c.fillRect(44, 392, 50, 58);
+    c.fillRect(62, 392, 50, 64);
     c.strokeStyle = '#4e545c';
     c.lineWidth = 1.4;
-    c.strokeRect(44, 392, 50, 58);
+    c.strokeRect(62, 392, 50, 64);
     c.fillStyle = '#c9a34a';
-    circle(c, 78, 424, 3);
-    // mast + antenna
+    circle(c, 98, 424, 3);
     c.strokeStyle = '#3a3f46';
     c.lineWidth = 3;
     line(c, 74, 232, 74, 130);
@@ -327,41 +555,60 @@ function paintCastle(c: Ctx, tier: number, r: () => number, padX = M) {
     c.lineWidth = 1.4;
     line(c, 66, 152, 82, 152);
     line(c, 68, 168, 80, 168);
-    c.fillStyle = '#e5484d';
-    circle(c, 74, 128, 3 + Math.sin(0.9) * 0.6);
   } else {
-    // medieval keep & watchtower
-    c.fillStyle = 'rgba(0,0,0,0.35)';
-    ellipse(c, 70, 452, 90, 14);
-    c.fillStyle = vgrad(c, 258, 450, [[0, '#54596a'], [0.6, '#43475a'], [1, '#2f323f']]);
+    // Stone (tier 1), Iron (tier 2), or Grand Imperial Citadel (tier 4)
+    const isIron = tier === 2;
+    const isCitadel = tier === 4;
+    c.fillStyle = 'rgba(0,0,0,0.38)';
+    ellipse(c, 70, 452, 92, 14);
+    c.fillStyle = isIron
+      ? vgrad(c, 258, 450, [[0, '#4d5669'], [0.6, '#394152'], [1, '#262b38']])
+      : isCitadel
+        ? vgrad(c, 258, 450, [[0, '#3e4452'], [0.6, '#2e3340'], [1, '#1d2029']])
+        : vgrad(c, 258, 450, [[0, '#54596a'], [0.6, '#43475a'], [1, '#2f323f']]);
     c.fillRect(6, 258, 106, 192);
     bricks(c, 6, 258, 106, 192, 14, 26, r);
     c.fillStyle = 'rgba(0,0,0,0.22)';
     c.fillRect(6, 258, 14, 192);
-    c.fillStyle = tier === 4 ? vgrad(c, 194, 264, [[0, '#8e5a52'], [1, '#5c2f2c']]) : vgrad(c, 194, 264, [[0, '#9c3f3a'], [1, '#63211f']]);
-    poly(c, [-8, 264, 58, 194, 124, 264]);
+    c.fillStyle = isIron
+      ? vgrad(c, 194, 264, [[0, '#626d82'], [1, '#313847']])
+      : isCitadel
+        ? vgrad(c, 176, 264, [[0, '#7c2432'], [1, '#44121c']])
+        : vgrad(c, 194, 264, [[0, '#9c3f3a'], [1, '#63211f']]);
+    const peakY = isCitadel ? 176 : 194;
+    poly(c, [-8, 264, 58, peakY, 124, 264]);
     c.fillStyle = 'rgba(0,0,0,0.25)';
-    poly(c, [58, 194, 124, 264, 96, 264]);
+    poly(c, [58, peakY, 124, 264, 96, 264]);
+    if (isCitadel) {
+      c.strokeStyle = '#d4af4a';
+      c.lineWidth = 2;
+      line(c, 58, peakY - 12, 58, peakY + 4);
+    }
     c.strokeStyle = 'rgba(0,0,0,0.3)';
-    for (let i = 1; i < 6; i++) line(c, 58 - i * 11, 194 + i * 11.6, 58 + i * 11, 194 + i * 11.6);
+    c.lineWidth = 1;
+    for (let i = 1; i < 6; i++) line(c, 58 - i * 11, peakY + i * ((264 - peakY) / 6), 58 + i * 11, peakY + i * ((264 - peakY) / 6));
     for (const wx of [30, 76]) {
       c.fillStyle = '#241a12';
       rr(c, wx - 2, 296, 20, 30, 9);
-      c.fillStyle = '#ffcb66';
+      c.fillStyle = isIron ? '#ff9d48' : isCitadel ? '#ff6452' : '#ffcb66';
       rr(c, wx, 298, 16, 26, 8);
       c.strokeStyle = '#3a2718';
       c.lineWidth = 1.5;
       line(c, wx + 8, 298, wx + 8, 324);
       line(c, wx, 311, wx + 16, 311);
     }
-    c.fillStyle = '#35241a';
+    c.fillStyle = isCitadel ? '#2a161a' : '#35241a';
     rr(c, 42, 388, 34, 62, 14);
     c.strokeStyle = '#1f150e';
     c.lineWidth = 1.5;
     for (let i = 1; i < 4; i++) line(c, 42 + i * 8.5, 394, 42 + i * 8.5, 450);
     c.fillStyle = '#c9a34a';
     circle(c, 70, 422, 2);
-    c.fillStyle = vgrad(c, 250, 478, [[0, '#666c7a'], [1, '#3c404c']]);
+    c.fillStyle = isIron
+      ? vgrad(c, 250, 478, [[0, '#5a657a'], [1, '#303747']])
+      : isCitadel
+        ? vgrad(c, 250, 478, [[0, '#464d5e'], [1, '#252935']])
+        : vgrad(c, 250, 478, [[0, '#666c7a'], [1, '#3c404c']]);
     c.fillRect(106, 250, 70, 228);
     bricks(c, 106, 250, 70, 228, 15, 24, r);
     c.fillStyle = 'rgba(0,0,0,0.24)';
@@ -369,7 +616,7 @@ function paintCastle(c: Ctx, tier: number, r: () => number, padX = M) {
     c.fillStyle = '#10111a';
     rr(c, 136, 300, 9, 28, 4);
     rr(c, 136, 384, 9, 28, 4);
-    c.fillStyle = tier === 4 ? '#c9a34a' : '#7b8191';
+    c.fillStyle = isCitadel ? '#d4af4a' : isIron ? '#68748a' : '#7b8191';
     c.fillRect(97, 238, 88, 14);
     c.fillStyle = 'rgba(0,0,0,0.3)';
     c.fillRect(97, 251, 88, 4);
@@ -703,6 +950,7 @@ function drawHero(c: Ctx, g: Game) {
 export interface DrawOpts {
   cursor: boolean;
   attract?: boolean;
+  tier?: number;
 }
 
 export const MOBILE_BATTLE_ZOOM = 1.25;
@@ -759,7 +1007,7 @@ export class Renderer {
     const { k, ox, oy, visW, visH, camX, camY } = calcCamera(this.canvas.width, this.canvas.height, this.zoom);
     const padX = Math.max(M, Math.ceil(Math.max(0, -camX, camX + visW - W)) + M);
     const padY = Math.max(M, Math.ceil(Math.max(0, -camY, camY + visH - H)) + M);
-    const tier = g.tier;
+    const tier = o.tier ?? g.tier;
     this.ensureBg(k, tier, padX);
     const t = g.time;
     const sh = this.calm ? 0 : Math.min(g.shake, 12);
@@ -776,7 +1024,7 @@ export class Renderer {
 
     this.drawDecals(c, g);
     this.drawTraps(c, g, t);
-    this.drawCastleFx(c, g, t);
+    this.drawCastleFx(c, g, t, tier);
     for (const tu of g.turrets) drawTurret(c, tu.id, tu.x, tu.y - 4, tu.level, tu.angle, tu.flash, t);
     drawHero(c, g);
     this.drawActors(c, g, t);
@@ -924,35 +1172,55 @@ export class Renderer {
     }
   }
 
-  private drawCastleFx(c: Ctx, g: Game, t: number) {
-    // flag
-    c.strokeStyle = '#2a2d36';
-    c.lineWidth = 2.5;
-    line(c, 102, 240, 102, 168);
-    c.fillStyle = '#b8323a';
-    c.beginPath();
-    c.moveTo(103, 170);
-    for (let i = 0; i <= 6; i++) c.lineTo(103 + i * 6, 170 + Math.sin(t * 4 + i * 0.9) * (i * 0.6));
-    for (let i = 6; i >= 0; i--) c.lineTo(103 + i * 6, 190 + Math.sin(t * 4 + i * 0.9 + 0.6) * (i * 0.6));
-    c.closePath();
-    c.fill();
-    c.fillStyle = '#efe6d0';
-    circle(c, 117, 180 + Math.sin(t * 4 + 2) * 1.2, 3.2);
-    // torches
+  private drawCastleFx(c: Ctx, g: Game, t: number, tier: number) {
+    // era flag or blinking bunker beacon
+    if (tier === 3) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+      c.fillStyle = pulse > 0.4 ? '#ff3b3b' : '#6e1919';
+      circle(c, 74, 128, 3.2);
+      if (pulse > 0.4) {
+        c.globalCompositeOperation = 'lighter';
+        const gr = c.createRadialGradient(74, 128, 1, 74, 128, 22);
+        gr.addColorStop(0, 'rgba(255,60,60,0.45)');
+        gr.addColorStop(1, 'rgba(255,60,60,0)');
+        c.fillStyle = gr;
+        c.fillRect(52, 106, 44, 44);
+        c.globalCompositeOperation = 'source-over';
+      }
+    } else {
+      c.strokeStyle = tier === 0 ? '#5c3c20' : tier === 4 ? '#c9a34a' : '#2a2d36';
+      c.lineWidth = 2.5;
+      line(c, 102, 240, 102, 168);
+      c.fillStyle = tier === 0 ? '#5a783b' : tier === 2 ? '#c46a28' : tier === 4 ? '#9e192a' : '#b8323a';
+      c.beginPath();
+      c.moveTo(103, 170);
+      for (let i = 0; i <= 6; i++) c.lineTo(103 + i * 6, 170 + Math.sin(t * 4 + i * 0.9) * (i * 0.6));
+      for (let i = 6; i >= 0; i--) c.lineTo(103 + i * 6, 190 + Math.sin(t * 4 + i * 0.9 + 0.6) * (i * 0.6));
+      c.closePath();
+      c.fill();
+      c.fillStyle = tier === 4 ? '#ffd257' : '#efe6d0';
+      circle(c, 117, 180 + Math.sin(t * 4 + 2) * 1.2, 3.2);
+    }
+    // torches & glowing lights
     {
       const tx = 190;
       const ty = 318;
       c.fillStyle = '#3a2a1c';
       c.fillRect(tx - 1.5, ty - 4, 3, 14);
-      c.fillStyle = '#ffb347';
+      c.fillStyle = tier === 3 ? '#7cf0a8' : '#ffb347';
       poly(c, [tx - 4, ty - 3, tx + Math.sin(t * 11) * 1.5, ty - 14 - Math.sin(t * 13) * 2, tx + 4, ty - 3]);
     }
     c.globalCompositeOperation = 'lighter';
     const fl = 0.85 + Math.sin(t * 12) * 0.08 + Math.sin(t * 7.3) * 0.07;
-    for (const [lx, ly, lr, la] of [[38, 311, 70, 0.26], [84, 311, 70, 0.26], [190, 312, 95, 0.3], [59, 420, 60, 0.12]] as const) {
+    const glowRgb = tier === 3 ? '120,230,175' : tier === 4 ? '255,110,75' : '255,180,80';
+    const lights: readonly [number, number, number, number][] =
+      tier === 3
+        ? [[44, 305, 55, 0.16], [130, 305, 55, 0.16], [190, 312, 85, 0.24]]
+        : [[38, 311, 70, 0.26], [84, 311, 70, 0.26], [190, 312, 95, 0.3], [59, 420, 60, 0.12]];
+    for (const [lx, ly, lr, la] of lights) {
       const gr = c.createRadialGradient(lx, ly, 2, lx, ly, lr * fl);
-      gr.addColorStop(0, `rgba(255,180,80,${la * fl})`);
-      gr.addColorStop(1, 'rgba(255,180,80,0)');
+      gr.addColorStop(0, `rgba(${glowRgb},${la * fl})`);
+      gr.addColorStop(1, `rgba(${glowRgb},0)`);
       c.fillStyle = gr;
       c.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
     }

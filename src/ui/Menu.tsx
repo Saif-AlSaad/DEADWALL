@@ -17,9 +17,11 @@ import { Shop } from './Shop';
 import { useViewport, type Viewport } from './useViewport';
 
 /** A live, self-playing battle behind the menus. */
-function AttractBackground({ vp }: { vp: Viewport }) {
+function AttractBackground({ vp, tier }: { vp: Viewport; tier: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
+  const tierRef = useRef(tier);
+  tierRef.current = tier;
   const ch = Math.max(vp.vh, (vp.vw * 9) / 16);
   const cw = (ch * 16) / 9;
 
@@ -41,7 +43,7 @@ function AttractBackground({ vp }: { vp: Viewport }) {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       game.update(dt);
-      renderer.draw(game, { cursor: false, attract: true });
+      renderer.draw(game, { cursor: false, attract: true, tier: tierRef.current });
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -235,7 +237,7 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink">
-      <AttractBackground vp={vp} />
+      <AttractBackground vp={vp} tier={bastionTier(current)} />
       <div
         className={`absolute inset-0 transition-opacity duration-500 ${
           showGate && !gateExiting

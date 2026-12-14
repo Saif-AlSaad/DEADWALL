@@ -307,14 +307,19 @@ export class Game {
     this.mines = [];
     this.mineLvl = 0;
     this.topUpMines();
-    const title = this.mode === 'campaign' ? `LEVEL ${this.level}` : `WAVE ${this.level}`;
+    const eraStart = this.mode === 'campaign' && (this.level - 1) % 10 === 0;
+    const title = this.mode === 'campaign'
+      ? eraStart
+        ? `LEVEL ${this.level} · ${BASTION_TIERS[this.tier].toUpperCase()}`
+        : `LEVEL ${this.level}`
+      : `WAVE ${this.level}`;
     if (this.wave.boss) {
       this.say(title, `Boss approaching: ${ZOMBIES[this.wave.boss].name}`, 3.4, '#ff6b6b');
     } else if (this.wave.newType) {
       const d = ZOMBIES[this.wave.newType];
       this.say(title, `New threat: ${d.name} — ${d.desc}`, 4.2);
     } else {
-      this.say(title, 'Hold the wall', 2.6);
+      this.say(title, eraStart ? `New scenario: ${BASTION_TIERS[this.tier]}` : 'Hold the wall', 2.6);
     }
     this.sfx('horde');
   }
