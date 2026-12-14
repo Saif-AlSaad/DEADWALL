@@ -26,6 +26,7 @@ function Pill({ children, className = '' }: { children: React.ReactNode; classNa
 interface TopProps {
   hud: Hud;
   portrait: boolean;
+  compact: boolean;
   touch: boolean;
   armoryReady: boolean;
   mode: 'campaign' | 'endless';
@@ -35,7 +36,7 @@ interface TopProps {
   onMute: () => void;
 }
 
-export function HudTop({ hud, portrait, touch, armoryReady, mode, muted, onShop, onPause, onMute }: TopProps) {
+export function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted, onShop, onPause, onMute }: TopProps) {
   const pct = hud.maxHp ? hud.hp / hud.maxHp : 0;
   const hpColor = pct > 0.5 ? '#a6e34b' : pct > 0.25 ? '#ffc94a' : '#e5484d';
   const lowHp = pct <= 0.25 && hud.hp > 0;
@@ -43,26 +44,30 @@ export function HudTop({ hud, portrait, touch, armoryReady, mode, muted, onShop,
   const freshDef = hud.newType ? ZOMBIES[hud.newType] : null;
 
   return (
-    <div className={`flex items-start gap-[0.5rem] p-[0.55rem] ${portrait ? 'flex-wrap' : ''}`}>
+    <div className={`flex items-start gap-[0.5rem] ${compact ? 'px-[0.5rem] py-[0.35rem]' : 'p-[0.55rem]'} ${portrait ? 'flex-wrap' : ''}`}>
       {/* wall integrity */}
-      <div className={`chip pointer-events-auto flex min-w-[11.5rem] flex-col gap-[0.35rem] px-[0.75rem] py-[0.48rem] ${lowHp ? 'pulse-danger border-blood/60' : ''}`}>
-        <div className="flex items-center gap-[0.5rem]">
-          <span className={`flex h-[1.95rem] w-[1.95rem] items-center justify-center rounded-md border ${lowHp ? 'border-blood/40 bg-blood/15 text-blood' : 'border-white/10 bg-white/8 text-bone/90'}`}>
-            <Castle className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
+      <div className={`chip pointer-events-auto flex flex-col ${compact ? 'min-w-[9.8rem] gap-[0.22rem] px-[0.6rem] py-[0.34rem]' : 'min-w-[11.5rem] gap-[0.35rem] px-[0.75rem] py-[0.48rem]'} ${lowHp ? 'pulse-danger border-blood/60' : ''}`}>
+        <div className="flex items-center gap-[0.45rem]">
+          <span className={`flex ${compact ? 'h-[1.65rem] w-[1.65rem]' : 'h-[1.95rem] w-[1.95rem]'} items-center justify-center rounded-md border ${lowHp ? 'border-blood/40 bg-blood/15 text-blood' : 'border-white/10 bg-white/8 text-bone/90'}`}>
+            <Castle className={compact ? 'h-[1rem] w-[1rem]' : 'h-[1.15rem] w-[1.15rem]'} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <div className="text-[0.6rem] font-bold uppercase leading-none tracking-[0.18em] text-bone/50">Wall integrity</div>
-            <div className="mt-[0.15rem] text-[0.98rem] font-bold leading-none tabular-nums" style={{ color: hpColor }}>
+            <div className="text-[0.58rem] font-bold uppercase leading-none tracking-[0.16em] text-bone/50">
+              {compact ? (BASTION_TIERS[hud.tier] ?? 'Wall') : 'Wall integrity'}
+            </div>
+            <div className={`mt-[0.12rem] font-bold leading-none tabular-nums ${compact ? 'text-[0.9rem]' : 'text-[0.98rem]'}`} style={{ color: hpColor }}>
               {hud.hp}
               <span className="text-bone/45"> / {hud.maxHp}</span>
             </div>
           </div>
         </div>
         <Bar value={pct} color={hpColor} glow />
-        <div className="flex items-center gap-[0.32rem] text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-bone/50">
-          <Shield className="h-[0.78rem] w-[0.78rem] text-toxic/75" aria-hidden="true" />
-          {BASTION_TIERS[hud.tier] ?? 'Bastion'}
-        </div>
+        {!compact && (
+          <div className="flex items-center gap-[0.32rem] text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-bone/50">
+            <Shield className="h-[0.78rem] w-[0.78rem] text-toxic/75" aria-hidden="true" />
+            {BASTION_TIERS[hud.tier] ?? 'Bastion'}
+          </div>
+        )}
       </div>
 
       {/* level / wave progress */}

@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { BASTION_TIERS, CAMPAIGN_LEVELS, ZOMBIE_LIST, ZOMBIES, bastionTier, clamp, newProfile, type ZombieId } from '../game/data';
 import { Game } from '../game/engine';
-import { Renderer } from '../game/render';
+import { MOBILE_BATTLE_ZOOM, Renderer } from '../game/render';
 import { bossFor, isBossLevel, newTypeAt, typesAt } from '../game/waves';
 import type { SaveData } from '../game/save';
 import { sound } from '../game/audio';
@@ -48,9 +48,11 @@ function AttractBackground({ vp }: { vp: Viewport }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  const attractZoom = vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1;
+
   useEffect(() => {
-    rendererRef.current?.resize(Math.min(cw, 1600), Math.min(ch, 900));
-  }, [cw, ch]);
+    rendererRef.current?.resize(Math.min(cw, 1600), Math.min(ch, 900), attractZoom);
+  }, [cw, ch, attractZoom]);
 
   return <canvas ref={ref} className="absolute left-0 top-1/2 -translate-y-1/2" style={{ width: cw, height: ch }} aria-hidden="true" />;
 }

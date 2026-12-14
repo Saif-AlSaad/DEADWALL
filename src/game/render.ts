@@ -705,11 +705,24 @@ export interface DrawOpts {
   attract?: boolean;
 }
 
+export const MOBILE_BATTLE_ZOOM = 1.25;
+
+/** Computes uniform world-to-pixel camera transform centered on the active bastion & lane. */
+export function calcCamera(width: number, height: number, zoom = 1) {
+  const k = Math.min(width / W, height / H) * zoom;
+  const visW = width / k;
+  const visH = height / k;
+  const camX = visW >= W ? (W - visW) / 2 : Math.min(48, Math.max(0, (W - visW) * 0.2));
+  const camY = visH >= H ? (H - visH) / 2 : clamp(H - visH - 6, 0, Math.max(0, H - visH));
+  return { k, ox: -camX * k, oy: -camY * k, visW, visH, camX, camY };
+}
+
 export class Renderer {
   private canvas: HTMLCanvasElement;
   private ctx: Ctx;
   private bg: HTMLCanvasElement | null = null;
   private bgKey = '';
+  private zoom = 1;
   private calm = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -717,7 +730,8 @@ export class Renderer {
     this.ctx = canvas.getContext('2d')!;
   }
 
-  resize(cssW: number, cssH: number) {
+  resize(cssW: number, cssH: number, zoom = 1) {
+    this.zoom = zoom;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(2, Math.round(cssW * dpr));
     const h = Math.max(2, Math.round(cssH * dpr));
@@ -728,7 +742,7 @@ export class Renderer {
   }
 
   private ensureBg(k: number, tier: number, padX: number) {
-    const key = `${this.canvas.width}:${this.canvas.height}:${tier}`;
+    const key = `${this.canvas.width}:${this.canvas.height}:${this.zoom}:${tier}`;
     if (key === this.bgKey && this.bg) return;
     this.bgKey = key;
     const b = this.bg ?? document.createElement('canvas');
@@ -742,11 +756,9 @@ export class Renderer {
 
   draw(g: Game, o: DrawOpts) {
     const c = this.ctx;
-    const k = Math.min(this.canvas.width / W, this.canvas.height / H);
-    const ox = (this.canvas.width - W * k) / 2;
-    const oy = (this.canvas.height - H * k) / 2;
-    const padX = Math.max(M, Math.ceil(Math.max(0, ox) / k) + M);
-    const padY = Math.max(M, Math.ceil(Math.max(0, oy) / k) + M);
+    const { k, ox, oy, visW, visH, camX, camY } = calcCamera(this.canvas.width, this.canvas.height, this.zoom);
+    const padX = Math.max(M, Math.ceil(Math.max(0, -camX, camX + visW - W)) + M);
+    const padY = Math.max(M, Math.ceil(Math.max(0, -camY, camY + visH - H)) + M);
     const tier = g.tier;
     this.ensureBg(k, tier, padX);
     const t = g.time;
@@ -771,7 +783,7 @@ export class Renderer {
     this.drawBeams(c, g, t);
     this.drawProjectiles(c, g);
     this.drawFx(c, g);
-    if (g.plane >= 0) this.drawPlane(c, g.plane);
+    if (g.plane >= 0) this.drawPlane(c, g.plane, Math.max(74, camY + 34));
 
     // --- screen-space overlays (no shake)
     c.setTransform(k, 0, 0, k, ox, oy);
@@ -794,7 +806,7 @@ export class Renderer {
       c.fillStyle = rg;
       c.fillRect(-padX, -padY, W + 2 * padX, H + 2 * padY);
     }
-    if (!o.attract) this.drawBanner(c, g);
+    if (!o.attract) this.drawBanner(c, g, camY, visH);
     if (o.cursor && !o.attract) this.drawCursor(c, g);
   }
 
@@ -1193,12 +1205,12 @@ export class Renderer {
     c.globalAlpha = 1;
   }
 
-  private drawPlane(c: Ctx, p: number) {
+  private drawPlane(c: Ctx, p: number, py = 74) {
     const x = -180 + p * 1300;
     c.fillStyle = 'rgba(0,0,0,0.22)';
     ellipse(c, x - 60, 500, 90, 16);
     c.save();
-    c.translate(x, 74);
+    c.translate(x, py);
     c.fillStyle = '#12141c';
     poly(c, [70, 0, 30, -7, -50, -6, -64, -22, -72, -22, -66, 0, -72, 5, -50, 6, 30, 7]);
     poly(c, [10, 0, -22, 34, -34, 34, -16, 0]);
@@ -1208,13 +1220,13 @@ export class Renderer {
     c.restore();
   }
 
-  private drawBanner(c: Ctx, g: Game) {
+  private drawBanner(c: Ctx, g: Game, camY = 0, visH = H) {
     const b = g.banner;
     if (b.t <= 0 || !b.text) return;
     const p = 1 - b.t / b.dur;
     const a = clamp(Math.min(p / 0.1, b.t / 0.45), 0, 1);
     const hh = b.sub ? 104 : 74;
-    const y0 = 96;
+    const y0 = Math.max(96, camY + visH * 0.14);
     c.globalAlpha = a;
     const gr = c.createLinearGradient(0, 0, W, 0);
     gr.addColorStop(0, 'rgba(0,0,0,0)');

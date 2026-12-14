@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState, type PointerEvent as RPointerE
 import { ChevronRight, Coins, Home, Maximize, Play, RotateCcw, Settings, ShoppingCart, Skull, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { CAMPAIGN_LEVELS, H, W, armoryTabReady, clamp, type ItemId, type Profile } from '../game/data';
 import { Game, type Hud, type Result } from '../game/engine';
-import { Renderer } from '../game/render';
+import { MOBILE_BATTLE_ZOOM, Renderer, calcCamera } from '../game/render';
 import { sound } from '../game/audio';
 import { ensureNativeFullscreen, isNativeAndroid, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
 import type { SaveData } from '../game/save';
@@ -87,10 +87,11 @@ export function GameScreen(p: Props) {
 
   const canvasW = vp.portrait ? vp.w : vp.vw;
   const canvasH = vp.portrait ? vp.h : vp.vh;
+  const battleZoom = vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1;
 
   useEffect(() => {
-    rendererRef.current?.resize(canvasW, canvasH);
-  }, [canvasW, canvasH]);
+    rendererRef.current?.resize(canvasW, canvasH, battleZoom);
+  }, [canvasW, canvasH, battleZoom]);
 
   useEffect(() => {
     game.paused = shop || pause || !!result;
@@ -189,12 +190,10 @@ export function GameScreen(p: Props) {
 
   const aim = (e: RPointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const k = Math.min(r.width / W, r.height / H);
-    const ox = (r.width - W * k) / 2;
-    const oy = (r.height - H * k) / 2;
+    const cam = calcCamera(r.width, r.height, battleZoom);
     const touchLift = e.pointerType !== 'mouse' && p.touchAimOffset ? 34 : 0;
-    game.input.x = clamp((e.clientX - r.left - ox) / k, 0, W);
-    game.input.y = clamp((e.clientY - r.top - oy) / k - touchLift, 0, H);
+    game.input.x = clamp((e.clientX - r.left - cam.ox) / cam.k, 0, W);
+    game.input.y = clamp((e.clientY - r.top - cam.oy) / cam.k - touchLift, 0, H);
   };
 
   const quit = () => {
@@ -228,6 +227,7 @@ export function GameScreen(p: Props) {
           <HudTop
             hud={hud}
             portrait={vp.portrait}
+            compact={vp.compact}
             touch={vp.touch}
             armoryReady={armoryReady}
             mode={p.mode}
