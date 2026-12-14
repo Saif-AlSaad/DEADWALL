@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft, ChevronRight, CircleHelp, Coins, Crosshair, Download, Infinity as InfinityIcon, Lock, Maximize, Play, Settings, Shield, ShoppingCart, Skull, Star, Swords, Trash2,
+  ArrowLeft, ChevronRight, CircleHelp, Coins, Crosshair, Infinity as InfinityIcon, Lock, Maximize, Play, Settings, Shield, ShoppingCart, Skull, Star,
   Volume2, VolumeX,
 } from 'lucide-react';
 import { BASTION_TIERS, CAMPAIGN_LEVELS, ZOMBIE_LIST, ZOMBIES, bastionTier, clamp, newProfile, type ZombieId } from '../game/data';
@@ -57,59 +57,29 @@ function AttractBackground({ vp }: { vp: Viewport }) {
   return <canvas ref={ref} className="absolute left-0 top-1/2 -translate-y-1/2" style={{ width: cw, height: ch }} aria-hidden="true" />;
 }
 
-type Accent = 'toxic' | 'blood' | 'gold' | 'bone';
-
-const ACCENT_STYLE: Record<Accent, { icon: string; hover: string }> = {
-  toxic: { icon: 'bg-black/18 text-[#122007]', hover: '' },
-  blood: { icon: 'bg-blood/15 text-blood ring-1 ring-blood/30', hover: 'hover:border-blood/55 hover:bg-blood/10' },
-  gold: { icon: 'bg-gold/15 text-gold ring-1 ring-gold/30', hover: 'hover:border-gold/55 hover:bg-gold/10' },
-  bone: { icon: 'bg-white/8 text-bone/85 ring-1 ring-white/15', hover: 'hover:border-white/45 hover:bg-black/75' },
-};
-
-function MenuButton({
+function MenuRow({
   icon,
   title,
-  sub,
-  primary,
-  accent = 'bone',
-  tile = false,
+  meta,
   onClick,
 }: {
   icon: ReactNode;
   title: string;
-  sub: string;
-  primary?: boolean;
-  accent?: Accent;
-  tile?: boolean;
+  meta?: string;
   onClick: () => void;
 }) {
-  const st = ACCENT_STYLE[primary ? 'toxic' : accent];
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`group flex w-full text-left transition-[transform,background-color,border-color,box-shadow,filter] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:translate-y-[2px] ${
-        tile ? 'flex-col items-start justify-between gap-[0.55rem] rounded-xl border-2 px-[0.85rem] py-[0.75rem]' : 'items-center gap-[0.85rem] rounded-xl border-2 px-[0.95rem] py-[0.75rem]'
-      } ${
-        primary
-          ? 'border-white/25 bg-gradient-to-b from-[#b5f058] to-[#94d436] text-[#122007] shadow-[0_0.28rem_0_#567d1d,0_0.75rem_2rem_rgba(166,227,75,0.22)] hover:brightness-105'
-          : `border-white/12 bg-black/65 text-bone shadow-[0_0.4rem_1.2rem_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md ${st.hover}`
-      }`}
+      className="group flex w-full items-center gap-[0.75rem] px-[0.2rem] py-[0.72rem] text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:py-[0.82rem]"
     >
-      <div className={tile ? 'flex w-full items-center justify-between gap-[0.4rem]' : 'contents'}>
-        <span className={`flex ${tile ? 'h-[2.25rem] w-[2.25rem]' : 'h-[2.7rem] w-[2.7rem]'} shrink-0 items-center justify-center rounded-lg transition-transform duration-150 group-hover:scale-105 ${st.icon}`}>
-          {icon}
-        </span>
-        {tile && (
-          <ChevronRight className={`h-[1.15rem] w-[1.15rem] shrink-0 transition-transform duration-150 group-hover:translate-x-[0.2rem] ${primary ? 'opacity-80' : 'opacity-50 group-hover:opacity-90'}`} />
-        )}
-      </div>
-      <span className={tile ? 'min-w-0 w-full' : 'min-w-0 flex-1'}>
-        <span className={`block font-display leading-none tracking-wide ${tile ? 'text-[1.18rem]' : 'text-[1.32rem]'}`}>{title}</span>
-        <span className={`mt-[0.26rem] block truncate font-medium leading-none ${tile ? 'text-[0.72rem]' : 'text-[0.8rem]'} ${primary ? 'text-[#122007]/80' : 'text-bone/60'}`}>{sub}</span>
-      </span>
-      {!tile && (
-        <ChevronRight className={`h-[1.3rem] w-[1.3rem] shrink-0 transition-transform duration-150 group-hover:translate-x-[0.25rem] ${primary ? 'opacity-80' : 'opacity-50 group-hover:opacity-90'}`} />
-      )}
+      <span className="shrink-0 text-bone/65 transition-colors group-hover:text-bone">{icon}</span>
+      <span className="text-[0.94rem] font-semibold text-bone transition-colors group-hover:text-toxic">{title}</span>
+      {meta && <span className="ml-auto truncate text-[0.78rem] text-bone/45">{meta}</span>}
+      <ChevronRight
+        className={`${meta ? '' : 'ml-auto'} h-[0.95rem] w-[0.95rem] shrink-0 text-bone/40 transition-transform duration-150 group-hover:translate-x-[0.18rem] group-hover:text-bone/80`}
+      />
     </button>
   );
 }
@@ -166,7 +136,6 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'controls' | 'system' | undefined>(undefined);
   const [helpTab, setHelpTab] = useState<'manual' | 'bestiary'>('manual');
-  const [confirmReset, setConfirmReset] = useState(false);
   const current = Math.min(save.unlocked, CAMPAIGN_LEVELS);
   const totalStars = save.stars.reduce((a, b) => a + (b ?? 0), 0);
   const [sel, setSel] = useState(current);
@@ -199,7 +168,6 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
     if (armory) setArmory(false);
     else if (settingsOpen) setSettingsOpen(false);
     else if (help) setHelp(false);
-    else if (confirmReset) setConfirmReset(false);
     else if (view === 'levels') setView('main');
     else exitAndroidApp();
   });
@@ -271,8 +239,8 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
           showGate && !gateExiting
             ? 'bg-[radial-gradient(circle_at_35%_52%,rgba(5,6,11,0.14)_0%,rgba(5,6,11,0.62)_62%,rgba(5,6,11,0.9)_100%)]'
             : vp.portrait
-              ? 'bg-gradient-to-b from-black/40 via-black/70 to-black/95'
-              : 'bg-[radial-gradient(circle_at_25%_50%,transparent_0%,rgba(5,6,11,0.55)_65%),linear-gradient(90deg,rgba(5,6,11,0.12)_0%,rgba(5,6,11,0.62)_52%,rgba(5,6,11,0.96)_86%)]'
+              ? 'bg-gradient-to-b from-black/35 via-black/70 to-black/95'
+              : 'bg-[linear-gradient(90deg,rgba(5,6,11,0.08)_0%,rgba(5,6,11,0.42)_44%,rgba(8,10,12,0.92)_62%,rgba(8,10,12,0.97)_100%)]'
         }`}
       />
 
@@ -356,246 +324,123 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
       {(!showGate || gateExiting) && view === 'main' && (
         <div
           className={`safe-area thin-scroll relative z-10 flex h-full w-full overflow-y-auto ${
-            vp.compact
-              ? 'items-center justify-center px-[1rem] py-[0.65rem]'
-              : vp.portrait
-                ? 'justify-center p-[1.2rem]'
-                : 'justify-end p-[1.2rem] pr-[6vw]'
+            vp.portrait
+              ? 'items-center justify-center p-[1.25rem]'
+              : vp.compact
+                ? 'items-center justify-end px-[1rem] py-[0.55rem] pr-[5vw]'
+                : 'items-center justify-end p-[1.5rem] pr-[7vw]'
           }`}
         >
-          {vp.compact ? (
-            <main className="my-auto grid w-full max-w-[46rem] grid-cols-[minmax(13.5rem,0.9fr)_minmax(18rem,1.25fr)] items-center gap-[1rem]">
-              <section className="flex flex-col gap-[0.55rem]">
-                <div className="inline-flex w-fit items-center gap-[0.4rem] rounded-full border border-gold/30 bg-gold/10 px-[0.6rem] py-[0.18rem] text-[0.64rem] font-bold uppercase tracking-[0.22em] text-gold backdrop-blur-sm">
-                  <Crosshair className="h-[0.72rem] w-[0.72rem]" />
-                  Zombie siege defense
-                </div>
-                {updater.status === 'available' && updater.remote && (
-                  <button
-                    type="button"
-                    onClick={click(() => openSettings('system'))}
-                    className="flex w-full items-center justify-between gap-[0.4rem] rounded-lg border border-gold/45 bg-gold/15 px-[0.65rem] py-[0.34rem] text-left text-[0.7rem] font-bold text-gold transition-colors hover:bg-gold/25"
-                  >
-                    <span className="flex items-center gap-[0.35rem] truncate">
-                      <Download className="h-[0.82rem] w-[0.82rem] shrink-0" />
-                      Update {updater.remote.versionName ? `v${updater.remote.versionName}` : updater.remote.version} available
-                    </span>
-                    <span className="shrink-0 uppercase tracking-wider">Update</span>
-                  </button>
-                )}
-                <h1 className="font-display text-[3.35rem] leading-[0.84] tracking-wide drop-shadow-[0_0.25rem_0_rgba(0,0,0,0.85)]">
-                  DEAD <span className="text-toxic drop-shadow-[0_0_1rem_rgba(166,227,75,0.28)]">WALL</span>
-                </h1>
-                <div className="grid grid-cols-3 gap-[0.35rem]">
-                  <div className="chip flex items-center gap-[0.32rem] px-[0.45rem] py-[0.32rem]">
-                    <Shield className="h-[0.85rem] w-[0.85rem] shrink-0 text-toxic" />
-                    <div className="min-w-0">
-                      <div className="text-[0.52rem] font-bold uppercase leading-none tracking-wider text-bone/45">Frontier</div>
-                      <div className="mt-[0.1rem] text-[0.78rem] font-bold leading-none tabular-nums">{current}/{CAMPAIGN_LEVELS}</div>
-                    </div>
-                  </div>
-                  <div className="chip flex items-center gap-[0.32rem] px-[0.45rem] py-[0.32rem]">
-                    <Star className="h-[0.85rem] w-[0.85rem] shrink-0 fill-gold text-gold" />
-                    <div className="min-w-0">
-                      <div className="text-[0.52rem] font-bold uppercase leading-none tracking-wider text-bone/45">Stars</div>
-                      <div className="mt-[0.1rem] text-[0.78rem] font-bold leading-none tabular-nums text-gold">{totalStars}</div>
-                    </div>
-                  </div>
-                  <div className="chip flex items-center gap-[0.32rem] px-[0.45rem] py-[0.32rem]">
-                    <Coins className="h-[0.85rem] w-[0.85rem] shrink-0 text-gold" />
-                    <div className="min-w-0">
-                      <div className="text-[0.52rem] font-bold uppercase leading-none tracking-wider text-bone/45">Bank</div>
-                      <div className="mt-[0.1rem] truncate text-[0.78rem] font-bold leading-none tabular-nums text-gold">{save.profile.coins.toLocaleString()}</div>
-                    </div>
-                  </div>
-                </div>
-                <footer className="flex flex-wrap items-center gap-[0.38rem]">
-                  <button className="btn btn-ghost px-[0.62rem] py-[0.4rem] text-[0.72rem]" onClick={onMute}>
-                    {save.muted ? <VolumeX className="h-[0.88rem] w-[0.88rem]" /> : <Volume2 className="h-[0.88rem] w-[0.88rem]" />}
-                    {save.muted ? 'Sound off' : 'Sound on'}
-                  </button>
-                  <button className="btn btn-ghost relative px-[0.62rem] py-[0.4rem] text-[0.72rem]" onClick={click(() => openSettings())}>
-                    <Settings className="h-[0.88rem] w-[0.88rem]" />
-                    Settings
-                    {updater.status === 'available' && (
-                      <span className="h-[0.4rem] w-[0.4rem] rounded-full bg-gold shadow-[0_0_0.35rem_#ffc94a]" aria-hidden="true" />
-                    )}
-                  </button>
-                  {!isNativeAndroid() && (
-                    <button className="btn btn-ghost px-[0.58rem] py-[0.4rem] text-[0.72rem]" onClick={toggleFullscreen} title="Fullscreen">
-                      <Maximize className="h-[0.88rem] w-[0.88rem]" />
-                    </button>
-                  )}
-                </footer>
-              </section>
+          <main className={`pop-in my-auto flex w-full flex-col ${vp.compact ? 'max-w-[21.5rem]' : 'max-w-[24rem]'}`}>
+            <header>
+              <h1
+                className={`font-display leading-[0.88] tracking-[0.02em] text-bone drop-shadow-[0_0.25rem_0_rgba(0,0,0,0.8)] ${
+                  vp.compact ? 'text-[3.3rem]' : 'text-[4.4rem]'
+                }`}
+              >
+                DEAD<span className="text-toxic">WALL</span>
+              </h1>
+              <p className={`mt-[0.38rem] leading-snug text-bone/55 ${vp.compact ? 'text-[0.8rem]' : 'text-[0.9rem]'}`}>
+                Hold the wall. Arm up before the next horde.
+              </p>
 
-              <section className="grid grid-cols-2 gap-[0.5rem]">
-                <MenuButton
-                  primary
-                  tile
-                  icon={<Swords className="h-[1.25rem] w-[1.25rem]" />}
-                  title="CAMPAIGN"
-                  sub={`Lv ${current}/${CAMPAIGN_LEVELS} · ${totalStars}★`}
-                  onClick={click(() => setView('levels'))}
-                />
-                <MenuButton
-                  accent="blood"
-                  tile
-                  icon={<InfinityIcon className="h-[1.25rem] w-[1.25rem]" />}
-                  title="ENDLESS"
-                  sub={save.endlessBest > 0 ? `Best: ${save.endlessBest} waves` : 'Survival mode'}
-                  onClick={click(() => {
-                    if (shouldAutoEnterLandscape()) void enterLandscapeFullscreen();
-                    onEndless();
-                  })}
-                />
-                <MenuButton
-                  accent="gold"
-                  tile
-                  icon={<ShoppingCart className="h-[1.25rem] w-[1.25rem]" />}
-                  title="ARMORY"
-                  sub={`${save.profile.coins.toLocaleString()} coins`}
-                  onClick={click(() => setArmory(true))}
-                />
-                <MenuButton
-                  accent="bone"
-                  tile
-                  icon={<CircleHelp className="h-[1.25rem] w-[1.25rem]" />}
-                  title="HOW TO PLAY"
-                  sub="Tips & Bestiary"
-                  onClick={click(() => { setHelpTab('manual'); setHelp(true); })}
-                />
-              </section>
-            </main>
-          ) : (
-            <main className="my-auto flex w-full max-w-[26rem] flex-col gap-[0.65rem]">
-              <header className="mb-[0.45rem]">
-                <div className="inline-flex items-center gap-[0.45rem] rounded-full border border-gold/30 bg-gold/10 px-[0.7rem] py-[0.24rem] text-[0.72rem] font-bold uppercase tracking-[0.26em] text-gold backdrop-blur-sm">
-                  <Crosshair className="h-[0.8rem] w-[0.8rem]" />
-                  Zombie siege defense
-                </div>
-                {updater.status === 'available' && updater.remote && (
-                  <button
-                    type="button"
-                    onClick={click(() => openSettings('system'))}
-                    className="mt-[0.45rem] flex w-full items-center justify-between gap-[0.5rem] rounded-lg border border-gold/45 bg-gold/15 px-[0.75rem] py-[0.42rem] text-left text-[0.76rem] font-bold text-gold transition-colors hover:bg-gold/25"
-                  >
-                    <span className="flex items-center gap-[0.4rem]">
-                      <Download className="h-[0.9rem] w-[0.9rem]" />
-                      Update {updater.remote.versionName ? `v${updater.remote.versionName}` : updater.remote.version} available
-                    </span>
-                    <span className="uppercase tracking-wider">Update</span>
-                  </button>
-                )}
-                <h1 className="mt-[0.55rem] font-display text-[4.8rem] leading-[0.84] tracking-wide drop-shadow-[0_0.3rem_0_rgba(0,0,0,0.85)]">
-                  DEAD
-                  <br />
-                  <span className="text-toxic drop-shadow-[0_0_1.2rem_rgba(166,227,75,0.28)]">WALL</span>
-                </h1>
-                <p className="mt-[0.65rem] max-w-[23rem] text-[0.94rem] leading-snug text-bone/75">
-                  The dead are at the gate. Hold the wall, loot the fallen, and arm up before the next horde.
-                </p>
+              <div className={`flex flex-wrap items-baseline gap-x-[1.15rem] gap-y-[0.2rem] text-bone/45 ${vp.compact ? 'mt-[0.75rem] text-[0.78rem]' : 'mt-[1.05rem] text-[0.84rem]'}`}>
+                <span>
+                  <b className="font-bold tabular-nums text-bone">Level {current}</b> / {CAMPAIGN_LEVELS}
+                </span>
+                <span>
+                  <b className="font-bold tabular-nums text-bone">{totalStars}</b> stars
+                </span>
+                <span>
+                  <b className="font-bold tabular-nums text-bone">{save.profile.coins.toLocaleString()}</b> coins
+                </span>
+              </div>
+            </header>
 
-                <div className="mt-[0.8rem] grid grid-cols-3 gap-[0.45rem]">
-                  <div className="chip flex items-center gap-[0.4rem] px-[0.55rem] py-[0.38rem]">
-                    <Shield className="h-[0.95rem] w-[0.95rem] shrink-0 text-toxic" />
-                    <div className="min-w-0">
-                      <div className="text-[0.58rem] font-bold uppercase leading-none tracking-wider text-bone/45">Frontier</div>
-                      <div className="mt-[0.12rem] text-[0.85rem] font-bold leading-none tabular-nums">{current}/{CAMPAIGN_LEVELS}</div>
-                    </div>
-                  </div>
-                  <div className="chip flex items-center gap-[0.4rem] px-[0.55rem] py-[0.38rem]">
-                    <Star className="h-[0.95rem] w-[0.95rem] shrink-0 fill-gold text-gold" />
-                    <div className="min-w-0">
-                      <div className="text-[0.58rem] font-bold uppercase leading-none tracking-wider text-bone/45">Stars</div>
-                      <div className="mt-[0.12rem] text-[0.85rem] font-bold leading-none tabular-nums text-gold">{totalStars}</div>
-                    </div>
-                  </div>
-                  <div className="chip flex items-center gap-[0.4rem] px-[0.55rem] py-[0.38rem]">
-                    <Coins className="h-[0.95rem] w-[0.95rem] shrink-0 text-gold" />
-                    <div className="min-w-0">
-                      <div className="text-[0.58rem] font-bold uppercase leading-none tracking-wider text-bone/45">Bank</div>
-                      <div className="mt-[0.12rem] truncate text-[0.85rem] font-bold leading-none tabular-nums text-gold">{save.profile.coins.toLocaleString()}</div>
-                    </div>
-                  </div>
-                </div>
-              </header>
+            <button
+              type="button"
+              onClick={click(() => setView('levels'))}
+              className={`group flex w-full items-center justify-between rounded-xl bg-toxic px-[1.2rem] text-left font-bold text-[#122007] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
+                vp.compact ? 'mt-[0.85rem] py-[0.74rem] text-[0.94rem]' : 'mt-[1.1rem] py-[0.92rem] text-[1rem]'
+              }`}
+            >
+              <span>{current === 1 && totalStars === 0 ? 'Start campaign' : 'Continue campaign'}</span>
+              <ChevronRight className="h-[1.05rem] w-[1.05rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
+            </button>
 
-              <MenuButton
-                primary
-                icon={<Swords className="h-[1.4rem] w-[1.4rem]" />}
-                title="CAMPAIGN"
-                sub={`Level ${current} of ${CAMPAIGN_LEVELS} · ${totalStars} stars · boss every 5 levels`}
-                onClick={click(() => setView('levels'))}
-              />
-              <MenuButton
-                accent="blood"
-                icon={<InfinityIcon className="h-[1.4rem] w-[1.4rem]" />}
-                title="ENDLESS"
-                sub={save.endlessBest > 0 ? `Best run: ${save.endlessBest} waves survived` : 'Fresh start. How long can you last?'}
+            <nav className={`divide-y divide-white/10 border-b border-white/10 ${vp.compact ? 'mt-[0.25rem]' : 'mt-[0.45rem]'}`} aria-label="Main menu">
+              <MenuRow
+                icon={<InfinityIcon className="h-[1rem] w-[1rem]" />}
+                title="Endless"
+                meta={save.endlessBest > 0 ? `Best: ${save.endlessBest} waves` : 'Survival'}
                 onClick={click(() => {
                   if (shouldAutoEnterLandscape()) void enterLandscapeFullscreen();
                   onEndless();
                 })}
               />
-              <MenuButton
-                accent="gold"
-                icon={<ShoppingCart className="h-[1.4rem] w-[1.4rem]" />}
-                title="ARMORY"
-                sub={`${save.profile.coins.toLocaleString()} coins to spend`}
+              <MenuRow
+                icon={<ShoppingCart className="h-[1rem] w-[1rem]" />}
+                title="Armory"
+                meta={`${save.profile.coins.toLocaleString()} coins`}
                 onClick={click(() => setArmory(true))}
               />
-              <MenuButton
-                accent="bone"
-                icon={<CircleHelp className="h-[1.4rem] w-[1.4rem]" />}
-                title="HOW TO PLAY"
-                sub="Controls, survival tips & zombie bestiary"
-                onClick={click(() => { setHelpTab('manual'); setHelp(true); })}
+              <MenuRow
+                icon={<CircleHelp className="h-[1rem] w-[1rem]" />}
+                title="How to play"
+                onClick={click(() => {
+                  setHelpTab('manual');
+                  setHelp(true);
+                })}
               />
+            </nav>
 
-              <footer className="mt-[0.35rem] flex flex-wrap items-center gap-[0.45rem] text-[0.82rem]">
-                <button className="btn btn-ghost px-[0.7rem] py-[0.45rem] text-[0.76rem]" onClick={onMute}>
-                  {save.muted ? <VolumeX className="h-[0.95rem] w-[0.95rem]" /> : <Volume2 className="h-[0.95rem] w-[0.95rem]" />}
-                  {save.muted ? 'Sound off' : 'Sound on'}
+            <footer className={`flex items-center justify-between gap-[0.8rem] ${vp.compact ? 'mt-[0.7rem]' : 'mt-[1rem]'}`}>
+              <div className="flex items-center gap-[1rem]">
+                <button
+                  type="button"
+                  onClick={onMute}
+                  aria-label={save.muted ? 'Unmute sound' : 'Mute sound'}
+                  title={save.muted ? 'Sound off' : 'Sound on'}
+                  className="text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  {save.muted ? <VolumeX className="h-[1.05rem] w-[1.05rem]" /> : <Volume2 className="h-[1.05rem] w-[1.05rem]" />}
                 </button>
-                <button className="btn btn-ghost relative px-[0.7rem] py-[0.45rem] text-[0.76rem]" onClick={click(() => openSettings())}>
-                  <Settings className="h-[0.95rem] w-[0.95rem]" />
-                  Settings
+                <button
+                  type="button"
+                  onClick={click(() => openSettings())}
+                  aria-label="Settings"
+                  title="Settings"
+                  className="relative text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  <Settings className="h-[1.05rem] w-[1.05rem]" />
                   {updater.status === 'available' && (
-                    <span className="h-[0.45rem] w-[0.45rem] rounded-full bg-gold shadow-[0_0_0.4rem_#ffc94a]" aria-hidden="true" />
+                    <span className="absolute -right-[0.18rem] -top-[0.18rem] h-[0.38rem] w-[0.38rem] rounded-full bg-gold shadow-[0_0_0.35rem_#ffc94a]" aria-hidden="true" />
                   )}
                 </button>
                 {!isNativeAndroid() && (
-                  <button className="btn btn-ghost px-[0.7rem] py-[0.45rem] text-[0.76rem]" onClick={toggleFullscreen}>
-                    <Maximize className="h-[0.95rem] w-[0.95rem]" />
-                    Fullscreen
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    aria-label="Fullscreen"
+                    title="Fullscreen"
+                    className="text-bone/60 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  >
+                    <Maximize className="h-[1.05rem] w-[1.05rem]" />
                   </button>
                 )}
-                {confirmReset ? (
-                  <span className="ml-auto flex items-center gap-[0.35rem]">
-                    <button
-                      className="btn btn-danger px-[0.7rem] py-[0.45rem] text-[0.76rem]"
-                      onClick={() => {
-                        onReset();
-                        setSel(1);
-                        setConfirmReset(false);
-                      }}
-                    >
-                      Erase everything
-                    </button>
-                    <button className="btn btn-ghost px-[0.7rem] py-[0.45rem] text-[0.76rem]" onClick={() => setConfirmReset(false)}>
-                      Keep
-                    </button>
-                  </span>
-                ) : (
-                  <button className="btn btn-ghost ml-auto px-[0.7rem] py-[0.45rem] text-[0.76rem] text-bone/70 hover:border-blood/40 hover:text-blood" onClick={() => setConfirmReset(true)}>
-                    <Trash2 className="h-[0.95rem] w-[0.95rem]" />
-                    Reset
-                  </button>
-                )}
-              </footer>
-            </main>
-          )}
+              </div>
+
+              {updater.status === 'available' && updater.remote && (
+                <button
+                  type="button"
+                  onClick={click(() => openSettings('system'))}
+                  className="text-[0.78rem] font-medium text-bone/65 underline underline-offset-4 transition-colors hover:text-gold"
+                >
+                  Update available
+                </button>
+              )}
+            </footer>
+          </main>
         </div>
       )}
 
