@@ -134,10 +134,4 @@ For automated signed APK releases, keystore generation (`scripts/create-android-
 
 ### **Saif Al Saad**
 **Software Engineering · Daffodil International University**  
-Dhaka, Bangladesh
-
-[![GitHub Profile](https://img.shields.io/badge/GitHub-Saif--AlSaad-181717?style=flat&logo=github)](https://github.com/Saif-AlSaad)
-[![Email](https://img.shields.io/badge/Email-alsaad15062002%40gmail.com-EA4335?style=flat&logo=gmail&logoColor=white)](mailto:alsaad15062002@gmail.com)
-[![Repository](https://img.shields.io/badge/Repository-DEADWALL-e5484d?style=flat&logo=git)](https://github.com/Saif-AlSaad/DEADWALL)
-
 </div>
