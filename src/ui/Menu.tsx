@@ -137,6 +137,8 @@ const TIPS = [
 interface MenuProps {
   save: SaveData;
   updater: UpdateState;
+  entered: boolean;
+  onEnter: () => void;
   view: 'main' | 'levels';
   setView: (v: 'main' | 'levels') => void;
   onCampaign: (level: number) => void;
@@ -146,8 +148,19 @@ interface MenuProps {
   onReset: () => void;
 }
 
-export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless, onPersist, onMute, onReset }: MenuProps) {
+const EMBERS = [
+  { left: '12%', bottom: '8%', size: '0.28rem', dur: '4.4s', delay: '0s' },
+  { left: '22%', bottom: '4%', size: '0.22rem', dur: '3.6s', delay: '0.8s' },
+  { left: '34%', bottom: '10%', size: '0.32rem', dur: '5.1s', delay: '1.4s' },
+  { left: '48%', bottom: '5%', size: '0.2rem', dur: '3.9s', delay: '0.4s' },
+  { left: '64%', bottom: '9%', size: '0.26rem', dur: '4.7s', delay: '1.9s' },
+  { left: '78%', bottom: '6%', size: '0.22rem', dur: '4.1s', delay: '1.1s' },
+];
+
+export function MenuScreen({ save, updater, entered, onEnter, view, setView, onCampaign, onEndless, onPersist, onMute, onReset }: MenuProps) {
   const vp = useViewport();
+  const [gateExiting, setGateExiting] = useState(false);
+  const gateTimerRef = useRef<number | null>(null);
   const [armory, setArmory] = useState(false);
   const [help, setHelp] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -199,18 +212,143 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
     }
   );
 
+  const handleEnter = () => {
+    if (entered || gateExiting) return;
+    sound.unlock();
+    sound.play('enter');
+    triggerHaptic('medium');
+    if (isNativeAndroid()) {
+      ensureNativeFullscreen();
+    } else if (shouldAutoEnterLandscape()) {
+      void enterLandscapeFullscreen();
+    }
+    setGateExiting(true);
+    gateTimerRef.current = window.setTimeout(() => {
+      onEnter();
+    }, 320);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (gateTimerRef.current !== null) window.clearTimeout(gateTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (entered || gateExiting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleEnter();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const showGate = !entered;
+
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink">
       <AttractBackground vp={vp} />
       <div
-        className={`absolute inset-0 ${
-          vp.portrait
-            ? 'bg-gradient-to-b from-black/40 via-black/70 to-black/95'
-            : 'bg-[radial-gradient(circle_at_25%_50%,transparent_0%,rgba(5,6,11,0.55)_65%),linear-gradient(90deg,rgba(5,6,11,0.12)_0%,rgba(5,6,11,0.62)_52%,rgba(5,6,11,0.96)_86%)]'
+        className={`absolute inset-0 transition-opacity duration-500 ${
+          showGate && !gateExiting
+            ? 'bg-[radial-gradient(circle_at_35%_52%,rgba(5,6,11,0.14)_0%,rgba(5,6,11,0.62)_62%,rgba(5,6,11,0.9)_100%)]'
+            : vp.portrait
+              ? 'bg-gradient-to-b from-black/40 via-black/70 to-black/95'
+              : 'bg-[radial-gradient(circle_at_25%_50%,transparent_0%,rgba(5,6,11,0.55)_65%),linear-gradient(90deg,rgba(5,6,11,0.12)_0%,rgba(5,6,11,0.62)_52%,rgba(5,6,11,0.96)_86%)]'
         }`}
       />
 
-      {view === 'main' && (
+      {showGate && (
+        <div
+          className={`safe-area fixed inset-0 z-30 flex select-none flex-col items-center justify-center overflow-hidden p-[1.2rem] text-center transition-all duration-300 ${
+            gateExiting ? 'pointer-events-none scale-[1.04] opacity-0' : 'cursor-pointer opacity-100'
+          }`}
+          onClick={handleEnter}
+        >
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            {EMBERS.map((e, i) => (
+              <span
+                key={i}
+                className="ember-float absolute rounded-full bg-gold shadow-[0_0_0.65rem_#ff8a2b]"
+                style={
+                  {
+                    left: e.left,
+                    bottom: e.bottom,
+                    width: e.size,
+                    height: e.size,
+                    '--ember-dur': e.dur,
+                    '--ember-delay': e.delay,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          <div className="gate-in relative flex max-w-[34rem] flex-col items-center">
+            <div className="inline-flex items-center gap-[0.45rem] rounded-full border border-gold/35 bg-black/55 px-[0.8rem] py-[0.26rem] text-[0.68rem] font-bold uppercase tracking-[0.28em] text-gold shadow-[0_0.3rem_1rem_rgba(0,0,0,0.45)] backdrop-blur-md">
+              <Crosshair className="h-[0.8rem] w-[0.8rem]" />
+              Zombie siege defense
+            </div>
+
+            <h1
+              className={`mt-[0.7rem] font-display leading-[0.84] tracking-wider drop-shadow-[0_0.35rem_0_rgba(0,0,0,0.88)] ${
+                vp.compact ? 'text-[3.8rem]' : 'text-[4.8rem] sm:text-[6rem]'
+              }`}
+            >
+              DEAD <span className="text-toxic drop-shadow-[0_0_1.6rem_rgba(166,227,75,0.34)]">WALL</span>
+            </h1>
+
+            <p className="mt-[0.55rem] rounded-full border border-white/10 bg-black/45 px-[0.9rem] py-[0.3rem] text-[0.78rem] font-semibold tracking-wide text-bone/85 backdrop-blur-sm sm:text-[0.86rem]">
+              {save.kills > 0
+                ? `Frontier Level ${current}/${CAMPAIGN_LEVELS} · ${totalStars}★ · ${save.kills.toLocaleString()} Zombies Slain`
+                : 'Hold the barricade. Upgrade your arsenal. Survive the night.'}
+            </p>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleEnter();
+              }}
+              className="btn btn-primary gate-beacon mt-[1.3rem] px-[1.9rem] py-[0.88rem] text-[1.02rem] tracking-[0.14em] sm:px-[2.2rem] sm:py-[0.95rem] sm:text-[1.1rem]"
+              autoFocus
+            >
+              <Play className="h-[1.15rem] w-[1.15rem] fill-current" />
+              {vp.touch ? 'Tap to Enter' : 'Click to Enter'}
+            </button>
+
+            {!vp.touch && (
+              <div className="mt-[0.7rem] flex items-center gap-[0.4rem] text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-bone/55">
+                <span>Or press</span>
+                <kbd className="kbd">Space</kbd>
+                <span>/</span>
+                <kbd className="kbd">Enter</kbd>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showGate && !gateExiting && (
+        <button
+          type="button"
+          aria-label={save.muted ? 'Unmute sound' : 'Mute sound'}
+          onClick={() => {
+            sound.unlock();
+            onMute();
+          }}
+          className="btn btn-ghost fixed right-[1rem] top-[1rem] z-40 px-[0.65rem] py-[0.45rem] text-[0.75rem]"
+        >
+          {save.muted ? <VolumeX className="h-[0.95rem] w-[0.95rem]" /> : <Volume2 className="h-[0.95rem] w-[0.95rem]" />}
+          <span className="hidden sm:inline">{save.muted ? 'Sound off' : 'Sound on'}</span>
+        </button>
+      )}
+
+      {(!showGate || gateExiting) && view === 'main' && (
         <div
           className={`safe-area thin-scroll relative z-10 flex h-full w-full overflow-y-auto ${
             vp.compact
@@ -456,7 +594,7 @@ export function MenuScreen({ save, updater, view, setView, onCampaign, onEndless
         </div>
       )}
 
-      {view === 'levels' && (
+      {(!showGate || gateExiting) && view === 'levels' && (
         <div className="safe-area relative z-10 flex h-full w-full items-center justify-center p-[0.7rem] sm:p-[1.2rem]">
           <div className="panel pop-in flex max-h-full w-full max-w-[74rem] flex-col">
             <header className="flex flex-wrap items-center gap-[0.7rem] border-b border-white/10 bg-black/20 px-[1.1rem] py-[0.75rem]">

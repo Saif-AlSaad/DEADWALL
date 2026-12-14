@@ -24,6 +24,7 @@ export default function App() {
   const save = saveRef.current;
 
   const [, bump] = useReducer((x: number) => x + 1, 0);
+  const [entered, setEntered] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [menuView, setMenuView] = useState<'main' | 'levels'>('main');
   const updater = useUpdateState(save.settings.autoUpdate);
@@ -118,6 +119,8 @@ export default function App() {
       <MenuScreen
         save={save}
         updater={updater}
+        entered={entered}
+        onEnter={() => setEntered(true)}
         view={menuView}
         setView={setMenuView}
         onCampaign={startCampaign}
@@ -131,7 +134,7 @@ export default function App() {
           persist();
         }}
       />
-      <LandscapeGate />
+      {entered && <LandscapeGate />}
     </>
   );
 }

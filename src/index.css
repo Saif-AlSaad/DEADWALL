@@ -226,8 +226,53 @@ button {
     box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.55), 0 0.35rem 1.4rem rgba(229, 72, 77, 0.28);
   }
 }
+@keyframes gate-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.95);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes gate-beacon {
+  0%,
+  100% {
+    box-shadow: 0 0.28rem 0 #567d1d, 0 0 1.4rem rgba(166, 227, 75, 0.26);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0.28rem 0 #567d1d, 0 0 2.3rem rgba(166, 227, 75, 0.48);
+    transform: scale(1.018);
+  }
+}
+@keyframes ember-float {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.7);
+  }
+  18% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(2.4rem, -9rem, 0) scale(0.2);
+  }
+}
 .pop-in {
   animation: pop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.gate-in {
+  animation: gate-in 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.gate-beacon {
+  animation: gate-beacon 2.1s ease-in-out infinite;
+}
+.ember-float {
+  animation: ember-float var(--ember-dur, 4s) linear var(--ember-delay, 0s) infinite;
 }
 .tab-fade {
   animation: tab-fade 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -241,6 +286,9 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .pop-in,
+  .gate-in,
+  .gate-beacon,
+  .ember-float,
   .pulse-danger {
     animation: none;
   }

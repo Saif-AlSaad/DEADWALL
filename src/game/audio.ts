@@ -2,7 +2,7 @@
 
 export type SfxName =
   | 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'sniper' | 'minigun' | 'rocket' | 'plasma'
-  | 'turret' | 'mortar' | 'zap' | 'die' | 'explode' | 'coin' | 'wall' | 'reload' | 'buy' | 'deny' | 'click'
+  | 'turret' | 'mortar' | 'zap' | 'die' | 'explode' | 'coin' | 'wall' | 'reload' | 'buy' | 'deny' | 'click' | 'enter'
   | 'win' | 'lose' | 'boss' | 'horde' | 'freeze' | 'heal' | 'spit' | 'jet' | 'throw';
 
 const MIN_GAP: Partial<Record<SfxName, number>> = {
@@ -169,6 +169,12 @@ class SoundSystem {
         break;
       case 'click':
         this.tone(700, 500, 0.04, 'triangle', 0.14);
+        break;
+      case 'enter':
+        this.noise(0.035, 0.28, 'bandpass', 2600, 1900);
+        this.noise(0.045, 0.34, 'bandpass', 1700, 1100, 0.09);
+        this.tone(96, 42, 0.55, 'sine', 0.36, 0.04);
+        this.tone(144, 108, 0.42, 'triangle', 0.12, 0.06);
         break;
       case 'win':
         [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.22, 'triangle', 0.22, i * 0.11));
