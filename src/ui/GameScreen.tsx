@@ -342,50 +342,157 @@ export function GameScreen(p: Props) {
 
       {/* ------------------------------------------------------------ pause */}
       {pause && !shop && !result && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/75 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Paused">
-          <div className="panel pop-in my-auto flex w-full max-w-[24.5rem] flex-col gap-[0.55rem] p-[1.25rem]">
-            <div className="mb-[0.25rem] text-center">
-              <div className="text-[0.66rem] font-bold uppercase tracking-[0.24em] text-bone/45">
-                {p.mode === 'campaign' ? `Level ${p.level}` : `Wave ${hud.level}`}
+        <div
+          className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-[#050606]/78 p-[1rem] backdrop-blur-[6px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Paused"
+        >
+          <div
+            className={`pop-in my-auto flex w-full flex-col rounded-xl border border-white/10 bg-[#0e1110]/96 shadow-[0_1.5rem_4rem_rgba(0,0,0,0.68)] ${
+              vp.compact ? 'max-w-[21.5rem] px-[1.15rem] py-[0.95rem]' : 'max-w-[22.5rem] px-[1.4rem] py-[1.35rem]'
+            }`}
+          >
+            <header>
+              <div className="text-[0.66rem] font-semibold uppercase tracking-[0.2em] text-bone/45">
+                {p.mode === 'campaign' ? `Level ${p.level} · ${hud.tierName}` : `Endless · Wave ${hud.level}`}
               </div>
-              <h2 className="mt-[0.15rem] font-display text-[2.2rem] leading-none tracking-wide">PAUSED</h2>
-            </div>
-            <button className="btn btn-primary text-[1rem]" onClick={() => setPause(false)} autoFocus>
-              <Play className="h-[1.1rem] w-[1.1rem]" />
-              Resume
+              <h2
+                className={`mt-[0.18rem] font-display leading-[0.92] tracking-[0.01em] text-bone ${
+                  vp.compact ? 'text-[2.15rem]' : 'text-[2.55rem]'
+                }`}
+              >
+                PAUSED
+              </h2>
+              <div
+                className={`flex flex-wrap items-baseline gap-x-[1rem] gap-y-[0.15rem] text-bone/45 ${
+                  vp.compact ? 'mt-[0.42rem] text-[0.76rem]' : 'mt-[0.65rem] text-[0.8rem]'
+                }`}
+              >
+                <span>
+                  <b className="font-bold tabular-nums text-bone">
+                    {Math.round(hud.maxHp > 0 ? (hud.hp / hud.maxHp) * 100 : 0)}%
+                  </b>{' '}
+                  wall
+                </span>
+                <span>
+                  <b className="font-bold tabular-nums text-bone">{hud.kills.toLocaleString()}</b> kills
+                </span>
+                <span>
+                  <b className="font-bold tabular-nums text-bone">{p.profile.coins.toLocaleString()}</b> coins
+                </span>
+              </div>
+            </header>
+
+            <button
+              type="button"
+              onClick={() => setPause(false)}
+              autoFocus
+              className={`group flex w-full cursor-pointer items-center justify-between rounded-xl bg-toxic px-[1.15rem] text-left font-bold text-[#122007] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
+                vp.compact ? 'mt-[0.68rem] py-[0.66rem] text-[0.94rem]' : 'mt-[0.95rem] py-[0.8rem] text-[0.98rem]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-[0.55rem]">
+                <Play className="h-[1rem] w-[1rem] fill-current" />
+                Resume
+              </span>
+              <ChevronRight className="h-[1.05rem] w-[1.05rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
             </button>
-            <button className="btn btn-gold text-[1rem]" onClick={openShop}>
-              <ShoppingCart className="h-[1.1rem] w-[1.1rem]" />
-              Armory
-            </button>
-            <button className="btn btn-ghost text-[1rem]" onClick={p.onRetry}>
-              <RotateCcw className="h-[1.1rem] w-[1.1rem]" />
-              Restart
-            </button>
-            <div className={`grid gap-[0.45rem] ${!isNativeAndroid() ? 'grid-cols-3' : 'grid-cols-2'}`}>
-              <button className="btn btn-ghost min-w-0 px-[0.45rem] py-[0.55rem] text-[0.8rem]" onClick={p.onMute}>
-                {p.muted ? <VolumeX className="h-[1rem] w-[1rem] shrink-0" /> : <Volume2 className="h-[1rem] w-[1rem] shrink-0" />}
-                <span className="truncate">{p.muted ? 'Muted' : 'Sound'}</span>
+
+            <nav
+              className={`divide-y divide-white/10 border-b border-white/10 ${vp.compact ? 'mt-[0.18rem]' : 'mt-[0.35rem]'}`}
+              aria-label="Pause actions"
+            >
+              <button
+                type="button"
+                onClick={openShop}
+                className={`group flex w-full cursor-pointer items-center gap-[0.72rem] px-0 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                  vp.compact ? 'py-[0.58rem]' : 'py-[0.72rem]'
+                }`}
+              >
+                <ShoppingCart className="h-[1.05rem] w-[1.05rem] shrink-0 text-bone/65 transition-colors group-hover:text-bone" />
+                <span className="text-[0.94rem] font-semibold text-bone transition-colors group-hover:text-toxic">
+                  Armory
+                </span>
+                {armoryReady && (
+                  <span
+                    className="h-[0.36rem] w-[0.36rem] shrink-0 rounded-full bg-toxic shadow-[0_0_0.35rem_#a6e34b]"
+                    aria-label="Upgrades available"
+                  />
+                )}
+                <span className="ml-auto truncate text-[0.78rem] tabular-nums text-bone/45">
+                  {p.profile.coins.toLocaleString()} coins
+                </span>
+                <ChevronRight className="h-[0.98rem] w-[0.98rem] shrink-0 text-bone/40 transition-transform duration-150 group-hover:translate-x-[0.18rem] group-hover:text-bone/80" />
               </button>
-              <button className="btn btn-ghost min-w-0 px-[0.45rem] py-[0.55rem] text-[0.8rem]" onClick={() => setSettingsOpen(true)}>
-                <Settings className="h-[1rem] w-[1rem] shrink-0" />
-                <span className="truncate">Settings</span>
+
+              <button
+                type="button"
+                onClick={p.onRetry}
+                className={`group flex w-full cursor-pointer items-center gap-[0.72rem] px-0 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                  vp.compact ? 'py-[0.58rem]' : 'py-[0.72rem]'
+                }`}
+              >
+                <RotateCcw className="h-[1.05rem] w-[1.05rem] shrink-0 text-bone/65 transition-colors group-hover:text-bone" />
+                <span className="text-[0.94rem] font-semibold text-bone transition-colors group-hover:text-toxic">
+                  Restart
+                </span>
+                <ChevronRight className="ml-auto h-[0.98rem] w-[0.98rem] shrink-0 text-bone/40 transition-transform duration-150 group-hover:translate-x-[0.18rem] group-hover:text-bone/80" />
               </button>
-              {!isNativeAndroid() && (
-                <button className="btn btn-ghost min-w-0 px-[0.45rem] py-[0.55rem] text-[0.8rem]" onClick={toggleFullscreen}>
-                  <Maximize className="h-[1rem] w-[1rem] shrink-0" />
-                  <span className="truncate">Full</span>
+
+              <button
+                type="button"
+                onClick={quit}
+                className={`group flex w-full cursor-pointer items-center gap-[0.72rem] px-0 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                  vp.compact ? 'py-[0.58rem]' : 'py-[0.72rem]'
+                }`}
+              >
+                <Home className="h-[1.05rem] w-[1.05rem] shrink-0 text-bone/65 transition-colors group-hover:text-bone" />
+                <span className="text-[0.94rem] font-semibold text-bone transition-colors group-hover:text-toxic">
+                  Quit to menu
+                </span>
+                <ChevronRight className="ml-auto h-[0.98rem] w-[0.98rem] shrink-0 text-bone/40 transition-transform duration-150 group-hover:translate-x-[0.18rem] group-hover:text-bone/80" />
+              </button>
+            </nav>
+
+            <footer
+              className={`flex items-center justify-between gap-[0.75rem] ${vp.compact ? 'mt-[0.58rem]' : 'mt-[0.82rem]'}`}
+            >
+              <div className="flex items-center gap-[0.65rem]">
+                <button
+                  type="button"
+                  onClick={p.onMute}
+                  aria-label={p.muted ? 'Unmute sound' : 'Mute sound'}
+                  title={p.muted ? 'Sound off' : 'Sound on'}
+                  className="-m-[0.1rem] cursor-pointer p-[0.35rem] text-bone/65 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  {p.muted ? <VolumeX className="h-[1.12rem] w-[1.12rem]" /> : <Volume2 className="h-[1.12rem] w-[1.12rem]" />}
                 </button>
-              )}
-            </div>
-            <div className="my-[0.15rem] border-t border-white/10" />
-            <button className="btn btn-ghost text-[1rem]" onClick={quit}>
-              <Home className="h-[1.1rem] w-[1.1rem]" />
-              Quit to menu
-            </button>
-            <p className="mt-[0.2rem] text-center text-[0.76rem] leading-snug text-bone/55">
-              {p.mode === 'campaign' ? 'Coins you earned so far are kept if you quit.' : 'Quitting ends this endless run.'}
-            </p>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  aria-label="Settings"
+                  title="Settings"
+                  className="-m-[0.1rem] cursor-pointer p-[0.35rem] text-bone/65 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  <Settings className="h-[1.12rem] w-[1.12rem]" />
+                </button>
+                {!isNativeAndroid() && (
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    aria-label="Toggle fullscreen"
+                    title="Fullscreen"
+                    className="-m-[0.1rem] cursor-pointer p-[0.35rem] text-bone/65 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  >
+                    <Maximize className="h-[1.12rem] w-[1.12rem]" />
+                  </button>
+                )}
+              </div>
+              <span className="truncate text-[0.72rem] text-bone/40">
+                {p.mode === 'campaign' ? 'Coins kept on quit' : 'Ends this endless run'}
+              </span>
+            </footer>
           </div>
         </div>
       )}
