@@ -1,4 +1,4 @@
-import { Bomb, Castle, Coins, Hammer, Pause, Plane, Shield, ShoppingCart, Skull, Snowflake, Volume2, VolumeX } from 'lucide-react';
+import { Bomb, Castle, Coins, Hammer, Pause, Plane, ShoppingCart, Skull, Snowflake, Volume2, VolumeX } from 'lucide-react';
 import { BASTION_TIERS, ITEMS, MAX_LOADOUT, WEAPON_MAP, ZOMBIES, type ItemId, type Profile, type WeaponId } from '../game/data';
 import type { Hud } from '../game/engine';
 import { WeaponIcon, ZombiePortrait } from './icons';
@@ -49,71 +49,70 @@ export function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted
           : `grid grid-cols-[1fr_auto_1fr] items-start gap-[0.5rem] ${compact ? 'px-[0.5rem] py-[0.38rem]' : 'px-[0.7rem] py-[0.58rem]'}`
       }
     >
-      {/* wall integrity */}
+      {/* left spacer keeps watchtower & hero completely unobstructed */}
+      {!portrait && <div aria-hidden="true" />}
+
+      {/* merged Wall Integrity + Level / Wave pill centered in the top bar */}
       <div
-        className={`${surface} pointer-events-auto flex flex-col justify-self-start ${
-          compact ? 'min-w-[9.6rem] gap-[0.26rem] px-[0.62rem] py-[0.4rem]' : 'min-w-[11.6rem] gap-[0.34rem] px-[0.78rem] py-[0.5rem]'
+        title={`${tierName} · Wall ${hud.hp}/${hud.maxHp}`}
+        className={`${surface} pointer-events-auto flex items-center justify-self-center ${
+          portrait
+            ? 'order-last basis-full justify-center gap-[0.75rem] px-[0.8rem] py-[0.44rem]'
+            : compact
+              ? 'gap-[0.65rem] px-[0.75rem] py-[0.38rem]'
+              : 'gap-[0.85rem] px-[0.95rem] py-[0.46rem]'
         } ${lowHp ? 'pulse-danger border-blood/55' : ''}`}
       >
-        <div className="flex items-center gap-[0.5rem]">
+        {/* wall health */}
+        <div className="flex items-center gap-[0.46rem]">
           <span
             className={`flex shrink-0 items-center justify-center rounded-lg border ${
-              compact ? 'h-[1.55rem] w-[1.55rem]' : 'h-[1.85rem] w-[1.85rem]'
-            } ${lowHp ? 'border-blood/40 bg-blood/15 text-blood' : 'border-white/10 bg-white/[0.04] text-bone/80'}`}
+              compact ? 'h-[1.6rem] w-[1.6rem]' : 'h-[1.8rem] w-[1.8rem]'
+            } ${lowHp ? 'border-blood/40 bg-blood/15 text-blood' : 'border-white/10 bg-white/[0.04]'}`}
+            style={lowHp ? undefined : { color: hpColor }}
           >
-            <Castle className={compact ? 'h-[0.9rem] w-[0.9rem]' : 'h-[1.02rem] w-[1.02rem]'} aria-hidden="true" />
+            <Castle className={compact ? 'h-[0.9rem] w-[0.9rem]' : 'h-[1rem] w-[1rem]'} aria-hidden="true" />
           </span>
-          <div className="min-w-0 leading-none">
-            <div className="text-[0.56rem] font-semibold uppercase tracking-[0.16em] text-bone/45">
-              {compact ? tierName : 'Wall integrity'}
+          <div className={`flex flex-col gap-[0.22rem] ${compact ? 'min-w-[5.2rem]' : 'min-w-[6.4rem]'}`}>
+            <div className="flex items-baseline justify-between gap-[0.4rem] leading-none">
+              <span className="text-[0.54rem] font-semibold uppercase tracking-[0.14em] text-bone/45">Wall</span>
+              <span className={`font-bold tabular-nums ${compact ? 'text-[0.78rem]' : 'text-[0.84rem]'}`} style={{ color: hpColor }}>
+                {hud.hp}
+                <span className="font-medium text-bone/38">/{hud.maxHp}</span>
+              </span>
             </div>
-            <div className={`mt-[0.16rem] font-bold tabular-nums ${compact ? 'text-[0.86rem]' : 'text-[0.94rem]'}`} style={{ color: hpColor }}>
-              {hud.hp}
-              <span className="font-semibold text-bone/40"> / {hud.maxHp}</span>
-            </div>
+            <Bar value={pct} color={hpColor} />
           </div>
         </div>
-        <Bar value={pct} color={hpColor} />
-        {!compact && (
-          <div className="flex items-center gap-[0.3rem] text-[0.6rem] font-medium uppercase tracking-[0.14em] text-bone/45">
-            <Shield className="h-[0.72rem] w-[0.72rem] text-toxic/75" aria-hidden="true" />
-            <span>{tierName}</span>
-          </div>
-        )}
-      </div>
 
-      {/* compact centered level / wave pill */}
-      <div
-        className={`${surface} pointer-events-auto flex flex-col items-center justify-self-center ${
-          portrait
-            ? 'order-last basis-full gap-[0.28rem] px-[0.9rem] py-[0.42rem]'
-            : compact
-              ? 'min-w-[10.8rem] gap-[0.24rem] px-[0.95rem] py-[0.36rem]'
-              : 'min-w-[13.5rem] gap-[0.3rem] px-[1.2rem] py-[0.46rem]'
-        }`}
-      >
-        <div className="flex items-baseline gap-[0.45rem]">
-          <span className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-bone/45">{label}</span>
-          <span className={`font-display leading-none tracking-wide text-bone ${compact ? 'text-[1.18rem]' : 'text-[1.35rem]'}`}>
-            {hud.level}
-          </span>
-        </div>
-        <div className="w-full max-w-[12.5rem]">
+        <span className="h-[1.9rem] w-px shrink-0 bg-white/12" aria-hidden="true" />
+
+        {/* level / wave progress */}
+        <div className={`flex flex-col gap-[0.22rem] ${compact ? 'min-w-[6.2rem]' : 'min-w-[7.6rem]'}`}>
+          <div className="flex items-baseline justify-between gap-[0.45rem] leading-none">
+            <span className="inline-flex items-baseline gap-[0.28rem]">
+              <span className="text-[0.54rem] font-semibold uppercase tracking-[0.16em] text-bone/45">
+                {mode === 'campaign' ? 'Lvl' : label}
+              </span>
+              <span className={`font-display leading-none tracking-wide text-bone ${compact ? 'text-[0.96rem]' : 'text-[1.08rem]'}`}>
+                {hud.level}
+              </span>
+            </span>
+            <span className="text-[0.6rem] font-medium leading-none tabular-nums text-bone/48">
+              {hud.state === 'intermission' ? (
+                <span className="font-semibold text-toxic">Cleared</span>
+              ) : (
+                `${hud.remaining} left`
+              )}
+            </span>
+          </div>
           <Bar value={hud.progress} color="#a6e34b" />
-        </div>
-        <div className="text-[0.62rem] font-medium leading-none tabular-nums text-bone/50">
-          {hud.state === 'intermission' ? (
-            <span className="font-semibold text-toxic">Wave cleared</span>
-          ) : (
-            `${hud.remaining} remaining`
-          )}
-          {hud.kills > 0 && <span className="text-bone/35"> · {hud.kills} kills</span>}
         </div>
       </div>
 
       {/* boss bar */}
       {hud.boss && (
-        <div className="pop-in pointer-events-auto fixed left-1/2 top-[4.8rem] z-10 w-[min(28rem,82vw)] -translate-x-1/2 rounded-xl border border-blood/45 bg-[#120b0b]/94 px-[0.85rem] py-[0.5rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] backdrop-blur-[6px]">
+        <div className={`pop-in pointer-events-auto fixed left-1/2 z-10 w-[min(28rem,82vw)] -translate-x-1/2 rounded-xl border border-blood/45 bg-[#120b0b]/94 px-[0.85rem] py-[0.5rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] backdrop-blur-[6px] ${compact ? 'top-[3.9rem]' : 'top-[4.35rem]'}`}>
           <div className="flex items-center justify-between gap-[0.4rem] text-[0.7rem] font-bold uppercase tracking-[0.18em] text-blood">
             <span className="flex items-center gap-[0.4rem]">
               <Skull className="h-[0.95rem] w-[0.95rem]" aria-hidden="true" />
@@ -129,7 +128,7 @@ export function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted
 
       {/* new enemy debut toast */}
       {!hud.boss && freshDef && hud.newType && (
-        <div className="pop-in pointer-events-none fixed left-1/2 top-[4.85rem] z-10 flex max-w-[min(26rem,82vw)] -translate-x-1/2 items-center gap-[0.6rem] rounded-xl border border-toxic/35 bg-[#0e1110]/94 px-[0.75rem] py-[0.42rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] backdrop-blur-[6px]">
+        <div className={`pop-in pointer-events-none fixed left-1/2 z-10 flex max-w-[min(26rem,82vw)] -translate-x-1/2 items-center gap-[0.6rem] rounded-xl border border-toxic/35 bg-[#0e1110]/94 px-[0.75rem] py-[0.42rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] backdrop-blur-[6px] ${compact ? 'top-[3.95rem]' : 'top-[4.4rem]'}`}>
           <ZombiePortrait type={hud.newType} className="h-[2.2rem] w-[2.2rem] shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-[0.4rem]">
