@@ -251,7 +251,7 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
       {showGate && (
         <div
           className={`safe-area fixed inset-0 z-30 flex select-none flex-col items-center justify-center overflow-hidden p-[1.2rem] text-center transition-all duration-300 ${
-            gateExiting ? 'pointer-events-none scale-[1.04] opacity-0' : 'cursor-pointer opacity-100'
+            gateExiting ? 'pointer-events-none scale-[1.03] opacity-0' : 'cursor-pointer opacity-100'
           }`}
           onClick={handleEnter}
         >
@@ -259,7 +259,7 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
             {EMBERS.map((e, i) => (
               <span
                 key={i}
-                className="ember-float absolute rounded-full bg-gold shadow-[0_0_0.65rem_#ff8a2b]"
+                className="ember-float absolute rounded-full bg-gold shadow-[0_0_0.6rem_#ff8a2b]"
                 style={
                   {
                     left: e.left,
@@ -274,25 +274,39 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
             ))}
           </div>
 
-          <div className="gate-in relative flex max-w-[34rem] flex-col items-center">
-            <div className="inline-flex items-center gap-[0.45rem] rounded-full border border-gold/35 bg-black/55 px-[0.8rem] py-[0.26rem] text-[0.68rem] font-bold uppercase tracking-[0.28em] text-gold shadow-[0_0.3rem_1rem_rgba(0,0,0,0.45)] backdrop-blur-md">
-              <Crosshair className="h-[0.8rem] w-[0.8rem]" />
-              Zombie siege defense
+          <div className="gate-in relative flex max-w-[36rem] flex-col items-center">
+            <div className="inline-flex items-center gap-[0.42rem] text-[0.66rem] font-semibold uppercase tracking-[0.28em] text-bone/65 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+              <Crosshair className="h-[0.78rem] w-[0.78rem] text-toxic" />
+              <span>Zombie siege defense</span>
             </div>
 
             <h1
-              className={`mt-[0.7rem] font-display leading-[0.84] tracking-wider drop-shadow-[0_0.35rem_0_rgba(0,0,0,0.88)] ${
-                vp.compact ? 'text-[3.8rem]' : 'text-[4.8rem] sm:text-[6rem]'
+              className={`mt-[0.55rem] whitespace-nowrap font-display leading-[0.88] tracking-[0.02em] text-bone drop-shadow-[0_0.25rem_0_rgba(0,0,0,0.85)] ${
+                vp.compact ? 'text-[3.7rem]' : 'text-[4.6rem] sm:text-[5.8rem]'
               }`}
             >
-              DEAD <span className="text-toxic drop-shadow-[0_0_1.6rem_rgba(166,227,75,0.34)]">WALL</span>
+              DEAD<span className="text-toxic">WALL</span>
             </h1>
 
-            <p className="mt-[0.55rem] rounded-full border border-white/10 bg-black/45 px-[0.9rem] py-[0.3rem] text-[0.78rem] font-semibold tracking-wide text-bone/85 backdrop-blur-sm sm:text-[0.86rem]">
-              {save.kills > 0
-                ? `Frontier Level ${current}/${CAMPAIGN_LEVELS} · ${totalStars}★ · ${save.kills.toLocaleString()} Zombies Slain`
-                : 'Hold the barricade. Upgrade your arsenal. Survive the night.'}
-            </p>
+            <div className={`flex flex-wrap items-baseline justify-center gap-x-[1rem] gap-y-[0.18rem] text-bone/65 drop-shadow-[0_1px_8px_rgba(0,0,0,0.95)] ${vp.compact ? 'mt-[0.45rem] text-[0.8rem]' : 'mt-[0.6rem] text-[0.88rem]'}`}>
+              {save.kills > 0 ? (
+                <>
+                  <span>
+                    <b className="font-bold tabular-nums text-bone">Level {current}</b> / {CAMPAIGN_LEVELS}
+                  </span>
+                  <span className="text-bone/30">·</span>
+                  <span>
+                    <b className="font-bold tabular-nums text-bone">{totalStars}</b> stars
+                  </span>
+                  <span className="text-bone/30">·</span>
+                  <span>
+                    <b className="font-bold tabular-nums text-bone">{save.kills.toLocaleString()}</b> kills
+                  </span>
+                </>
+              ) : (
+                <span>Hold the wall. Survive the night.</span>
+              )}
+            </div>
 
             <button
               type="button"
@@ -300,29 +314,33 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
                 e.stopPropagation();
                 handleEnter();
               }}
-              className="btn btn-primary gate-beacon mt-[1.3rem] px-[1.9rem] py-[0.88rem] text-[1.02rem] tracking-[0.14em] sm:px-[2.2rem] sm:py-[0.95rem] sm:text-[1.1rem]"
-              autoFocus
+              className={`group inline-flex cursor-pointer items-center gap-[0.65rem] rounded-xl bg-toxic font-bold text-[#122007] shadow-[0_0.45rem_1.8rem_rgba(166,227,75,0.22)] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.98] ${
+                vp.compact ? 'mt-[1.1rem] px-[1.5rem] py-[0.72rem] text-[0.94rem]' : 'mt-[1.35rem] px-[1.85rem] py-[0.84rem] text-[0.98rem]'
+              }`}
             >
-              <Play className="h-[1.15rem] w-[1.15rem] fill-current" />
-              {vp.touch ? 'Tap to Enter' : 'Click to Enter'}
+              <Play className="h-[0.98rem] w-[0.98rem] fill-current" />
+              <span>{vp.touch ? 'Tap to enter' : 'Click to enter'}</span>
+              <ChevronRight className="h-[1rem] w-[1rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
             </button>
           </div>
         </div>
       )}
 
       {showGate && !gateExiting && (
-        <button
-          type="button"
-          aria-label={save.muted ? 'Unmute sound' : 'Mute sound'}
-          onClick={() => {
-            sound.unlock();
-            onMute();
-          }}
-          className="btn btn-ghost fixed right-[1rem] top-[1rem] z-40 px-[0.65rem] py-[0.45rem] text-[0.75rem]"
-        >
-          {save.muted ? <VolumeX className="h-[0.95rem] w-[0.95rem]" /> : <Volume2 className="h-[0.95rem] w-[0.95rem]" />}
-          <span className="hidden sm:inline">{save.muted ? 'Sound off' : 'Sound on'}</span>
-        </button>
+        <div className="safe-area pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-end p-[0.75rem]">
+          <button
+            type="button"
+            aria-label={save.muted ? 'Unmute sound' : 'Mute sound'}
+            title={save.muted ? 'Sound off' : 'Sound on'}
+            onClick={() => {
+              sound.unlock();
+              onMute();
+            }}
+            className="pointer-events-auto inline-flex h-[2.4rem] w-[2.4rem] cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#0e1110]/85 text-bone/75 shadow-[0_0.35rem_1.2rem_rgba(0,0,0,0.4)] backdrop-blur-[6px] transition-colors hover:border-white/25 hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          >
+            {save.muted ? <VolumeX className="h-[1.05rem] w-[1.05rem] text-bone/45" /> : <Volume2 className="h-[1.05rem] w-[1.05rem]" />}
+          </button>
+        </div>
       )}
 
       {(!showGate || gateExiting) && view === 'main' && (
