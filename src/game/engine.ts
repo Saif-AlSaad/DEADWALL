@@ -67,7 +67,7 @@ export interface Projectile {
   type: DamageType;
   kind: 'bullet' | 'rocket' | 'plasma';
   pierce: number;
-  hit: number[];
+  hit: number[] | null;
   splash: number;
   maxDist: number;
   dist: number;
@@ -215,6 +215,45 @@ const blank = (): Omit<Zombie, 'id' | 'type' | 'def' | 'x' | 'y' | 'sc' | 'w' | 
   enraged: false, dead: false, summoned: false, spawnT: 0,
 });
 
+/** Earliest intersection parameter t in [0, 1] of segment (x0,y0)->(x1,y1) with AABB, or -1 if none. */
+function segAabb(x0: number, y0: number, x1: number, y1: number, minX: number, minY: number, maxX: number, maxY: number): number {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  let tMin = 0;
+  let tMax = 1;
+  if (dx === 0) {
+    if (x0 < minX || x0 > maxX) return -1;
+  } else {
+    const inv = 1 / dx;
+    let t1 = (minX - x0) * inv;
+    let t2 = (maxX - x0) * inv;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+    }
+    if (t1 > tMin) tMin = t1;
+    if (t2 < tMax) tMax = t2;
+    if (tMin > tMax) return -1;
+  }
+  if (dy === 0) {
+    if (y0 < minY || y0 > maxY) return -1;
+  } else {
+    const inv = 1 / dy;
+    let t1 = (minY - y0) * inv;
+    let t2 = (maxY - y0) * inv;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+    }
+    if (t1 > tMin) tMin = t1;
+    if (t2 < tMax) tMax = t2;
+    if (tMin > tMax) return -1;
+  }
+  return tMin;
+}
+
 export class Game {
   profile: Profile;
   mode: Mode;
@@ -270,6 +309,7 @@ export class Game {
   private attractT = 0;
   private mineLvl = 0;
   private nextId = 1;
+  private hitBuf: { z: Zombie; t: number; hx: number; hy: number }[] = [];
 
   constructor(profile: Profile, mode: Mode, level: number) {
     this.profile = profile;
@@ -668,13 +708,15 @@ export class Game {
     let ax = this.input.x;
     let ay = this.input.y;
     if (this.input.assist) {
-      let bd = 70;
+      let bdSq = 70 * 70;
       for (const z of this.zombies) {
         if (z.dead || z.phased) continue;
         const cy = z.y - z.h * 0.6;
-        const d = Math.hypot(z.x - ax, cy - ay);
-        if (d < bd) {
-          bd = d;
+        const dx = z.x - ax;
+        const dy = cy - ay;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < bdSq) {
+          bdSq = dSq;
           ax = z.x;
           ay = cy;
         }
@@ -714,7 +756,7 @@ export class Game {
       this.projectiles.push({
         x: mx, y: my, dx: Math.cos(a), dy: Math.sin(a), speed: def.speed * rand(0.95, 1.05), dmg, type: def.type,
         kind: id === 'rocket' ? 'rocket' : id === 'plasma' ? 'plasma' : 'bullet',
-        pierce: def.pierce, hit: [], splash: def.splash,
+        pierce: def.pierce, hit: def.pierce > 0 ? [] : null, splash: def.splash,
         maxDist: def.splash ? (ay < HORIZON ? 2500 : Math.max(60, Math.hypot(ax - mx, ay - my))) : 0,
         dist: 0, crit: def.crit, knock: def.knock, hero: true, counted: false, dead: false,
       });
@@ -784,9 +826,12 @@ export class Game {
   private pick(ox: number, oy: number, range: number, mode: 'first' | 'strong'): Zombie | null {
     let best: Zombie | null = null;
     let bv = Infinity;
+    const rangeSq = range * range;
     for (const z of this.zombies) {
       if (z.dead || z.phased || z.spawnT > 0 || z.x > W - 15) continue;
-      if (Math.hypot(z.x - ox, z.y - z.h * 0.5 - oy) > range) continue;
+      const dx = z.x - ox;
+      const dy = z.y - z.h * 0.5 - oy;
+      if (dx * dx + dy * dy > rangeSq) continue;
       const v = mode === 'first' ? z.x : -z.hp;
       if (v < bv) {
         bv = v;
@@ -819,7 +864,7 @@ export class Game {
             t.cd = 1 / st.rate;
             t.flash = 0.05;
             const sp = a + rand(-0.02, 0.02);
-            this.projectiles.push({ x: ox + Math.cos(a) * 26, y: oy + Math.sin(a) * 26, dx: Math.cos(sp), dy: Math.sin(sp), speed: 1500, dmg: st.dmg, type: 'bullet', kind: 'bullet', pierce: 0, hit: [], splash: 0, maxDist: 0, dist: 0, crit: 1, knock: 10, hero: false, counted: true, dead: false });
+            this.projectiles.push({ x: ox + Math.cos(a) * 26, y: oy + Math.sin(a) * 26, dx: Math.cos(sp), dy: Math.sin(sp), speed: 1500, dmg: st.dmg, type: 'bullet', kind: 'bullet', pierce: 0, hit: null, splash: 0, maxDist: 0, dist: 0, crit: 1, knock: 10, hero: false, counted: true, dead: false });
             this.sfx('turret');
           }
           break;
@@ -840,8 +885,12 @@ export class Game {
         case 'frost': {
           if (t.cd > 0) break;
           let any = false;
+          const frostRangeSq = st.range * st.range;
           for (const z of this.zombies) {
-            if (z.dead || Math.hypot(z.x - t.x, (z.y - t.y) * 1.2) > st.range) continue;
+            if (z.dead) continue;
+            const dx = z.x - t.x;
+            const dy = (z.y - t.y) * 1.2;
+            if (dx * dx + dy * dy > frostRangeSq) continue;
             any = true;
             z.slowT = 2.2;
             z.slowAmt = Math.max(z.slowAmt, st.slow);
@@ -872,12 +921,15 @@ export class Game {
             px = cx;
             py = cy;
             let next: Zombie | null = null;
-            let nd = Math.round(190 * 1.1);
+            const chainMax = Math.round(190 * 1.1);
+            let ndSq = chainMax * chainMax;
             for (const z of this.zombies) {
               if (z.dead || z.phased || hit.includes(z) || z.x > W - 15) continue;
-              const d = Math.hypot(z.x - cx, z.y - z.h * 0.55 - cy);
-              if (d < nd) {
-                nd = d;
+              const dx = z.x - cx;
+              const dy = z.y - z.h * 0.55 - cy;
+              const dSq = dx * dx + dy * dy;
+              if (dSq < ndSq) {
+                ndSq = dSq;
                 next = z;
               }
             }
@@ -1152,9 +1204,14 @@ export class Game {
     if (dmg > 0) {
       for (const z of this.zombies) {
         if (z.dead || z.phased) continue;
-        const d = Math.hypot(z.x - x, (z.y - y) * 1.4);
         const rr = r + z.w * 0.4;
-        if (d < rr) this.damage(z, dmg * (1 - (0.55 * d) / rr), 'explosive', { knock: 150 });
+        const dx = z.x - x;
+        const dy = (z.y - y) * 1.4;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < rr * rr) {
+          const d = Math.sqrt(dSq);
+          this.damage(z, dmg * (1 - (0.55 * d) / rr), 'explosive', { knock: 150 });
+        }
       }
     }
     this.explodeFx(x, y, r, style);
@@ -1182,45 +1239,100 @@ export class Game {
   // ----------------------------------------------------------- projectiles
 
   private updateProjectiles(dt: number) {
+    const zombies = this.zombies;
+    const hitBuf = this.hitBuf;
     for (const p of this.projectiles) {
       const total = p.speed * dt;
-      const steps = Math.max(1, Math.ceil(total / 12));
-      const step = total / steps;
-      for (let s = 0; s < steps && !p.dead; s++) {
-        p.x += p.dx * step;
-        p.y += p.dy * step;
-        p.dist += step;
-        if (p.splash && p.dist >= p.maxDist) {
-          this.explode(p.x, p.y, p.splash, p.dmg, 'fire');
-          p.dead = true;
-          break;
-        }
-        for (const z of this.zombies) {
+      const x0 = p.x;
+      const y0 = p.y;
+      let move = total;
+      let reachMax = false;
+      if (p.splash && p.dist + total >= p.maxDist) {
+        move = Math.max(0, p.maxDist - p.dist);
+        reachMax = true;
+      }
+      const x1 = x0 + p.dx * move;
+      const y1 = y0 + p.dy * move;
+      p.dist += move;
+
+      if (p.pierce <= 0) {
+        // Fast path: find earliest hit along segment with zero extra allocations.
+        let bestT = 2;
+        let bestZ: Zombie | null = null;
+        for (let i = 0; i < zombies.length; i++) {
+          const z = zombies[i];
           if (z.dead || z.phased || z.spawnT > 0) continue;
           const hw = z.w * 0.5 + 3;
-          if (p.x < z.x - hw || p.x > z.x + hw || p.y > z.y || p.y < z.y - z.h) continue;
-          if (p.hit.includes(z.id)) continue;
+          const t = segAabb(x0, y0, x1, y1, z.x - hw, z.y - z.h, z.x + hw, z.y);
+          if (t >= 0 && t < bestT) {
+            if (p.hit && p.hit.includes(z.id)) continue;
+            bestT = t;
+            bestZ = z;
+          }
+        }
+        if (bestZ) {
+          const hx = x0 + (x1 - x0) * bestT;
+          const hy = y0 + (y1 - y0) * bestT;
+          p.x = hx;
+          p.y = hy;
           if (p.hero && !p.counted) {
             p.counted = true;
             this.stats.hits++;
           }
           if (p.splash) {
-            this.explode(z.x, z.y, p.splash, p.dmg, 'fire');
-            p.dead = true;
-            break;
+            this.explode(bestZ.x, bestZ.y, p.splash, p.dmg, 'fire');
+          } else {
+            const head = p.crit > 1 && bestZ.type !== 'crawler' && bestZ.y - hy > bestZ.h * 0.74;
+            if (head && p.hero) this.stats.headshots++;
+            this.damage(bestZ, p.dmg * (head ? p.crit : 1), p.type, { crit: head, knock: p.knock });
+            if (bestZ.def.armor && p.type === 'bullet') this.sparks(hx, hy, 3, '#ffe9a3');
+            else this.blood(hx, hy, 3, bestZ.def.blood, bestZ.y);
           }
-          const head = p.crit > 1 && z.type !== 'crawler' && z.y - p.y > z.h * 0.74;
+          p.dead = true;
+        } else {
+          p.x = x1;
+          p.y = y1;
+          if (reachMax && p.splash) {
+            this.explode(p.x, p.y, p.splash, p.dmg, 'fire');
+            p.dead = true;
+          }
+        }
+      } else {
+        // Piercing path: collect all segment hits sorted front-to-back.
+        hitBuf.length = 0;
+        for (let i = 0; i < zombies.length; i++) {
+          const z = zombies[i];
+          if (z.dead || z.phased || z.spawnT > 0) continue;
+          const hw = z.w * 0.5 + 3;
+          const t = segAabb(x0, y0, x1, y1, z.x - hw, z.y - z.h, z.x + hw, z.y);
+          if (t < 0) continue;
+          if (p.hit && p.hit.includes(z.id)) continue;
+          hitBuf.push({ z, t, hx: x0 + (x1 - x0) * t, hy: y0 + (y1 - y0) * t });
+        }
+        if (hitBuf.length > 1) hitBuf.sort((a, b) => a.t - b.t);
+        p.x = x1;
+        p.y = y1;
+        for (let i = 0; i < hitBuf.length; i++) {
+          const { z, hx, hy } = hitBuf[i];
+          if (p.hero && !p.counted) {
+            p.counted = true;
+            this.stats.hits++;
+          }
+          const head = p.crit > 1 && z.type !== 'crawler' && z.y - hy > z.h * 0.74;
           if (head && p.hero) this.stats.headshots++;
           this.damage(z, p.dmg * (head ? p.crit : 1), p.type, { crit: head, knock: p.knock });
-          if (z.def.armor && p.type === 'bullet') this.sparks(p.x, p.y, 3, '#ffe9a3');
-          else this.blood(p.x, p.y, 3, z.def.blood, z.y);
-          p.hit.push(z.id);
+          if (z.def.armor && p.type === 'bullet') this.sparks(hx, hy, 3, '#ffe9a3');
+          else this.blood(hx, hy, 3, z.def.blood, z.y);
+          if (p.hit) p.hit.push(z.id);
           if (p.pierce-- <= 0) {
+            p.x = hx;
+            p.y = hy;
             p.dead = true;
             break;
           }
         }
       }
+
       if (p.kind === 'rocket' && !p.dead && this.particles.length < 600) {
         this.particles.push({ x: p.x - p.dx * 10, y: p.y - p.dy * 10, vx: rand(-10, 10), vy: rand(-20, 0), life: 0.5, max: 0.5, size: 4, color: '#b9b9b9', g: 0, kind: 1, floor: 0 });
       }
