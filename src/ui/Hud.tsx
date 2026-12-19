@@ -130,7 +130,7 @@ export const HudTop = memo(function HudTop({ hud, portrait, compact, touch, armo
       {/* new enemy debut toast */}
       {!hud.boss && freshDef && hud.newType && (
         <div className={`pop-in pointer-events-none fixed left-1/2 z-10 flex max-w-[min(26rem,82vw)] -translate-x-1/2 items-center gap-[0.6rem] rounded-xl border border-toxic/35 bg-[#0e1110]/95 px-[0.75rem] py-[0.42rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] ${compact ? 'top-[3.95rem]' : 'top-[4.4rem]'}`}>
-          <ZombiePortrait type={hud.newType} className="h-[2.2rem] w-[2.2rem] shrink-0" />
+          <ZombiePortrait type={hud.newType} res={96} className="h-[2.2rem] w-[2.2rem] shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-[0.4rem]">
               <span className="rounded bg-toxic/15 px-[0.32rem] py-[0.06rem] text-[0.54rem] font-bold uppercase tracking-wider text-toxic">

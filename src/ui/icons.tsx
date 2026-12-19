@@ -3,31 +3,113 @@ import type { TrapId, TurretId, WeaponId, ZombieId } from '../game/data';
 import { drawPortrait, drawTrap, drawTurret } from '../game/render';
 import { drawWeaponFit } from '../game/weaponArt';
 
-export function WeaponIcon({ id, className, dim }: { id: WeaponId; className?: string; dim?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+const TICK_MS = 50; // ~20 FPS for decorative preview canvases
+type TickerCb = (t: number) => void;
+
+const tickerCbs = new Set<TickerCb>();
+let tickerRaf = 0;
+let tickerStart = 0;
+let tickerLast = 0;
+
+function runTicker(now: number) {
+  if (tickerCbs.size === 0) {
+    tickerRaf = 0;
+    return;
+  }
+  if (now - tickerLast >= TICK_MS) {
+    tickerLast = now;
+    const t = (now - tickerStart) / 1000;
+    tickerCbs.forEach((cb) => cb(t));
+  }
+  tickerRaf = requestAnimationFrame(runTicker);
+}
+
+function subscribeTicker(cb: TickerCb): () => void {
+  tickerCbs.add(cb);
+  if (!tickerRaf) {
+    tickerStart = performance.now();
+    tickerLast = tickerStart - TICK_MS;
+    tickerRaf = requestAnimationFrame(runTicker);
+  }
+  return () => {
+    tickerCbs.delete(cb);
+    if (tickerCbs.size === 0 && tickerRaf) {
+      cancelAnimationFrame(tickerRaf);
+      tickerRaf = 0;
+    }
+  };
+}
+
+/** Shared hook: draws once immediately, then animates on the shared 20 FPS ticker only while visible. */
+function usePreviewCanvas(
+  ref: React.RefObject<HTMLCanvasElement | null>,
+  draw: (cv: HTMLCanvasElement, c: CanvasRenderingContext2D, t: number) => void,
+  animated: boolean,
+  deps: readonly unknown[]
+) {
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
-    const c = cv.getContext('2d')!;
-    const animated = !dim && (id === 'minigun' || id === 'plasma') && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const renderFrame = (t: number) => {
+    const c = cv.getContext('2d');
+    if (!c) return;
+
+    const render = (t: number) => {
       c.setTransform(1, 0, 0, 1, 0, 0);
-      c.clearRect(0, 0, cv.width, cv.height);
-      drawWeaponFit(c, id, cv.width, cv.height, 0.03, t);
+      draw(cv, c, t);
     };
-    if (!animated) {
-      renderFrame(0.3);
+
+    const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!animated || reduced) {
+      render(1.2);
       return;
     }
-    let raf = 0;
-    const t0 = performance.now();
-    const frame = (now: number) => {
-      renderFrame((now - t0) / 1000);
-      raf = requestAnimationFrame(frame);
+
+    render(0.3);
+    let unsub: (() => void) | null = null;
+    const start = () => {
+      if (!unsub) unsub = subscribeTicker(render);
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [id, dim]);
+    const stop = () => {
+      if (unsub) {
+        unsub();
+        unsub = null;
+      }
+    };
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          const vis = entries[0]?.isIntersecting ?? true;
+          if (vis) start();
+          else stop();
+        },
+        { rootMargin: '64px' }
+      );
+      obs.observe(cv);
+      return () => {
+        stop();
+        obs.disconnect();
+      };
+    }
+
+    start();
+    return stop;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
+export function WeaponIcon({ id, className, dim }: { id: WeaponId; className?: string; dim?: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const animated = !dim && (id === 'minigun' || id === 'plasma');
+  usePreviewCanvas(
+    ref,
+    (cv, c, t) => {
+      c.clearRect(0, 0, cv.width, cv.height);
+      drawWeaponFit(c, id, cv.width, cv.height, 0.03, t);
+    },
+    animated,
+    [id, dim]
+  );
   return <canvas ref={ref} width={384} height={160} className={`${className ?? ''} ${dim ? 'opacity-45 grayscale' : ''}`} aria-hidden="true" />;
 }
 
@@ -41,85 +123,46 @@ const TURRET_FIT: Record<TurretId, { x: number; y: number; s: number; aim: boole
 
 export function TurretIcon({ id, level, className }: { id: TurretId; level: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const cv = ref.current;
-    if (!cv) return;
-    const c = cv.getContext('2d')!;
-    const fit = TURRET_FIT[id];
-    const lv = Math.max(1, level);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const renderFrame = (t: number) => {
-      c.setTransform(1, 0, 0, 1, 0, 0);
+  const fit = TURRET_FIT[id];
+  const lv = Math.max(1, level);
+  usePreviewCanvas(
+    ref,
+    (cv, c, t) => {
       c.clearRect(0, 0, cv.width, cv.height);
       c.setTransform(fit.s, 0, 0, fit.s, 0, 0);
-      const angle = fit.aim && !reduced ? -0.22 + Math.sin(t * 1.4) * 0.16 : -0.22;
+      const angle = fit.aim ? -0.22 + Math.sin(t * 1.4) * 0.16 : -0.22;
       drawTurret(c, id, fit.x / fit.s, fit.y / fit.s, lv, angle, 0, t);
-    };
-    if (reduced) {
-      renderFrame(1.2);
-      return;
-    }
-    let raf = 0;
-    const t0 = performance.now();
-    const frame = (now: number) => {
-      renderFrame((now - t0) / 1000);
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [id, level]);
+    },
+    true,
+    [id, level]
+  );
   return <canvas ref={ref} width={384} height={224} className={className} aria-hidden="true" />;
 }
 
 export function TrapIcon({ id, className }: { id: TrapId; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const cv = ref.current;
-    if (!cv) return;
-    const c = cv.getContext('2d')!;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const renderFrame = (t: number) => {
-      c.setTransform(1, 0, 0, 1, 0, 0);
+  usePreviewCanvas(
+    ref,
+    (cv, c, t) => {
       c.clearRect(0, 0, cv.width, cv.height);
       c.setTransform(6.8, 0, 0, 6.8, 0, 0);
       drawTrap(c, id, cv.width / 13.6, (cv.height * 0.65) / 6.8, t);
-    };
-    if (reduced) {
-      renderFrame(1.2);
-      return;
-    }
-    let raf = 0;
-    const t0 = performance.now();
-    const frame = (now: number) => {
-      renderFrame((now - t0) / 1000);
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [id]);
+    },
+    true,
+    [id]
+  );
   return <canvas ref={ref} width={384} height={224} className={className} aria-hidden="true" />;
 }
 
-export function ZombiePortrait({ type, className }: { type: ZombieId; className?: string }) {
+export function ZombiePortrait({ type, className, res = 224 }: { type: ZombieId; className?: string; res?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const cv = ref.current;
-    if (!cv) return;
-    const c = cv.getContext('2d')!;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      drawPortrait(c, type, cv.width, cv.height, 1.2);
-      return;
-    }
-    let raf = 0;
-    const t0 = performance.now();
-    const frame = (now: number) => {
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      drawPortrait(c, type, cv.width, cv.height, (now - t0) / 1000);
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [type]);
-  return <canvas ref={ref} width={320} height={320} className={className} aria-hidden="true" />;
+  usePreviewCanvas(
+    ref,
+    (cv, c, t) => {
+      drawPortrait(c, type, cv.width, cv.height, t);
+    },
+    true,
+    [type, res]
+  );
+  return <canvas ref={ref} width={res} height={res} className={className} aria-hidden="true" />;
 }
