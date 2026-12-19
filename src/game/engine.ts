@@ -235,6 +235,7 @@ export class Game {
   particles: Particle[] = [];
   texts: FloatText[] = [];
   decals: Decal[] = [];
+  decalSeq = 0;
   rings: Ring[] = [];
   bolts: Bolt[] = [];
   corpses: Corpse[] = [];
@@ -1128,6 +1129,7 @@ export class Game {
     }
     this.blood(z.x, z.y - z.h * 0.5, z.def.boss ? 40 : 9, z.def.blood, z.y);
     this.decals.push({ x: z.x + rand(-6, 6), y: z.y + rand(-2, 3), r: (10 + Math.random() * 8) * z.sc, color: z.def.blood, rot: Math.random() * 3 });
+    this.decalSeq++;
     if (this.decals.length > 90) this.decals.shift();
     this.corpses.push({ z, t: 0 });
     if (this.corpses.length > 45) this.corpses.shift();
@@ -1173,6 +1175,7 @@ export class Game {
       this.smoke(x, y - 10, 6);
     }
     this.decals.push({ x, y, r: r * 0.45, color: acid ? '#3d4a16' : '#15120f', rot: Math.random() * 3 });
+    this.decalSeq++;
     if (this.decals.length > 90) this.decals.shift();
   }
 

@@ -6,7 +6,7 @@ import {
   TURRET_IDS, TURRET_SLOT, TURRET_X, clamp,
 } from './data';
 import type { Game, Zombie } from './engine';
-import { TAU, circle, ellipse, line, metal, poly, rr, shade, srand, vgrad, type Ctx } from './gfx';
+import { TAU, circle, ellipse, glowSprite, line, metal, poly, rr, shade, srand, vgrad, type Ctx } from './gfx';
 import { drawZombie } from './zombieArt';
 import { drawTurret } from './turretArt';
 import { GUN_ART, drawWeapon } from './weaponArt';
@@ -974,6 +974,11 @@ export class Renderer {
   private ctx: Ctx;
   private bg: HTMLCanvasElement | null = null;
   private bgKey = '';
+  private decalCanvas: HTMLCanvasElement | null = null;
+  private decalCtx: Ctx | null = null;
+  private decalGame: Game | null = null;
+  private decalSeqSeen = 0;
+  private trenchGlowGrad: CanvasGradient | null = null;
   private vigGrad: CanvasGradient | null = null;
   private dangerGrad: CanvasGradient | null = null;
   private sortedZombies: Zombie[] = [];
@@ -998,8 +1003,58 @@ export class Renderer {
     }
   }
 
-  private ensureBg(k: number, tier: number, padX: number) {
-    const key = `${this.canvas.width}:${this.canvas.height}:${this.zoom}:${tier}`;
+  private paintStaticTraps(c: Ctx, wireLv: number, trenchLv: number) {
+    const y0 = TRAP_Y0;
+    const y1 = TRAP_Y1;
+    if (trenchLv > 0) {
+      // Scorched earth rim + reinforced steel trench walls + charred iron grates
+      c.fillStyle = '#181412';
+      rr(c, TRENCH_X0 - 2, y0 - 2, TRENCH_X1 - TRENCH_X0 + 4, y1 - y0 + 4, 10);
+      c.fillStyle = '#4c525c';
+      rr(c, TRENCH_X0 + 1, y0 + 1, TRENCH_X1 - TRENCH_X0 - 2, y1 - y0 - 2, 8);
+      c.fillStyle = '#120d0a';
+      rr(c, TRENCH_X0 + 5, y0 + 5, TRENCH_X1 - TRENCH_X0 - 10, y1 - y0 - 10, 6);
+      c.strokeStyle = '#36322f';
+      c.lineWidth = 1.5;
+      for (let gx = TRENCH_X0 + 10; gx <= TRENCH_X1 - 10; gx += 6) line(c, gx, y0 + 6, gx, y1 - 6);
+      for (let gy = y0 + 14; gy <= y1 - 10; gy += 16) line(c, TRENCH_X0 + 6, gy, TRENCH_X1 - 6, gy);
+    }
+    if (wireLv > 0) {
+      const rows = Math.min(4, 2 + Math.floor(wireLv / 2));
+      for (let i = 0; i < rows; i++) {
+        const wx = WIRE_X0 + 8 + (i * (WIRE_X1 - WIRE_X0 - 16)) / Math.max(1, rows - 1);
+        c.fillStyle = '#23201c';
+        rr(c, wx - 7, y0 - 2, 14, y1 - y0 + 4, 6);
+        c.fillStyle = '#38322a';
+        rr(c, wx - 5, y0, 10, y1 - y0, 5);
+        for (let py = y0 + 12; py < y1 - 8; py += 52) {
+          c.strokeStyle = '#1b1714';
+          c.lineWidth = 3.0;
+          line(c, wx - 5, py + 3, wx + 5, py - 11);
+          line(c, wx + 5, py + 3, wx - 5, py - 11);
+          c.strokeStyle = '#5c4b3f';
+          c.lineWidth = 1.6;
+          line(c, wx - 5, py + 3, wx + 5, py - 11);
+          line(c, wx + 5, py + 3, wx - 5, py - 11);
+        }
+        for (let cy = y0 + 6; cy <= y1 - 6; cy += 7.5) {
+          c.strokeStyle = 'rgba(18,20,24,0.85)';
+          c.lineWidth = 1.8;
+          c.beginPath();
+          c.ellipse(wx, cy - 3, 6.2, 4.6, 0.2, 0, TAU);
+          c.stroke();
+          c.strokeStyle = '#8b939e';
+          c.lineWidth = 0.9;
+          c.beginPath();
+          c.ellipse(wx, cy - 3, 6.2, 4.6, 0.2, 0, TAU);
+          c.stroke();
+        }
+      }
+    }
+  }
+
+  private ensureBg(k: number, tier: number, padX: number, wireLv: number, trenchLv: number) {
+    const key = `${this.canvas.width}:${this.canvas.height}:${this.zoom}:${tier}:${wireLv}:${trenchLv}`;
     if (key === this.bgKey && this.bg) return;
     this.bgKey = key;
     const b = this.bg ?? document.createElement('canvas');
@@ -1008,6 +1063,7 @@ export class Renderer {
     const c = b.getContext('2d')!;
     c.setTransform(k, 0, 0, k, padX * k, M * k);
     paintBackground(c, tier, padX);
+    this.paintStaticTraps(c, wireLv, trenchLv);
     this.bg = b;
   }
 
@@ -1017,7 +1073,7 @@ export class Renderer {
     const padX = Math.max(M, Math.ceil(Math.max(0, -camX, camX + visW - W)) + M);
     const padY = Math.max(M, Math.ceil(Math.max(0, -camY, camY + visH - H)) + M);
     const tier = o.tier ?? g.tier;
-    this.ensureBg(k, tier, padX);
+    this.ensureBg(k, tier, padX, g.profile.defenses.wire, g.profile.defenses.trench);
     const t = g.time;
     const sh = this.calm ? 0 : Math.min(g.shake, 12);
     const sx = sh ? (Math.random() - 0.5) * sh * 1.3 : 0;
@@ -1076,19 +1132,37 @@ export class Renderer {
   }
 
   private drawDecals(c: Ctx, g: Game) {
-    c.globalAlpha = 0.62;
-    c.globalCompositeOperation = 'multiply';
-    for (const d of g.decals) {
-      c.fillStyle = d.color;
-      c.beginPath();
-      c.ellipse(d.x, d.y, d.r, d.r * 0.42, 0, 0, TAU);
-      c.fill();
-      c.beginPath();
-      c.ellipse(d.x + Math.cos(d.rot) * d.r * 0.8, d.y + Math.sin(d.rot) * d.r * 0.3, d.r * 0.4, d.r * 0.18, 0, 0, TAU);
-      c.fill();
+    if (!this.decalCanvas) {
+      const dc = document.createElement('canvas');
+      dc.width = W;
+      dc.height = H;
+      this.decalCanvas = dc;
+      this.decalCtx = dc.getContext('2d')!;
     }
-    c.globalCompositeOperation = 'source-over';
-    c.globalAlpha = 1;
+    const dc = this.decalCtx!;
+    if (this.decalGame !== g || g.decalSeq < this.decalSeqSeen) {
+      this.decalGame = g;
+      this.decalSeqSeen = 0;
+      dc.clearRect(0, 0, W, H);
+    }
+    const fresh = g.decalSeq - this.decalSeqSeen;
+    if (fresh > 0) {
+      const start = Math.max(0, g.decals.length - fresh);
+      dc.globalAlpha = 0.55;
+      for (let i = start; i < g.decals.length; i++) {
+        const d = g.decals[i];
+        dc.fillStyle = d.color;
+        dc.beginPath();
+        dc.ellipse(d.x, d.y, d.r, d.r * 0.42, 0, 0, TAU);
+        dc.fill();
+        dc.beginPath();
+        dc.ellipse(d.x + Math.cos(d.rot) * d.r * 0.8, d.y + Math.sin(d.rot) * d.r * 0.3, d.r * 0.4, d.r * 0.18, 0, 0, TAU);
+        dc.fill();
+      }
+      dc.globalAlpha = 1;
+      this.decalSeqSeen = g.decalSeq;
+    }
+    if (this.decalSeqSeen > 0) c.drawImage(this.decalCanvas, 0, 0, W, H);
   }
 
   private drawTraps(c: Ctx, g: Game, t: number) {
@@ -1096,78 +1170,29 @@ export class Renderer {
     const y0 = TRAP_Y0;
     const y1 = TRAP_Y1;
     if (D.trench > 0) {
-      // Scorched earth rim + reinforced steel trench walls + charred iron grates
-      c.fillStyle = '#181412';
-      rr(c, TRENCH_X0 - 2, y0 - 2, TRENCH_X1 - TRENCH_X0 + 4, y1 - y0 + 4, 10);
-      c.fillStyle = '#4c525c';
-      rr(c, TRENCH_X0 + 1, y0 + 1, TRENCH_X1 - TRENCH_X0 - 2, y1 - y0 - 2, 8);
-      c.fillStyle = '#120d0a';
-      rr(c, TRENCH_X0 + 5, y0 + 5, TRENCH_X1 - TRENCH_X0 - 10, y1 - y0 - 10, 6);
-
-      c.strokeStyle = '#36322f';
-      c.lineWidth = 1.5;
-      for (let gx = TRENCH_X0 + 10; gx <= TRENCH_X1 - 10; gx += 6) line(c, gx, y0 + 6, gx, y1 - 6);
-      for (let gy = y0 + 14; gy <= y1 - 10; gy += 16) line(c, TRENCH_X0 + 6, gy, TRENCH_X1 - 6, gy);
-
       c.save();
       c.globalCompositeOperation = 'lighter';
-      const gl = c.createLinearGradient(TRENCH_X0 - 38, 0, TRENCH_X1 + 38, 0);
-      gl.addColorStop(0, 'rgba(255,110,30,0)');
-      gl.addColorStop(0.5, `rgba(255,120,35,${0.16 + Math.sin(t * 7) * 0.03})`);
-      gl.addColorStop(1, 'rgba(255,110,30,0)');
-      c.fillStyle = gl;
+      if (!this.trenchGlowGrad) {
+        const gl = c.createLinearGradient(TRENCH_X0 - 38, 0, TRENCH_X1 + 38, 0);
+        gl.addColorStop(0, 'rgba(255,110,30,0)');
+        gl.addColorStop(0.5, 'rgba(255,120,35,1)');
+        gl.addColorStop(1, 'rgba(255,110,30,0)');
+        this.trenchGlowGrad = gl;
+      }
+      c.globalAlpha = 0.16 + Math.sin(t * 7) * 0.03;
+      c.fillStyle = this.trenchGlowGrad;
       c.fillRect(TRENCH_X0 - 38, y0 - 18, TRENCH_X1 - TRENCH_X0 + 76, y1 - y0 + 28);
 
       const n = 3 + D.trench;
+      const flameSp = glowSprite('rgba(255,245,180,0.9)', 'rgba(255,130,30,0.65)', 'rgba(200,35,0,0)', 48);
+      c.globalAlpha = 0.9;
       for (let y = y0 + 16; y < y1 - 4; y += 13) {
         const f = 0.65 + 0.35 * Math.sin(t * 10 + y * 0.65);
         const fh = (n + 10) * f + 6;
         const fx = (TRENCH_X0 + TRENCH_X1) / 2 + Math.sin(t * 8 + y * 0.4) * 3.5;
-        const fg = c.createRadialGradient(fx, y - 2, 1, fx, y - fh * 0.45, fh * 1.15);
-        fg.addColorStop(0, 'rgba(255,245,180,0.9)');
-        fg.addColorStop(0.45, 'rgba(255,130,30,0.68)');
-        fg.addColorStop(1, 'rgba(200,35,0,0)');
-        c.fillStyle = fg;
-        poly(c, [fx - 7.5, y + 1, fx, y - fh * 1.25, fx + 7.5, y + 1]);
+        c.drawImage(flameSp, fx - fh * 0.6, y - fh * 1.18, fh * 1.2, fh * 1.38);
       }
       c.restore();
-    }
-    if (D.wire > 0) {
-      const rows = Math.min(4, 2 + Math.floor(D.wire / 2));
-      for (let i = 0; i < rows; i++) {
-        const wx = WIRE_X0 + 8 + (i * (WIRE_X1 - WIRE_X0 - 16)) / Math.max(1, rows - 1);
-        // Dirt & gravel berm
-        c.fillStyle = '#23201c';
-        rr(c, wx - 7, y0 - 2, 14, y1 - y0 + 4, 6);
-        c.fillStyle = '#38322a';
-        rr(c, wx - 5, y0, 10, y1 - y0, 5);
-
-        // Rusted iron X-frame pickets
-        for (let py = y0 + 12; py < y1 - 8; py += 52) {
-          c.strokeStyle = '#1b1714';
-          c.lineWidth = 3.0;
-          line(c, wx - 5, py + 3, wx + 5, py - 11);
-          line(c, wx + 5, py + 3, wx - 5, py - 11);
-          c.strokeStyle = '#5c4b3f';
-          c.lineWidth = 1.6;
-          line(c, wx - 5, py + 3, wx + 5, py - 11);
-          line(c, wx + 5, py + 3, wx - 5, py - 11);
-        }
-
-        // Layered concertina razor-wire coils
-        for (let cy = y0 + 6; cy <= y1 - 6; cy += 7.5) {
-          c.strokeStyle = 'rgba(18,20,24,0.85)';
-          c.lineWidth = 1.8;
-          c.beginPath();
-          c.ellipse(wx, cy - 3, 6.2, 4.6, 0.2, 0, TAU);
-          c.stroke();
-          c.strokeStyle = '#8b939e';
-          c.lineWidth = 0.9;
-          c.beginPath();
-          c.ellipse(wx, cy - 3, 6.2, 4.6, 0.2, 0, TAU);
-          c.stroke();
-        }
-      }
     }
     for (let i = 0; i < g.mines.length; i++) {
       const m = g.mines[i];
@@ -1195,11 +1220,7 @@ export class Renderer {
       circle(c, 74, 128, 3.2);
       if (pulse > 0.4) {
         c.globalCompositeOperation = 'lighter';
-        const gr = c.createRadialGradient(74, 128, 1, 74, 128, 22);
-        gr.addColorStop(0, 'rgba(255,60,60,0.45)');
-        gr.addColorStop(1, 'rgba(255,60,60,0)');
-        c.fillStyle = gr;
-        c.fillRect(52, 106, 44, 44);
+        c.drawImage(glowSprite('rgba(255,60,60,0.45)', undefined, 'rgba(255,60,60,0)', 48), 52, 106, 44, 44);
         c.globalCompositeOperation = 'source-over';
       }
     } else {
@@ -1228,17 +1249,17 @@ export class Renderer {
     c.globalCompositeOperation = 'lighter';
     const fl = 0.85 + Math.sin(t * 12) * 0.08 + Math.sin(t * 7.3) * 0.07;
     const glowRgb = tier === 3 ? '120,230,175' : tier === 4 ? '255,110,75' : '255,180,80';
+    const lightSp = glowSprite(`rgba(${glowRgb},1)`, undefined, `rgba(${glowRgb},0)`, 64);
     const lights: readonly [number, number, number, number][] =
       tier === 3
         ? [[44, 305, 55, 0.16], [130, 305, 55, 0.16], [190, 312, 85, 0.24]]
         : [[38, 311, 70, 0.26], [84, 311, 70, 0.26], [190, 312, 95, 0.3], [59, 420, 60, 0.12]];
     for (const [lx, ly, lr, la] of lights) {
-      const gr = c.createRadialGradient(lx, ly, 2, lx, ly, lr * fl);
-      gr.addColorStop(0, `rgba(${glowRgb},${la * fl})`);
-      gr.addColorStop(1, `rgba(${glowRgb},0)`);
-      c.fillStyle = gr;
-      c.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
+      const rr2 = lr * fl;
+      c.globalAlpha = la * fl;
+      c.drawImage(lightSp, lx - rr2, ly - rr2, rr2 * 2, rr2 * 2);
     }
+    c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
     // battle damage (crack geometry cached until crack count changes)
     const hp = clamp(g.baseHp / g.baseMax, 0, 1);
@@ -1456,12 +1477,8 @@ export class Renderer {
         c.globalCompositeOperation = 'lighter';
         c.globalAlpha = a * 0.8;
         if (p.size > 18) {
-          const gr = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 1.25);
-          gr.addColorStop(0, '#fff6d8');
-          gr.addColorStop(0.3, p.color);
-          gr.addColorStop(1, 'rgba(0,0,0,0)');
-          c.fillStyle = gr;
-          circle(c, p.x, p.y, p.size * 1.25);
+          const rad = p.size * 1.25;
+          c.drawImage(glowSprite('#fff6d8', p.color, 'rgba(0,0,0,0)', 64), p.x - rad, p.y - rad, rad * 2, rad * 2);
         } else {
           c.fillStyle = p.color;
           circle(c, p.x, p.y, p.size);
@@ -1493,9 +1510,8 @@ export class Renderer {
       const a = clamp(tx.life / (tx.max * 0.5), 0, 1);
       c.globalAlpha = a;
       c.font = `700 ${tx.size}px ${UI_FONT}`;
-      c.lineWidth = 3;
-      c.strokeStyle = 'rgba(0,0,0,0.8)';
-      c.strokeText(tx.text, tx.x, tx.y);
+      c.fillStyle = 'rgba(0,0,0,0.82)';
+      c.fillText(tx.text, tx.x + 1, tx.y + 1);
       c.fillStyle = tx.color;
       c.fillText(tx.text, tx.x, tx.y);
     }

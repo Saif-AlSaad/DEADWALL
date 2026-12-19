@@ -82,3 +82,23 @@ export function metal(c: Ctx, y0: number, y1: number, base: string) {
     [1, shade(base, -38)],
   ]);
 }
+
+const glowCache = new Map<string, HTMLCanvasElement>();
+/** Cached offscreen radial gradient sprite to avoid per-frame gradient allocations. */
+export function glowSprite(inner: string, mid?: string, outer = 'rgba(0,0,0,0)', size = 64): HTMLCanvasElement {
+  const key = `${inner}|${mid ?? ''}|${outer}|${size}`;
+  const hit = glowCache.get(key);
+  if (hit) return hit;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const g = cv.getContext('2d')!;
+  const r = size / 2;
+  const gr = g.createRadialGradient(r, r, r * 0.04, r, r, r);
+  gr.addColorStop(0, inner);
+  if (mid) gr.addColorStop(0.48, mid);
+  gr.addColorStop(1, outer);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, size, size);
+  glowCache.set(key, cv);
+  return cv;
+}

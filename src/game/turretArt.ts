@@ -2,7 +2,7 @@
 // Drop-in replacement matching ./data and ./gfx exports.
 
 import type { TrapId, TurretId } from './data';
-import { circle, ellipse, hgrad, line, metal, poly, rr, shade, vgrad, type Ctx } from './gfx';
+import { circle, ellipse, glowSprite, hgrad, line, metal, poly, rr, shade, vgrad, type Ctx } from './gfx';
 
 const OD = '#535b3d';
 const OD_DARK = '#363c27';
@@ -11,14 +11,8 @@ const STEEL = '#5a626e';
 const GUNMETAL = '#343942';
 
 function groundShadow(c: Ctx, rx: number, ry: number, oy = 1) {
-  c.save();
-  const g = c.createRadialGradient(0, oy, rx * 0.15, 0, oy, rx);
-  g.addColorStop(0, 'rgba(0,0,0,0.62)');
-  g.addColorStop(0.65, 'rgba(0,0,0,0.28)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = g;
-  ellipse(c, 0, oy, rx, ry);
-  c.restore();
+  const sp = glowSprite('rgba(0,0,0,0.62)', 'rgba(0,0,0,0.28)', 'rgba(0,0,0,0)', 48);
+  c.drawImage(sp, -rx, oy - ry, rx * 2, ry * 2);
 }
 
 function rivet(c: Ctx, x: number, y: number, r = 0.75) {
@@ -260,13 +254,9 @@ export function drawTurret(
       if (flash > 0) {
         c.save();
         c.globalCompositeOperation = 'lighter';
+        const flashSp = glowSprite('rgba(255,245,200,0.95)', 'rgba(255,180,75,0.6)', 'rgba(255,110,30,0)', 48);
         for (const by of barrelYs) {
-          const g = c.createRadialGradient(36, by, 1, 38, by, 15);
-          g.addColorStop(0, 'rgba(255,245,200,0.95)');
-          g.addColorStop(0.35, 'rgba(255,180,75,0.65)');
-          g.addColorStop(1, 'rgba(255,110,30,0)');
-          c.fillStyle = g;
-          circle(c, 38, by, 15);
+          c.drawImage(flashSp, 38 - 15, by - 15, 30, 30);
 
           c.fillStyle = 'rgba(255,225,135,0.95)';
           poly(c, [35.5, by - 4.2, 51, by, 35.5, by + 4.2, 39.5, by]);
@@ -285,11 +275,8 @@ export function drawTurret(
       // Ambient cryo aura
       c.save();
       c.globalCompositeOperation = 'lighter';
-      const aura = c.createRadialGradient(0, -34, 4, 0, -34, 30);
-      aura.addColorStop(0, `rgba(120,225,255,${0.26 * pulse})`);
-      aura.addColorStop(1, 'rgba(80,190,255,0)');
-      c.fillStyle = aura;
-      circle(c, 0, -34, 30);
+      c.globalAlpha = 0.26 * Math.min(1.5, pulse);
+      c.drawImage(glowSprite('rgba(120,225,255,1)', undefined, 'rgba(80,190,255,0)', 64), -30, -64, 60, 60);
       c.restore();
 
       // Base mounting flange
@@ -399,12 +386,8 @@ export function drawTurret(
       // Glowing cryo emitter core
       c.save();
       c.globalCompositeOperation = 'lighter';
-      const dishGlow = c.createRadialGradient(0, -60.5, 1, 0, -60.5, 14);
-      dishGlow.addColorStop(0, `rgba(210,252,255,${0.95 * Math.min(1, pulse + 0.25)})`);
-      dishGlow.addColorStop(0.5, `rgba(95,225,255,${0.48 * pulse})`);
-      dishGlow.addColorStop(1, 'rgba(60,190,255,0)');
-      c.fillStyle = dishGlow;
-      circle(c, 0, -60.5, 14);
+      c.globalAlpha = Math.min(1, pulse + 0.2);
+      c.drawImage(glowSprite('rgba(210,252,255,0.95)', 'rgba(95,225,255,0.48)', 'rgba(60,190,255,0)', 48), -14, -74.5, 28, 28);
       c.restore();
       break;
     }
@@ -497,12 +480,7 @@ export function drawTurret(
       if (flash > 0) {
         c.save();
         c.globalCompositeOperation = 'lighter';
-        const blast = c.createRadialGradient(17, -43, 2, 18, -45, 18);
-        blast.addColorStop(0, 'rgba(255,245,205,0.95)');
-        blast.addColorStop(0.45, 'rgba(255,175,70,0.65)');
-        blast.addColorStop(1, 'rgba(255,95,20,0)');
-        c.fillStyle = blast;
-        circle(c, 18, -45, 18);
+        c.drawImage(glowSprite('rgba(255,245,205,0.95)', 'rgba(255,175,70,0.65)', 'rgba(255,95,20,0)', 48), 0, -63, 36, 36);
         c.restore();
       }
       break;
@@ -571,12 +549,10 @@ export function drawTurret(
       const glow = flash > 0 ? 0.85 : 0.34 + Math.sin(time * 9) * 0.1;
       c.save();
       c.globalCompositeOperation = 'lighter';
-      const corona = c.createRadialGradient(0, -65.5, 2, 0, -65.5, flash > 0 ? 22 : 16);
-      corona.addColorStop(0, `rgba(175,230,255,${glow})`);
-      corona.addColorStop(0.55, `rgba(75,165,255,${glow * 0.55})`);
-      corona.addColorStop(1, 'rgba(40,120,255,0)');
-      c.fillStyle = corona;
-      circle(c, 0, -65.5, flash > 0 ? 22 : 16);
+      const cr = flash > 0 ? 22 : 16;
+      c.globalAlpha = glow;
+      c.drawImage(glowSprite('rgba(175,230,255,1)', 'rgba(75,165,255,0.55)', 'rgba(40,120,255,0)', 48), -cr, -65.5 - cr, cr * 2, cr * 2);
+      c.globalAlpha = 1;
 
       const arcCount = flash > 0 ? 3 : 2;
       for (let a = 0; a < arcCount; a++) {
@@ -673,12 +649,9 @@ export function drawTurret(
       c.save();
       c.globalCompositeOperation = 'lighter';
       const glowR = flash > 0 ? 13 : 7.5 + Math.sin(time * 10) * 1.1;
-      const lensGlow = c.createRadialGradient(25.2, -0.2, 0.8, 25.2, -0.2, glowR);
-      lensGlow.addColorStop(0, `rgba(255,215,215,${0.95 * charge})`);
-      lensGlow.addColorStop(0.35, `rgba(255,55,65,${0.72 * charge})`);
-      lensGlow.addColorStop(1, 'rgba(255,20,30,0)');
-      c.fillStyle = lensGlow;
-      circle(c, 25.2, -0.2, glowR);
+      c.globalAlpha = charge;
+      c.drawImage(glowSprite('rgba(255,215,215,0.95)', 'rgba(255,55,65,0.68)', 'rgba(255,20,30,0)', 48), 25.2 - glowR, -0.2 - glowR, glowR * 2, glowR * 2);
+      c.globalAlpha = 1;
       c.restore();
 
       c.fillStyle = '#ff9ea3';
@@ -796,15 +769,11 @@ export function drawTrap(c: Ctx, id: TrapArtId, x: number, y: number, time: numb
       // Animated roaring flames & embers
       c.save();
       c.globalCompositeOperation = 'lighter';
+      const flameSp = glowSprite('rgba(255,245,180,0.95)', 'rgba(255,130,30,0.72)', 'rgba(200,35,0,0)', 48);
       for (let i = 0; i < 6; i++) {
         const fx = -13 + i * 5.2 + Math.sin(time * 9 + i * 2) * 1.1;
         const fh = 11 + Math.sin(time * 13 + i * 1.9) * 3.5;
-        const fg = c.createRadialGradient(fx, 2, 1, fx, -fh * 0.35, fh);
-        fg.addColorStop(0, 'rgba(255,245,180,0.95)');
-        fg.addColorStop(0.45, 'rgba(255,130,30,0.75)');
-        fg.addColorStop(1, 'rgba(200,35,0,0)');
-        c.fillStyle = fg;
-        poly(c, [fx - 4.2, 4.5, fx, -fh, fx + 4.2, 4.5]);
+        c.drawImage(flameSp, fx - fh * 0.55, 4.5 - fh * 1.25, fh * 1.1, fh * 1.35);
       }
       c.restore();
       break;

@@ -9,7 +9,7 @@
 //   Final boss:      'overlord'
 // ---------------------------------------------------------------------------
 import { clamp, ZOMBIES, type ZombieId } from './data';
-import { circle, ellipse, line, poly, rr, shade, type Ctx } from './gfx';
+import { circle, ellipse, glowSprite, line, poly, rr, shade, type Ctx } from './gfx';
 
 type Col = (s: string) => string;
 
@@ -1796,11 +1796,9 @@ export function drawZombie(
 
   if (shadow) {
     const rx = (z.type === 'crawler' ? 25 : L.bulk * 1.05) * z.sc;
-    const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
-    g.addColorStop(0, L.floating ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.48)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g;
-    ellipse(c, 0, 0, rx, 5.2 * z.sc);
+    const ry = 5.2 * z.sc;
+    const sp = glowSprite(L.floating ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.48)', undefined, 'rgba(0,0,0,0)', 48);
+    c.drawImage(sp, -rx, -ry, rx * 2, ry * 2);
   }
 
   if (rot) c.rotate(rot);
