@@ -418,6 +418,15 @@ export class Game {
     return bastionTier(this.mode === 'campaign' ? this.level : this.level);
   }
 
+  /** Zero-allocation reload progress (0..1) for the equipped weapon, or -1 if not reloading. */
+  equippedReload(): number {
+    const id = this.profile.equipped;
+    const s = this.slots[id];
+    if (s.reloadT <= 0) return -1;
+    const st = weaponStats(id, this.profile.weapons[id]);
+    return 1 - s.reloadT / (st.reload * (1 - 0.08 * this.profile.base.reload));
+  }
+
   hud(): Hud {
     const id = this.profile.equipped;
     const st = weaponStats(id, this.profile.weapons[id]);

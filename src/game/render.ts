@@ -16,6 +16,10 @@ export { drawTrap, drawTurret } from './turretArt';
 const M = 16; // background bleed margin so screen shake never shows an edge
 const UI_FONT = '"Chakra Petch", system-ui, sans-serif';
 const DISPLAY_FONT = '"Black Ops One", Impact, sans-serif';
+const SLOT_TOP = Math.min(...TURRET_IDS.map((id) => TURRET_SLOT[id]));
+const SLOT_BOT = Math.max(...TURRET_IDS.map((id) => TURRET_SLOT[id]));
+const TRAP_Y0 = Math.min(LANE_TOP - 16, SLOT_TOP - 20);
+const TRAP_Y1 = Math.max(LANE_BOTTOM + 14, SLOT_BOT + 20);
 
 // ============================================================== BACKGROUND
 
@@ -970,6 +974,11 @@ export class Renderer {
   private ctx: Ctx;
   private bg: HTMLCanvasElement | null = null;
   private bgKey = '';
+  private vigGrad: CanvasGradient | null = null;
+  private dangerGrad: CanvasGradient | null = null;
+  private sortedZombies: Zombie[] = [];
+  private crackCount = -1;
+  private crackPaths: number[][] = [];
   private zoom = 1;
   private calm = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -1036,10 +1045,13 @@ export class Renderer {
     // --- screen-space overlays (no shake)
     c.setTransform(k, 0, 0, k, ox, oy);
     c.globalAlpha = 1;
-    const vg = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, Math.max(W, H) * 0.95);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.5)');
-    c.fillStyle = vg;
+    if (!this.vigGrad) {
+      const vg = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, Math.max(W, H) * 0.95);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.5)');
+      this.vigGrad = vg;
+    }
+    c.fillStyle = this.vigGrad;
     c.fillRect(-padX, -padY, W + 2 * padX, H + 2 * padY);
     if (g.freezeFx > 0) {
       c.fillStyle = `rgba(165,225,255,${(g.freezeFx / 0.6) * 0.35})`;
@@ -1047,12 +1059,17 @@ export class Renderer {
     }
     const hpPct = g.baseHp / g.baseMax;
     if (!o.attract && hpPct < 0.35 && g.state !== 'won') {
-      const a = (0.35 - Math.max(0, hpPct)) * 1.3 * (0.7 + Math.sin(t * 6) * 0.3);
-      const rg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, Math.max(W, H) * 0.9);
-      rg.addColorStop(0, 'rgba(255,0,0,0)');
-      rg.addColorStop(1, `rgba(255,20,20,${clamp(a, 0, 0.55)})`);
-      c.fillStyle = rg;
+      const a = clamp((0.35 - Math.max(0, hpPct)) * 1.3 * (0.7 + Math.sin(t * 6) * 0.3), 0, 0.55);
+      if (!this.dangerGrad) {
+        const rg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, Math.max(W, H) * 0.9);
+        rg.addColorStop(0, 'rgba(255,0,0,0)');
+        rg.addColorStop(1, 'rgba(255,20,20,1)');
+        this.dangerGrad = rg;
+      }
+      c.globalAlpha = a;
+      c.fillStyle = this.dangerGrad;
       c.fillRect(-padX, -padY, W + 2 * padX, H + 2 * padY);
+      c.globalAlpha = 1;
     }
     if (!o.attract) this.drawBanner(c, g, camY, visH);
     if (o.cursor && !o.attract) this.drawCursor(c, g);
@@ -1076,10 +1093,8 @@ export class Renderer {
 
   private drawTraps(c: Ctx, g: Game, t: number) {
     const D = g.profile.defenses;
-    const slotTop = Math.min(...TURRET_IDS.map((id) => TURRET_SLOT[id]));
-    const slotBot = Math.max(...TURRET_IDS.map((id) => TURRET_SLOT[id]));
-    const y0 = Math.min(LANE_TOP - 16, slotTop - 20);
-    const y1 = Math.max(LANE_BOTTOM + 14, slotBot + 20);
+    const y0 = TRAP_Y0;
+    const y1 = TRAP_Y1;
     if (D.trench > 0) {
       // Scorched earth rim + reinforced steel trench walls + charred iron grates
       c.fillStyle = '#181412';
@@ -1225,23 +1240,32 @@ export class Renderer {
       c.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
     }
     c.globalCompositeOperation = 'source-over';
-    // battle damage
+    // battle damage (crack geometry cached until crack count changes)
     const hp = clamp(g.baseHp / g.baseMax, 0, 1);
     const cracks = Math.floor((1 - hp) * 9);
-    if (cracks > 0) {
+    if (cracks !== this.crackCount) {
+      this.crackCount = cracks;
+      this.crackPaths.length = 0;
       const r = srand(99);
-      c.strokeStyle = 'rgba(10,8,8,0.75)';
-      c.lineWidth = 1.6;
       for (let i = 0; i < cracks; i++) {
         let cx = WALL_X - 2 - r() * 10;
         let cy = 340 + r() * 350;
-        c.beginPath();
-        c.moveTo(cx, cy);
+        const pts = [cx, cy];
         for (let j = 0; j < 5; j++) {
           cx -= 4 + r() * 8;
           cy += (r() - 0.5) * 18;
-          c.lineTo(cx, cy);
+          pts.push(cx, cy);
         }
+        this.crackPaths.push(pts);
+      }
+    }
+    if (this.crackPaths.length > 0) {
+      c.strokeStyle = 'rgba(10,8,8,0.75)';
+      c.lineWidth = 1.6;
+      for (const pts of this.crackPaths) {
+        c.beginPath();
+        c.moveTo(pts[0], pts[1]);
+        for (let j = 2; j < pts.length; j += 2) c.lineTo(pts[j], pts[j + 1]);
         c.stroke();
       }
     }
@@ -1259,9 +1283,14 @@ export class Renderer {
       if (z.hitFlash > 0) z.hitFlash = 0;
       drawZombie(c, z, 0, (p * Math.PI) / 2, a * 0.9, false);
     }
-    const list = g.zombies.slice().sort((a, b) => a.y - b.y);
+    const list = this.sortedZombies;
+    list.length = 0;
+    for (let i = 0; i < g.zombies.length; i++) {
+      const z = g.zombies[i];
+      if (!z.dead) list.push(z);
+    }
+    list.sort((a, b) => a.y - b.y);
     for (const z of list) {
-      if (z.dead) continue;
       drawZombie(c, z, t);
       this.drawStatus(c, z);
     }
@@ -1538,9 +1567,9 @@ export class Renderer {
     }
     c.fillStyle = '#ff4d4d';
     circle(c, x, y, 2.2);
-    const hd = g.hud();
-    if (hd.reload >= 0) {
-      const f = hd.reload;
+    const reload = g.equippedReload();
+    if (reload >= 0) {
+      const f = reload;
       c.strokeStyle = 'rgba(0,0,0,0.6)';
       c.lineWidth = 6;
       c.beginPath();

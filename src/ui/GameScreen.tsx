@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { ChevronRight, Coins, Home, Maximize, Play, RotateCcw, Settings, ShoppingCart, Skull, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { CAMPAIGN_LEVELS, H, W, armoryTabReady, clamp, type ItemId, type Profile } from '../game/data';
 import { Game, type Hud, type Result } from '../game/engine';
@@ -77,7 +77,7 @@ export function GameScreen(p: Props) {
       acc += dt;
       if (acc >= 0.1) {
         acc = 0;
-        setHud(game.hud());
+        if (!game.paused) setHud(game.hud());
       }
       raf = requestAnimationFrame(frame);
     };
@@ -211,7 +211,10 @@ export function GameScreen(p: Props) {
   const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
   const lost = result && !result.won;
   const finalWin = result?.won && p.level >= CAMPAIGN_LEVELS;
-  const armoryReady = Object.values(armoryTabReady(p.profile)).some(Boolean);
+  const armoryReady = useMemo(
+    () => Object.values(armoryTabReady(p.profile)).some(Boolean),
+    [p.profile, hud.coins, shop]
+  );
   const lowWall = hud.maxHp > 0 && hud.hp > 0 && hud.hp <= hud.maxHp * 0.25 && !pause && !shop && !result;
 
   return (
@@ -270,7 +273,7 @@ export function GameScreen(p: Props) {
           />
 
           {hud.state === 'intermission' && !result && (
-            <div className="pop-in absolute left-1/2 top-[34%] flex -translate-x-1/2 flex-col items-center gap-[0.55rem] rounded-xl border border-white/10 bg-[#0e1110]/94 px-[1.35rem] py-[1rem] text-center shadow-[0_1.2rem_3rem_rgba(0,0,0,0.62)] backdrop-blur-[6px]">
+            <div className="pop-in absolute left-1/2 top-[34%] flex -translate-x-1/2 flex-col items-center gap-[0.55rem] rounded-xl border border-white/10 bg-[#0e1110]/96 px-[1.35rem] py-[1rem] text-center shadow-[0_1.2rem_3rem_rgba(0,0,0,0.62)]">
               <div className="text-[0.64rem] font-semibold uppercase tracking-[0.22em] text-toxic">
                 Wave cleared
               </div>
@@ -299,7 +302,7 @@ export function GameScreen(p: Props) {
           )}
 
           {hint && !vp.portrait && (
-            <div className="pointer-events-none absolute bottom-[4.9rem] left-1/2 flex -translate-x-1/2 items-center gap-[0.55rem] whitespace-nowrap rounded-xl border border-white/10 bg-[#0e1110]/88 px-[0.85rem] py-[0.42rem] text-[0.74rem] text-bone/65 shadow-[0_0.4rem_1.2rem_rgba(0,0,0,0.4)] backdrop-blur-[6px]">
+            <div className="pointer-events-none absolute bottom-[4.9rem] left-1/2 flex -translate-x-1/2 items-center gap-[0.55rem] whitespace-nowrap rounded-xl border border-white/10 bg-[#0e1110]/94 px-[0.85rem] py-[0.42rem] text-[0.74rem] text-bone/65 shadow-[0_0.4rem_1.2rem_rgba(0,0,0,0.4)]">
               {coarse ? (
                 <>
                   <b className="font-semibold text-bone">Touch and hold</b> to aim &amp; fire · tap guns to switch &amp; reload

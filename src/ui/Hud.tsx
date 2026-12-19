@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Bomb, Castle, Coins, Hammer, Pause, Plane, ShoppingCart, Skull, Snowflake, Volume2, VolumeX } from 'lucide-react';
 import { BASTION_TIERS, ITEMS, MAX_LOADOUT, WEAPON_MAP, ZOMBIES, type ItemId, type Profile, type WeaponId } from '../game/data';
 import type { Hud } from '../game/engine';
@@ -31,7 +32,7 @@ interface TopProps {
   onMute: () => void;
 }
 
-export function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted, onShop, onPause, onMute }: TopProps) {
+export const HudTop = memo(function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted, onShop, onPause, onMute }: TopProps) {
   const pct = hud.maxHp ? hud.hp / hud.maxHp : 0;
   const hpColor = pct > 0.5 ? '#a6e34b' : pct > 0.25 ? '#ffc94a' : '#e5484d';
   const lowHp = pct <= 0.25 && hud.hp > 0;
@@ -39,7 +40,7 @@ export function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted
   const freshDef = hud.newType ? ZOMBIES[hud.newType] : null;
   const tierName = BASTION_TIERS[hud.tier] ?? 'Bastion';
   const iconBtnSize = touch ? 'h-[2.6rem] w-[2.6rem]' : 'h-[2.35rem] w-[2.35rem]';
-  const surface = 'rounded-xl border border-white/10 bg-[#0e1110]/88 shadow-[0_0.4rem_1.4rem_rgba(0,0,0,0.42)] backdrop-blur-[6px]';
+  const surface = 'rounded-xl border border-white/10 bg-[#0e1110]/94 shadow-[0_0.4rem_1.4rem_rgba(0,0,0,0.42)]';
 
   return (
     <div
@@ -112,7 +113,7 @@ export function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted
 
       {/* boss bar */}
       {hud.boss && (
-        <div className={`pop-in pointer-events-auto fixed left-1/2 z-10 w-[min(28rem,82vw)] -translate-x-1/2 rounded-xl border border-blood/45 bg-[#120b0b]/94 px-[0.85rem] py-[0.5rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] backdrop-blur-[6px] ${compact ? 'top-[3.9rem]' : 'top-[4.35rem]'}`}>
+        <div className={`pop-in pointer-events-auto fixed left-1/2 z-10 w-[min(28rem,82vw)] -translate-x-1/2 rounded-xl border border-blood/45 bg-[#120b0b]/95 px-[0.85rem] py-[0.5rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] ${compact ? 'top-[3.9rem]' : 'top-[4.35rem]'}`}>
           <div className="flex items-center justify-between gap-[0.4rem] text-[0.7rem] font-bold uppercase tracking-[0.18em] text-blood">
             <span className="flex items-center gap-[0.4rem]">
               <Skull className="h-[0.95rem] w-[0.95rem]" aria-hidden="true" />
@@ -128,7 +129,7 @@ export function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted
 
       {/* new enemy debut toast */}
       {!hud.boss && freshDef && hud.newType && (
-        <div className={`pop-in pointer-events-none fixed left-1/2 z-10 flex max-w-[min(26rem,82vw)] -translate-x-1/2 items-center gap-[0.6rem] rounded-xl border border-toxic/35 bg-[#0e1110]/94 px-[0.75rem] py-[0.42rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] backdrop-blur-[6px] ${compact ? 'top-[3.95rem]' : 'top-[4.4rem]'}`}>
+        <div className={`pop-in pointer-events-none fixed left-1/2 z-10 flex max-w-[min(26rem,82vw)] -translate-x-1/2 items-center gap-[0.6rem] rounded-xl border border-toxic/35 bg-[#0e1110]/95 px-[0.75rem] py-[0.42rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] ${compact ? 'top-[3.95rem]' : 'top-[4.4rem]'}`}>
           <ZombiePortrait type={hud.newType} className="h-[2.2rem] w-[2.2rem] shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-[0.4rem]">
@@ -197,7 +198,7 @@ export function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted
       </div>
     </div>
   );
-}
+});
 
 interface BottomProps {
   hud: Hud;
@@ -208,7 +209,7 @@ interface BottomProps {
   onItem: (id: ItemId) => void;
 }
 
-export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: BottomProps) {
+export const HudBottom = memo(function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: BottomProps) {
   const cardH = touch ? 'h-[3.45rem]' : 'h-[3.2rem]';
   return (
     <div
@@ -242,12 +243,12 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
               type="button"
               className={`relative flex ${cardH} ${
                 portrait ? 'w-[4.5rem]' : touch ? 'w-[5.5rem]' : 'w-[5.25rem]'
-              } cursor-pointer flex-col items-center justify-center gap-[0.12rem] overflow-hidden rounded-xl border backdrop-blur-[6px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.97] ${
+              } cursor-pointer flex-col items-center justify-center gap-[0.12rem] overflow-hidden rounded-xl border transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.97] ${
                 active
-                  ? 'border-toxic/75 bg-[#121814]/94 shadow-[0_0.35rem_1.2rem_rgba(0,0,0,0.45)]'
+                  ? 'border-toxic/75 bg-[#121814]/96 shadow-[0_0.35rem_1.2rem_rgba(0,0,0,0.45)]'
                   : s.reload < 0 && low
-                    ? 'border-blood/50 bg-[#0e1110]/88 hover:border-blood/75'
-                    : 'border-white/10 bg-[#0e1110]/86 hover:border-white/25 hover:bg-[#141917]/92'
+                    ? 'border-blood/50 bg-[#0e1110]/94 hover:border-blood/75'
+                    : 'border-white/10 bg-[#0e1110]/92 hover:border-white/25 hover:bg-[#141917]/95'
               }`}
               onClick={() => onWeapon(s.id)}
               aria-pressed={active}
@@ -292,10 +293,10 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
               type="button"
               className={`group relative flex ${
                 touch ? 'h-[3.45rem] w-[3.45rem]' : 'h-[3.2rem] w-[3.2rem]'
-              } flex-col items-center justify-center gap-[0.1rem] overflow-hidden rounded-xl border backdrop-blur-[6px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+              } flex-col items-center justify-center gap-[0.1rem] overflow-hidden rounded-xl border transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
                 n > 0 && !cooling
-                  ? 'cursor-pointer border-white/16 bg-[#0e1110]/88 text-bone hover:border-toxic/55 hover:bg-[#141917]/94 hover:text-toxic active:scale-[0.96]'
-                  : 'cursor-not-allowed border-white/8 bg-[#0a0c0c]/60 text-bone/30'
+                  ? 'cursor-pointer border-white/16 bg-[#0e1110]/94 text-bone hover:border-toxic/55 hover:bg-[#141917]/96 hover:text-toxic active:scale-[0.96]'
+                  : 'cursor-not-allowed border-white/8 bg-[#0a0c0c]/75 text-bone/30'
               }`}
               onClick={() => onItem(it.id)}
               disabled={n <= 0 || cooling}
@@ -323,4 +324,4 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
       </div>
     </div>
   );
-}
+});

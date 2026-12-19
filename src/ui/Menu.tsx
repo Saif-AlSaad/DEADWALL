@@ -16,10 +16,11 @@ import { SettingsModal } from './Settings';
 import { Shop } from './Shop';
 import { useViewport, type Viewport } from './useViewport';
 
-/** A live, self-playing battle behind the menus. */
-function AttractBackground({ vp, tier }: { vp: Viewport; tier: number }) {
+/** A live, self-playing battle behind the menus. Pauses when covered by overlays. */
+function AttractBackground({ vp, tier, active }: { vp: Viewport; tier: number; active: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
+  const gameRef = useRef<Game | null>(null);
   const tierRef = useRef(tier);
   tierRef.current = tier;
   const ch = Math.max(vp.vh, (vp.vw * 9) / 16);
@@ -36,25 +37,43 @@ function AttractBackground({ vp, tier }: { vp: Viewport; tier: number }) {
     prof.base.wall = 3;
     const game = new Game(prof, 'attract', 1);
     const renderer = new Renderer(ref.current!);
+    gameRef.current = game;
     rendererRef.current = renderer;
-    let raf = 0;
-    let last = performance.now();
-    const frame = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      game.update(dt);
-      renderer.draw(game, { cursor: false, attract: true, tier: tierRef.current });
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    renderer.resize(Math.min(cw, 1600), Math.min(ch, 900), vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1);
+    game.update(0.016);
+    renderer.draw(game, { cursor: false, attract: true, tier: tierRef.current });
   }, []);
 
   const attractZoom = vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1;
 
   useEffect(() => {
-    rendererRef.current?.resize(Math.min(cw, 1600), Math.min(ch, 900), attractZoom);
-  }, [cw, ch, attractZoom]);
+    const r = rendererRef.current;
+    const g = gameRef.current;
+    if (!r) return;
+    r.resize(Math.min(cw, 1600), Math.min(ch, 900), attractZoom);
+    if (g && !active) r.draw(g, { cursor: false, attract: true, tier: tierRef.current });
+  }, [cw, ch, attractZoom, active]);
+
+  useEffect(() => {
+    const r = rendererRef.current;
+    const g = gameRef.current;
+    if (!r || !g) return;
+    if (!active) {
+      r.draw(g, { cursor: false, attract: true, tier: tierRef.current });
+      return;
+    }
+    let raf = 0;
+    let last = performance.now();
+    const frame = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      g.update(dt);
+      r.draw(g, { cursor: false, attract: true, tier: tierRef.current });
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [active]);
 
   return <canvas ref={ref} className="absolute left-0 top-1/2 -translate-y-1/2" style={{ width: cw, height: ch }} aria-hidden="true" />;
 }
@@ -237,7 +256,7 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink">
-      <AttractBackground vp={vp} tier={bastionTier(current)} />
+      <AttractBackground vp={vp} tier={bastionTier(current)} active={view === 'main' && !armory && !settingsOpen && !help} />
       <div
         className={`absolute inset-0 transition-opacity duration-500 ${
           showGate && !gateExiting
