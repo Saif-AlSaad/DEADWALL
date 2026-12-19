@@ -39,20 +39,21 @@ function AttractBackground({ vp, tier, active }: { vp: Viewport; tier: number; a
     const renderer = new Renderer(ref.current!);
     gameRef.current = game;
     rendererRef.current = renderer;
-    renderer.resize(Math.min(cw, 1600), Math.min(ch, 900), vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1);
+    renderer.resize(Math.min(cw, 1600), Math.min(ch, 900), vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1, vp.touch || vp.compact ? 1.5 : 2);
     game.update(0.016);
     renderer.draw(game, { cursor: false, attract: true, tier: tierRef.current });
   }, []);
 
   const attractZoom = vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1;
+  const maxDpr = vp.touch || vp.compact ? 1.5 : 2;
 
   useEffect(() => {
     const r = rendererRef.current;
     const g = gameRef.current;
     if (!r) return;
-    r.resize(Math.min(cw, 1600), Math.min(ch, 900), attractZoom);
+    r.resize(Math.min(cw, 1600), Math.min(ch, 900), attractZoom, maxDpr);
     if (g && !active) r.draw(g, { cursor: false, attract: true, tier: tierRef.current });
-  }, [cw, ch, attractZoom, active]);
+  }, [cw, ch, attractZoom, maxDpr, active]);
 
   useEffect(() => {
     const r = rendererRef.current;

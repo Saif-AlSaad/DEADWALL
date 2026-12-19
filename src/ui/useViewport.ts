@@ -34,15 +34,29 @@ function applyRootScale(v: Viewport) {
 export function useViewport(): Viewport {
   const [v, setV] = useState(calc);
   useEffect(() => {
-    const on = () => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
       const n = calc();
       applyRootScale(n);
-      setV(n);
+      setV((prev) =>
+        prev.vw === n.vw &&
+        prev.vh === n.vh &&
+        prev.portrait === n.portrait &&
+        prev.compact === n.compact &&
+        prev.touch === n.touch
+          ? prev
+          : n
+      );
     };
-    on();
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener('resize', on);
     window.addEventListener('orientationchange', on);
     return () => {
+      if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('resize', on);
       window.removeEventListener('orientationchange', on);
     };

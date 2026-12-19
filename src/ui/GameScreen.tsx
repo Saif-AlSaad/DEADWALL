@@ -89,9 +89,11 @@ export function GameScreen(p: Props) {
   const canvasH = vp.portrait ? vp.h : vp.vh;
   const battleZoom = vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1;
 
+  const maxDpr = vp.touch || vp.compact ? 1.5 : 2;
+
   useEffect(() => {
-    rendererRef.current?.resize(canvasW, canvasH, battleZoom);
-  }, [canvasW, canvasH, battleZoom]);
+    rendererRef.current?.resize(canvasW, canvasH, battleZoom, maxDpr);
+  }, [canvasW, canvasH, battleZoom, maxDpr]);
 
   useEffect(() => {
     game.paused = shop || pause || !!result;

@@ -8,6 +8,8 @@ export type SfxName =
 const MIN_GAP: Partial<Record<SfxName, number>> = {
   die: 0.06, coin: 0.07, wall: 0.09, turret: 0.07, explode: 0.06, minigun: 0.035, smg: 0.04, zap: 0.1, spit: 0.15,
 };
+const MAX_SFX_VOICES = 18;
+const CRITICAL_SFX = new Set<SfxName>(['win', 'lose', 'boss', 'buy', 'click', 'enter', 'horde']);
 
 class SoundSystem {
   private ctx: AudioContext | null = null;
@@ -19,6 +21,7 @@ class SoundSystem {
   private musicTimer: number | null = null;
   private musicStep = 0;
   private nextStepAt = 0;
+  private activeVoices = 0;
   muted = false;
 
   unlock() {
@@ -304,6 +307,10 @@ class SoundSystem {
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     o.connect(g);
     g.connect(this.master!);
+    this.activeVoices++;
+    o.onended = () => {
+      if (this.activeVoices > 0) this.activeVoices--;
+    };
     o.start(t);
     o.stop(t + dur + 0.02);
   }
@@ -324,6 +331,10 @@ class SoundSystem {
     s.connect(f);
     f.connect(g);
     g.connect(this.master!);
+    this.activeVoices++;
+    s.onended = () => {
+      if (this.activeVoices > 0) this.activeVoices--;
+    };
     s.start(t, Math.random() * 0.5);
     s.stop(t + dur + 0.02);
   }
@@ -331,6 +342,7 @@ class SoundSystem {
   play(name: SfxName) {
     const c = this.ctx;
     if (!c || this.muted || c.state !== 'running') return;
+    if (this.activeVoices >= MAX_SFX_VOICES && !CRITICAL_SFX.has(name)) return;
     const now = c.currentTime;
     const gap = MIN_GAP[name] ?? 0.02;
     if (now - (this.last[name] ?? -1) < gap) return;

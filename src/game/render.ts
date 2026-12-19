@@ -992,9 +992,9 @@ export class Renderer {
     this.ctx = canvas.getContext('2d')!;
   }
 
-  resize(cssW: number, cssH: number, zoom = 1) {
+  resize(cssW: number, cssH: number, zoom = 1, maxDpr = 2) {
     this.zoom = zoom;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const w = Math.max(2, Math.round(cssW * dpr));
     const h = Math.max(2, Math.round(cssH * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {
