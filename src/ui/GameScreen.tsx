@@ -270,20 +270,28 @@ export function GameScreen(p: Props) {
           />
 
           {hud.state === 'intermission' && !result && (
-            <div className="panel pop-in absolute left-1/2 top-[36%] flex -translate-x-1/2 flex-col items-center gap-[0.65rem] border-toxic/35 px-[1.35rem] py-[1rem] text-center">
-              <div className="inline-flex items-center gap-[0.45rem] rounded-full border border-toxic/30 bg-toxic/12 px-[0.65rem] py-[0.18rem] text-[0.72rem] font-bold uppercase tracking-[0.2em] text-toxic">
+            <div className="pop-in absolute left-1/2 top-[34%] flex -translate-x-1/2 flex-col items-center gap-[0.55rem] rounded-xl border border-white/10 bg-[#0e1110]/94 px-[1.35rem] py-[1rem] text-center shadow-[0_1.2rem_3rem_rgba(0,0,0,0.62)] backdrop-blur-[6px]">
+              <div className="text-[0.64rem] font-semibold uppercase tracking-[0.22em] text-toxic">
                 Wave cleared
               </div>
-              <div className="text-[0.9rem] uppercase tracking-[0.18em] text-bone/75">
-                Next wave in <span className="font-display text-[1.15rem] tabular-nums text-gold">{Math.max(0, Math.ceil(hud.inter))}s</span>
+              <div className="text-[0.84rem] text-bone/55">
+                Next wave in <b className="font-bold tabular-nums text-bone">{Math.max(0, Math.ceil(hud.inter))}s</b>
               </div>
-              <div className="flex gap-[0.55rem]">
-                <button className="btn btn-primary text-[0.88rem]" onClick={() => game.startNextWave()}>
-                  <Play className="h-[1rem] w-[1rem]" />
+              <div className="mt-[0.15rem] flex gap-[0.5rem]">
+                <button
+                  type="button"
+                  onClick={() => game.startNextWave()}
+                  className="inline-flex cursor-pointer items-center gap-[0.42rem] rounded-lg bg-toxic px-[1rem] py-[0.52rem] text-[0.84rem] font-bold text-[#122007] transition-all hover:brightness-105 active:scale-[0.98]"
+                >
+                  <Play className="h-[0.92rem] w-[0.92rem] fill-current" />
                   Start now
                 </button>
-                <button className="btn btn-gold text-[0.88rem]" onClick={openShop}>
-                  <ShoppingCart className="h-[1rem] w-[1rem]" />
+                <button
+                  type="button"
+                  onClick={openShop}
+                  className="inline-flex cursor-pointer items-center gap-[0.42rem] rounded-lg border border-white/15 bg-white/[0.04] px-[1rem] py-[0.52rem] text-[0.84rem] font-semibold text-bone transition-colors hover:border-toxic/50 hover:text-toxic active:scale-[0.98]"
+                >
+                  <ShoppingCart className="h-[0.92rem] w-[0.92rem]" />
                   Armory
                 </button>
               </div>
@@ -291,31 +299,31 @@ export function GameScreen(p: Props) {
           )}
 
           {hint && !vp.portrait && (
-            <div className="chip pointer-events-none absolute bottom-[5.3rem] left-1/2 flex -translate-x-1/2 items-center gap-[0.55rem] whitespace-nowrap px-[0.95rem] py-[0.48rem] text-[0.78rem] text-bone/85">
+            <div className="pointer-events-none absolute bottom-[4.9rem] left-1/2 flex -translate-x-1/2 items-center gap-[0.55rem] whitespace-nowrap rounded-xl border border-white/10 bg-[#0e1110]/88 px-[0.85rem] py-[0.42rem] text-[0.74rem] text-bone/65 shadow-[0_0.4rem_1.2rem_rgba(0,0,0,0.4)] backdrop-blur-[6px]">
               {coarse ? (
                 <>
-                  <b className="text-gold">Touch and hold</b> the field to aim and fire · tap guns below to switch &amp; reload all
+                  <b className="font-semibold text-bone">Touch and hold</b> to aim &amp; fire · tap guns to switch &amp; reload
                 </>
               ) : (
                 <>
                   <span className="flex items-center gap-[0.3rem]">
-                    <kbd className="kbd">Hold click</kbd> fire
+                    <kbd className="rounded border border-white/12 bg-white/[0.07] px-[0.36rem] py-[0.1rem] text-[0.66rem] font-semibold leading-none text-bone">Hold click</kbd> fire
                   </span>
-                  <span className="text-white/25">·</span>
+                  <span className="text-white/18">·</span>
                   <span className="flex items-center gap-[0.3rem]">
-                    <kbd className="kbd">R</kbd> reload
+                    <kbd className="rounded border border-white/12 bg-white/[0.07] px-[0.34rem] py-[0.1rem] text-[0.66rem] font-semibold leading-none text-bone">R</kbd> reload
                   </span>
-                  <span className="text-white/25">·</span>
+                  <span className="text-white/18">·</span>
                   <span className="flex items-center gap-[0.3rem]">
-                    <kbd className="kbd">1–3</kbd> weapons
+                    <kbd className="rounded border border-white/12 bg-white/[0.07] px-[0.34rem] py-[0.1rem] text-[0.66rem] font-semibold leading-none text-bone">1–3</kbd> weapons
                   </span>
-                  <span className="text-white/25">·</span>
+                  <span className="text-white/18">·</span>
                   <span className="flex items-center gap-[0.3rem]">
-                    <kbd className="kbd">Q</kbd> grenade
+                    <kbd className="rounded border border-white/12 bg-white/[0.07] px-[0.34rem] py-[0.1rem] text-[0.66rem] font-semibold leading-none text-bone">Q</kbd> grenade
                   </span>
-                  <span className="text-white/25">·</span>
+                  <span className="text-white/18">·</span>
                   <span className="flex items-center gap-[0.3rem]">
-                    <kbd className="kbd">B</kbd> armory
+                    <kbd className="rounded border border-white/12 bg-white/[0.07] px-[0.34rem] py-[0.1rem] text-[0.66rem] font-semibold leading-none text-bone">B</kbd> armory
                   </span>
                 </>
               )}
@@ -499,41 +507,70 @@ export function GameScreen(p: Props) {
 
       {/* ----------------------------------------------------------- result */}
       {result && !shop && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/75 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Battle report">
-          <div className="panel pop-in my-auto w-full max-w-[29rem] p-[1.45rem] text-center">
-            <div
-              className={`mx-auto flex h-[3.8rem] w-[3.8rem] items-center justify-center rounded-full border ${
-                lost
-                  ? 'border-blood/40 bg-blood/20 text-blood shadow-[0_0_1.6rem_rgba(229,72,77,0.3)]'
-                  : 'border-toxic/40 bg-toxic/20 text-toxic shadow-[0_0_1.6rem_rgba(166,227,75,0.3)]'
-              }`}
-            >
-              {lost ? <Skull className="h-[2rem] w-[2rem]" /> : <Trophy className="h-[2rem] w-[2rem]" />}
-            </div>
-            <div className="mt-[0.65rem] text-[0.66rem] font-bold uppercase tracking-[0.24em] text-bone/45">Battle report</div>
-            <h2 className={`mt-[0.15rem] font-display text-[2.15rem] leading-none tracking-wide ${lost ? 'text-blood' : 'text-toxic'}`}>
-              {p.mode === 'endless' ? 'OVERRUN' : lost ? 'OVERRUN' : finalWin ? 'CAMPAIGN COMPLETE' : `LEVEL ${result.level} CLEARED`}
-            </h2>
-            <p className="mt-[0.5rem] text-[0.92rem] text-bone/70">
+        <div
+          className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-[#050606]/78 p-[1rem] backdrop-blur-[6px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Battle report"
+        >
+          <div
+            className={`pop-in my-auto w-full rounded-xl border border-white/10 bg-[#0e1110]/96 shadow-[0_1.5rem_4rem_rgba(0,0,0,0.68)] ${
+              vp.compact ? 'max-w-[27rem] px-[1.2rem] py-[0.95rem]' : 'max-w-[26.5rem] px-[1.45rem] py-[1.4rem]'
+            }`}
+          >
+            <header className="flex items-start justify-between gap-[0.85rem]">
+              <div className="min-w-0">
+                <div className="text-[0.66rem] font-semibold uppercase tracking-[0.2em] text-bone/45">
+                  Battle report
+                </div>
+                <h2
+                  className={`mt-[0.16rem] font-display leading-[0.92] tracking-[0.01em] ${
+                    lost ? 'text-blood' : 'text-toxic'
+                  } ${vp.compact ? 'text-[1.85rem]' : 'text-[2.2rem]'}`}
+                >
+                  {p.mode === 'endless' ? 'OVERRUN' : lost ? 'OVERRUN' : finalWin ? 'CAMPAIGN COMPLETE' : `LEVEL ${result.level} CLEARED`}
+                </h2>
+              </div>
+              <div
+                className={`flex shrink-0 items-center justify-center rounded-xl border ${
+                  vp.compact ? 'h-[2.6rem] w-[2.6rem]' : 'h-[3rem] w-[3rem]'
+                } ${
+                  lost
+                    ? 'border-blood/35 bg-blood/12 text-blood'
+                    : 'border-toxic/35 bg-toxic/12 text-toxic'
+                }`}
+              >
+                {lost ? <Skull className={vp.compact ? 'h-[1.35rem] w-[1.35rem]' : 'h-[1.55rem] w-[1.55rem]'} /> : <Trophy className={vp.compact ? 'h-[1.35rem] w-[1.35rem]' : 'h-[1.55rem] w-[1.55rem]'} />}
+              </div>
+            </header>
+
+            <p className={`text-bone/55 ${vp.compact ? 'mt-[0.35rem] text-[0.78rem]' : 'mt-[0.45rem] text-[0.85rem]'} leading-snug`}>
               {p.mode === 'endless'
-                ? `You survived ${result.level - 1} ${result.level - 1 === 1 ? 'wave' : 'waves'} and fell on wave ${result.level}. Best: ${Math.max(p.best, result.level - 1)}.`
+                ? `Survived ${result.level - 1} ${result.level - 1 === 1 ? 'wave' : 'waves'} · fell on wave ${result.level} · Best: ${Math.max(p.best, result.level - 1)}.`
                 : lost
-                  ? 'The wall fell — but you keep every coin. Upgrade and try again.'
+                  ? 'The wall fell — every coin is kept. Upgrade and try again.'
                   : finalWin
-                    ? 'The Apex Overlord is dust. The bastion stands. Endless mode awaits.'
+                    ? 'The Apex Overlord is dust. Endless mode awaits.'
                     : 'The bastion holds. Spend your loot before the next assault.'}
             </p>
+
             {p.mode === 'campaign' && result.won && (
-              <div className="mt-[0.85rem] flex justify-center gap-[0.45rem]" aria-label={`${result.stars} of 3 stars`}>
+              <div className={`flex items-center gap-[0.35rem] ${vp.compact ? 'mt-[0.55rem]' : 'mt-[0.75rem]'}`} aria-label={`${result.stars} of 3 stars`}>
                 {[1, 2, 3].map((s) => (
                   <Star
                     key={s}
-                    className={`h-[2.25rem] w-[2.25rem] ${s <= result.stars ? 'fill-gold text-gold drop-shadow-[0_0_0.6rem_rgba(255,201,74,0.5)]' : 'text-white/15'}`}
+                    className={`${vp.compact ? 'h-[1.45rem] w-[1.45rem]' : 'h-[1.65rem] w-[1.65rem]'} ${
+                      s <= result.stars ? 'fill-gold text-gold' : 'text-white/15'
+                    }`}
                   />
                 ))}
+                <span className="ml-[0.3rem] text-[0.74rem] font-medium text-bone/45 tabular-nums">
+                  {result.stars} / 3 stars
+                </span>
               </div>
             )}
-            <dl className="mt-[1rem] grid grid-cols-2 gap-[0.5rem] text-left text-[0.88rem]">
+
+            <dl className={`grid grid-cols-2 gap-[0.4rem] text-left ${vp.compact ? 'mt-[0.62rem] text-[0.78rem]' : 'mt-[0.85rem] text-[0.82rem]'}`}>
               {[
                 { k: 'Kills', v: result.kills.toLocaleString(), gold: false },
                 { k: 'Accuracy', v: `${Math.round(result.accuracy * 100)}%`, gold: false },
@@ -542,47 +579,94 @@ export function GameScreen(p: Props) {
                 { k: 'Coins looted', v: `+${result.coins.toLocaleString()}`, gold: true },
                 { k: p.mode === 'campaign' ? 'Clear bonus' : 'Wave bonuses', v: `+${result.bonus.toLocaleString()}`, gold: true },
               ].map(({ k, v, gold }) => (
-                <div key={k} className="flex items-baseline justify-between rounded-lg border border-white/8 bg-black/40 px-[0.75rem] py-[0.48rem]">
-                  <dt className="text-bone/55">{k}</dt>
-                  <dd className={`font-bold tabular-nums ${gold ? 'text-gold' : ''}`}>{v}</dd>
+                <div
+                  key={k}
+                  className={`flex items-baseline justify-between rounded-lg border border-white/8 bg-white/[0.03] ${
+                    vp.compact ? 'px-[0.65rem] py-[0.36rem]' : 'px-[0.75rem] py-[0.44rem]'
+                  }`}
+                >
+                  <dt className="text-bone/45">{k}</dt>
+                  <dd className={`font-bold tabular-nums ${gold ? 'text-gold' : 'text-bone'}`}>{v}</dd>
                 </div>
               ))}
             </dl>
-            {p.mode === 'campaign' && (
-              <div className="mt-[0.75rem] inline-flex items-center justify-center gap-[0.45rem] rounded-full border border-gold/30 bg-black/45 px-[0.85rem] py-[0.3rem] text-[0.92rem] font-bold text-gold tabular-nums">
-                <Coins className="h-[1.05rem] w-[1.05rem]" />
-                {p.profile.coins.toLocaleString()} coins in the bank
-              </div>
-            )}
-            <div className="mt-[1.1rem] flex flex-col gap-[0.55rem]">
+
+            <div className={vp.compact ? 'mt-[0.7rem]' : 'mt-[0.95rem]'}>
               {p.mode === 'campaign' && result.won && !finalWin && (
-                <button className="btn btn-primary text-[1rem]" onClick={p.onNext} autoFocus>
-                  Next level
-                  <ChevronRight className="h-[1.1rem] w-[1.1rem]" />
+                <button
+                  type="button"
+                  onClick={p.onNext}
+                  autoFocus
+                  className={`group flex w-full cursor-pointer items-center justify-between rounded-xl bg-toxic px-[1.15rem] font-bold text-[#122007] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
+                    vp.compact ? 'py-[0.62rem] text-[0.9rem]' : 'py-[0.78rem] text-[0.96rem]'
+                  }`}
+                >
+                  <span>Next level</span>
+                  <ChevronRight className="h-[1.05rem] w-[1.05rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
                 </button>
               )}
               {finalWin && (
-                <button className="btn btn-primary text-[1rem]" onClick={p.onEndless} autoFocus>
-                  Play endless mode
-                  <ChevronRight className="h-[1.1rem] w-[1.1rem]" />
+                <button
+                  type="button"
+                  onClick={p.onEndless}
+                  autoFocus
+                  className={`group flex w-full cursor-pointer items-center justify-between rounded-xl bg-toxic px-[1.15rem] font-bold text-[#122007] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
+                    vp.compact ? 'py-[0.62rem] text-[0.9rem]' : 'py-[0.78rem] text-[0.96rem]'
+                  }`}
+                >
+                  <span>Play endless mode</span>
+                  <ChevronRight className="h-[1.05rem] w-[1.05rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
                 </button>
               )}
               {lost && (
-                <button className="btn btn-primary text-[1rem]" onClick={p.onRetry} autoFocus>
-                  <RotateCcw className="h-[1.1rem] w-[1.1rem]" />
-                  {p.mode === 'endless' ? 'New run' : 'Try again'}
+                <button
+                  type="button"
+                  onClick={p.onRetry}
+                  autoFocus
+                  className={`group flex w-full cursor-pointer items-center justify-between rounded-xl bg-toxic px-[1.15rem] font-bold text-[#122007] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
+                    vp.compact ? 'py-[0.62rem] text-[0.9rem]' : 'py-[0.78rem] text-[0.96rem]'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-[0.5rem]">
+                    <RotateCcw className="h-[0.98rem] w-[0.98rem]" />
+                    {p.mode === 'endless' ? 'New run' : 'Try again'}
+                  </span>
+                  <ChevronRight className="h-[1.05rem] w-[1.05rem] opacity-75 transition-transform duration-150 group-hover:translate-x-[0.2rem]" />
                 </button>
               )}
-              {p.mode === 'campaign' && (
-                <button className="btn btn-gold text-[1rem]" onClick={openShop}>
-                  <ShoppingCart className="h-[1.1rem] w-[1.1rem]" />
-                  Armory
+
+              <nav className={`divide-y divide-white/10 border-b border-white/10 ${vp.compact ? 'mt-[0.18rem]' : 'mt-[0.3rem]'}`}>
+                {p.mode === 'campaign' && (
+                  <button
+                    type="button"
+                    onClick={openShop}
+                    className={`group flex w-full cursor-pointer items-center gap-[0.7rem] text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                      vp.compact ? 'py-[0.5rem]' : 'py-[0.65rem]'
+                    }`}
+                  >
+                    <ShoppingCart className="h-[1rem] w-[1rem] shrink-0 text-bone/65 group-hover:text-bone" />
+                    <span className="text-[0.9rem] font-semibold text-bone group-hover:text-toxic">Armory</span>
+                    <span className="ml-auto inline-flex items-center gap-[0.32rem] text-[0.78rem] tabular-nums text-bone/45">
+                      <Coins className="h-[0.82rem] w-[0.82rem] text-gold" />
+                      {p.profile.coins.toLocaleString()} coins
+                    </span>
+                    <ChevronRight className="h-[0.95rem] w-[0.95rem] shrink-0 text-bone/40 transition-transform duration-150 group-hover:translate-x-[0.18rem]" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={quit}
+                  className={`group flex w-full cursor-pointer items-center gap-[0.7rem] text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                    vp.compact ? 'py-[0.5rem]' : 'py-[0.65rem]'
+                  }`}
+                >
+                  <Home className="h-[1rem] w-[1rem] shrink-0 text-bone/65 group-hover:text-bone" />
+                  <span className="text-[0.9rem] font-semibold text-bone group-hover:text-toxic">
+                    {p.mode === 'campaign' ? 'Level select' : 'Main menu'}
+                  </span>
+                  <ChevronRight className="ml-auto h-[0.95rem] w-[0.95rem] shrink-0 text-bone/40 transition-transform duration-150 group-hover:translate-x-[0.18rem]" />
                 </button>
-              )}
-              <button className="btn btn-ghost text-[1rem]" onClick={quit}>
-                <Home className="h-[1.1rem] w-[1.1rem]" />
-                {p.mode === 'campaign' ? 'Level select' : 'Main menu'}
-              </button>
+              </nav>
             </div>
           </div>
         </div>

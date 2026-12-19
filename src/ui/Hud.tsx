@@ -5,22 +5,17 @@ import { WeaponIcon, ZombiePortrait } from './icons';
 
 const ITEM_ICONS: Record<ItemId, typeof Bomb> = { grenade: Bomb, airstrike: Plane, cryo: Snowflake, kit: Hammer };
 
-/** Thin chrome bar used across the HUD. */
-function Bar({ value, color, glow }: { value: number; color: string; glow?: boolean }) {
+/** Slim flat progress bar matching the tactical carbon theme. */
+function Bar({ value, color }: { value: number; color: string }) {
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
-    <div className="relative h-[0.55rem] w-full overflow-hidden rounded-[0.3rem] bg-black/65 ring-1 ring-white/14 ring-inset">
+    <div className="relative h-[0.28rem] w-full overflow-hidden rounded-full bg-white/10">
       <div
-        className={`h-full rounded-[0.3rem] transition-[width] duration-150 ${glow ? 'shadow-[0_0_0.55rem_currentColor]' : ''}`}
-        style={{ width: `${pct}%`, background: color, color }}
+        className="h-full rounded-full transition-[width] duration-150"
+        style={{ width: `${pct}%`, background: color }}
       />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[35%] bg-white/18" />
     </div>
   );
-}
-
-function Pill({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`chip flex items-center gap-[0.45rem] px-[0.65rem] py-[0.35rem] ${className}`}>{children}</div>;
 }
 
 interface TopProps {
@@ -40,111 +35,165 @@ export function HudTop({ hud, portrait, compact, touch, armoryReady, mode, muted
   const pct = hud.maxHp ? hud.hp / hud.maxHp : 0;
   const hpColor = pct > 0.5 ? '#a6e34b' : pct > 0.25 ? '#ffc94a' : '#e5484d';
   const lowHp = pct <= 0.25 && hud.hp > 0;
-  const label = mode === 'campaign' ? 'LEVEL' : 'WAVE';
+  const label = mode === 'campaign' ? 'Level' : 'Wave';
   const freshDef = hud.newType ? ZOMBIES[hud.newType] : null;
+  const tierName = BASTION_TIERS[hud.tier] ?? 'Bastion';
+  const iconBtnSize = touch ? 'h-[2.6rem] w-[2.6rem]' : 'h-[2.35rem] w-[2.35rem]';
+  const surface = 'rounded-xl border border-white/10 bg-[#0e1110]/88 shadow-[0_0.4rem_1.4rem_rgba(0,0,0,0.42)] backdrop-blur-[6px]';
 
   return (
-    <div className={`flex items-start gap-[0.5rem] ${compact ? 'px-[0.5rem] py-[0.35rem]' : 'p-[0.55rem]'} ${portrait ? 'flex-wrap' : ''}`}>
+    <div
+      className={
+        portrait
+          ? 'flex flex-wrap items-start justify-between gap-[0.45rem] p-[0.5rem]'
+          : `grid grid-cols-[1fr_auto_1fr] items-start gap-[0.5rem] ${compact ? 'px-[0.5rem] py-[0.38rem]' : 'px-[0.7rem] py-[0.58rem]'}`
+      }
+    >
       {/* wall integrity */}
-      <div className={`chip pointer-events-auto flex flex-col ${compact ? 'min-w-[9.8rem] gap-[0.22rem] px-[0.6rem] py-[0.34rem]' : 'min-w-[11.5rem] gap-[0.35rem] px-[0.75rem] py-[0.48rem]'} ${lowHp ? 'pulse-danger border-blood/60' : ''}`}>
-        <div className="flex items-center gap-[0.45rem]">
-          <span className={`flex ${compact ? 'h-[1.65rem] w-[1.65rem]' : 'h-[1.95rem] w-[1.95rem]'} items-center justify-center rounded-md border ${lowHp ? 'border-blood/40 bg-blood/15 text-blood' : 'border-white/10 bg-white/8 text-bone/90'}`}>
-            <Castle className={compact ? 'h-[1rem] w-[1rem]' : 'h-[1.15rem] w-[1.15rem]'} aria-hidden="true" />
+      <div
+        className={`${surface} pointer-events-auto flex flex-col justify-self-start ${
+          compact ? 'min-w-[9.6rem] gap-[0.26rem] px-[0.62rem] py-[0.4rem]' : 'min-w-[11.6rem] gap-[0.34rem] px-[0.78rem] py-[0.5rem]'
+        } ${lowHp ? 'pulse-danger border-blood/55' : ''}`}
+      >
+        <div className="flex items-center gap-[0.5rem]">
+          <span
+            className={`flex shrink-0 items-center justify-center rounded-lg border ${
+              compact ? 'h-[1.55rem] w-[1.55rem]' : 'h-[1.85rem] w-[1.85rem]'
+            } ${lowHp ? 'border-blood/40 bg-blood/15 text-blood' : 'border-white/10 bg-white/[0.04] text-bone/80'}`}
+          >
+            <Castle className={compact ? 'h-[0.9rem] w-[0.9rem]' : 'h-[1.02rem] w-[1.02rem]'} aria-hidden="true" />
           </span>
-          <div className="min-w-0">
-            <div className="text-[0.58rem] font-bold uppercase leading-none tracking-[0.16em] text-bone/50">
-              {compact ? (BASTION_TIERS[hud.tier] ?? 'Wall') : 'Wall integrity'}
+          <div className="min-w-0 leading-none">
+            <div className="text-[0.56rem] font-semibold uppercase tracking-[0.16em] text-bone/45">
+              {compact ? tierName : 'Wall integrity'}
             </div>
-            <div className={`mt-[0.12rem] font-bold leading-none tabular-nums ${compact ? 'text-[0.9rem]' : 'text-[0.98rem]'}`} style={{ color: hpColor }}>
+            <div className={`mt-[0.16rem] font-bold tabular-nums ${compact ? 'text-[0.86rem]' : 'text-[0.94rem]'}`} style={{ color: hpColor }}>
               {hud.hp}
-              <span className="text-bone/45"> / {hud.maxHp}</span>
+              <span className="font-semibold text-bone/40"> / {hud.maxHp}</span>
             </div>
           </div>
         </div>
-        <Bar value={pct} color={hpColor} glow />
+        <Bar value={pct} color={hpColor} />
         {!compact && (
-          <div className="flex items-center gap-[0.32rem] text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-bone/50">
-            <Shield className="h-[0.78rem] w-[0.78rem] text-toxic/75" aria-hidden="true" />
-            {BASTION_TIERS[hud.tier] ?? 'Bastion'}
+          <div className="flex items-center gap-[0.3rem] text-[0.6rem] font-medium uppercase tracking-[0.14em] text-bone/45">
+            <Shield className="h-[0.72rem] w-[0.72rem] text-toxic/75" aria-hidden="true" />
+            <span>{tierName}</span>
           </div>
         )}
       </div>
 
-      {/* level / wave progress */}
-      <div className={`chip pointer-events-auto flex min-w-[10.5rem] flex-col items-center gap-[0.32rem] px-[0.95rem] py-[0.48rem] ${portrait ? 'order-last basis-full' : 'flex-1'}`}>
-        <div className="flex items-baseline gap-[0.5rem]">
-          <span className="text-[0.64rem] font-bold uppercase tracking-[0.22em] text-bone/50">{label}</span>
-          <span className="font-display text-[1.4rem] leading-none tracking-wide">{hud.level}</span>
+      {/* compact centered level / wave pill */}
+      <div
+        className={`${surface} pointer-events-auto flex flex-col items-center justify-self-center ${
+          portrait
+            ? 'order-last basis-full gap-[0.28rem] px-[0.9rem] py-[0.42rem]'
+            : compact
+              ? 'min-w-[10.8rem] gap-[0.24rem] px-[0.95rem] py-[0.36rem]'
+              : 'min-w-[13.5rem] gap-[0.3rem] px-[1.2rem] py-[0.46rem]'
+        }`}
+      >
+        <div className="flex items-baseline gap-[0.45rem]">
+          <span className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-bone/45">{label}</span>
+          <span className={`font-display leading-none tracking-wide text-bone ${compact ? 'text-[1.18rem]' : 'text-[1.35rem]'}`}>
+            {hud.level}
+          </span>
         </div>
-        <div className="relative h-[0.55rem] w-full max-w-[15rem] overflow-hidden rounded-[0.3rem] bg-black/65 ring-1 ring-white/14 ring-inset">
-          <div
-            className="h-full rounded-[0.3rem] bg-toxic shadow-[0_0_0.5rem_rgba(166,227,75,0.45)] transition-[width] duration-200"
-            style={{ width: `${hud.progress * 100}%` }}
-          />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[35%] bg-white/18" />
+        <div className="w-full max-w-[12.5rem]">
+          <Bar value={hud.progress} color="#a6e34b" />
         </div>
-        <div className="text-[0.66rem] leading-none tabular-nums text-bone/60">
-          {hud.state === 'intermission' ? <span className="font-bold text-toxic">Wave cleared</span> : `${hud.remaining} zombies left`}
-          {hud.kills > 0 && <span className="text-bone/38"> · {hud.kills} kills</span>}
+        <div className="text-[0.62rem] font-medium leading-none tabular-nums text-bone/50">
+          {hud.state === 'intermission' ? (
+            <span className="font-semibold text-toxic">Wave cleared</span>
+          ) : (
+            `${hud.remaining} remaining`
+          )}
+          {hud.kills > 0 && <span className="text-bone/35"> · {hud.kills} kills</span>}
         </div>
       </div>
 
       {/* boss bar */}
       {hud.boss && (
-        <div className="chip pop-in pointer-events-auto absolute left-1/2 top-[4.8rem] w-[min(31rem,82vw)] -translate-x-1/2 border-blood/50 bg-[linear-gradient(180deg,rgba(45,12,16,0.9),rgba(14,8,12,0.92))] px-[0.8rem] py-[0.45rem] shadow-[0_0.5rem_1.8rem_rgba(229,72,77,0.22)]">
-          <div className="flex items-center justify-between gap-[0.4rem] text-[0.74rem] font-bold uppercase tracking-[0.2em] text-blood">
+        <div className="pop-in pointer-events-auto fixed left-1/2 top-[4.8rem] z-10 w-[min(28rem,82vw)] -translate-x-1/2 rounded-xl border border-blood/45 bg-[#120b0b]/94 px-[0.85rem] py-[0.5rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] backdrop-blur-[6px]">
+          <div className="flex items-center justify-between gap-[0.4rem] text-[0.7rem] font-bold uppercase tracking-[0.18em] text-blood">
             <span className="flex items-center gap-[0.4rem]">
-              <Skull className="h-[1rem] w-[1rem]" aria-hidden="true" />
+              <Skull className="h-[0.95rem] w-[0.95rem]" aria-hidden="true" />
               {hud.boss.name}
             </span>
             <span className="tabular-nums text-bone/75">{Math.max(0, Math.ceil(hud.boss.pct * 100))}%</span>
           </div>
-          <div className="mt-[0.32rem]">
-            <Bar value={hud.boss.pct} color="#e5484d" glow />
+          <div className="mt-[0.34rem]">
+            <Bar value={hud.boss.pct} color="#e5484d" />
           </div>
         </div>
       )}
 
       {/* new enemy debut toast */}
       {!hud.boss && freshDef && hud.newType && (
-        <div className="chip pop-in pointer-events-none absolute left-1/2 top-[4.85rem] flex max-w-[min(28rem,82vw)] -translate-x-1/2 items-center gap-[0.6rem] border-toxic/40 bg-black/85 px-[0.7rem] py-[0.38rem] shadow-[0_0.5rem_1.8rem_rgba(166,227,75,0.16)]">
-          <ZombiePortrait type={hud.newType} className="h-[2.35rem] w-[2.35rem] shrink-0" />
+        <div className="pop-in pointer-events-none fixed left-1/2 top-[4.85rem] z-10 flex max-w-[min(26rem,82vw)] -translate-x-1/2 items-center gap-[0.6rem] rounded-xl border border-toxic/35 bg-[#0e1110]/94 px-[0.75rem] py-[0.42rem] shadow-[0_0.5rem_1.8rem_rgba(0,0,0,0.55)] backdrop-blur-[6px]">
+          <ZombiePortrait type={hud.newType} className="h-[2.2rem] w-[2.2rem] shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-[0.4rem]">
-              <span className="rounded bg-toxic/20 px-[0.32rem] py-[0.06rem] text-[0.55rem] font-bold uppercase tracking-wider text-toxic">New Threat</span>
-              <span className="truncate text-[0.84rem] font-bold leading-none text-bone">{freshDef.name}</span>
+              <span className="rounded bg-toxic/15 px-[0.32rem] py-[0.06rem] text-[0.54rem] font-bold uppercase tracking-wider text-toxic">
+                New threat
+              </span>
+              <span className="truncate text-[0.82rem] font-bold leading-none text-bone">{freshDef.name}</span>
             </div>
-            <p className="mt-[0.16rem] truncate text-[0.68rem] leading-none text-bone/65">{freshDef.desc}</p>
+            <p className="mt-[0.18rem] truncate text-[0.66rem] leading-none text-bone/55">{freshDef.desc}</p>
           </div>
         </div>
       )}
 
       {/* coins + system buttons */}
-      <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-[0.4rem]">
-        <Pill className="h-[2.55rem] border-gold/30 bg-black/75 shadow-[0_0_0.9rem_rgba(255,201,74,0.1)]">
-          <Coins className="h-[1.15rem] w-[1.15rem] text-gold" aria-hidden="true" />
-          <span className="text-[1.05rem] font-bold tabular-nums text-gold">{hud.coins.toLocaleString()}</span>
-        </Pill>
+      <div className="pointer-events-auto flex items-center justify-end justify-self-end gap-[0.38rem]">
+        <div
+          className={`${surface} flex items-center gap-[0.38rem] ${
+            touch ? 'h-[2.6rem] px-[0.7rem]' : 'h-[2.35rem] px-[0.68rem]'
+          }`}
+        >
+          <Coins className="h-[0.98rem] w-[0.98rem] text-gold" aria-hidden="true" />
+          <span className="text-[0.92rem] font-bold tabular-nums text-bone">{hud.coins.toLocaleString()}</span>
+        </div>
+
         <button
-          className={`hud-btn relative ${touch ? 'h-[2.75rem] px-[0.85rem]' : 'h-[2.55rem] px-[0.75rem]'} gap-[0.45rem] border-gold/45 text-[0.78rem] font-bold uppercase tracking-wider text-gold hover:border-gold hover:bg-gold/12`}
+          type="button"
           onClick={onShop}
           title={touch ? 'Armory' : 'Armory (B)'}
+          className={`${surface} relative inline-flex cursor-pointer items-center gap-[0.42rem] font-semibold text-bone transition-colors hover:border-toxic/55 hover:bg-[#141917] hover:text-toxic focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.97] ${
+            touch ? 'h-[2.6rem] px-[0.78rem] text-[0.8rem]' : 'h-[2.35rem] px-[0.72rem] text-[0.78rem]'
+          }`}
         >
-          <ShoppingCart className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
+          <ShoppingCart className="h-[0.98rem] w-[0.98rem]" aria-hidden="true" />
           <span className="hidden sm:inline">Armory</span>
-          {!touch && <span className="hidden rounded bg-gold/15 px-[0.32rem] py-[0.08rem] text-[0.62rem] font-bold leading-none text-gold/90 sm:inline">B</span>}
+          {!touch && (
+            <span className="hidden rounded bg-white/[0.08] px-[0.3rem] py-[0.1rem] text-[0.6rem] font-semibold leading-none text-bone/55 sm:inline">
+              B
+            </span>
+          )}
           {armoryReady && (
             <span
-              className="absolute right-[0.28rem] top-[0.28rem] h-[0.44rem] w-[0.44rem] rounded-full bg-toxic shadow-[0_0_0.45rem_#a6e34b]"
+              className="absolute right-[0.26rem] top-[0.26rem] h-[0.38rem] w-[0.38rem] rounded-full bg-toxic shadow-[0_0_0.4rem_#a6e34b]"
               aria-label="Upgrades available"
             />
           )}
         </button>
-        <button className={`hud-btn ${touch ? 'h-[2.75rem] w-[2.75rem]' : 'h-[2.55rem] w-[2.55rem]'}`} onClick={onMute} aria-label={muted ? 'Unmute sound' : 'Mute sound'}>
-          {muted ? <VolumeX className="h-[1.15rem] w-[1.15rem] text-bone/60" /> : <Volume2 className="h-[1.15rem] w-[1.15rem]" />}
+
+        <button
+          type="button"
+          onClick={onMute}
+          aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+          className={`${surface} inline-flex cursor-pointer items-center justify-center text-bone/75 transition-colors hover:border-white/25 hover:bg-[#141917] hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.96] ${iconBtnSize}`}
+        >
+          {muted ? <VolumeX className="h-[1.05rem] w-[1.05rem] text-bone/45" /> : <Volume2 className="h-[1.05rem] w-[1.05rem]" />}
         </button>
-        <button className={`hud-btn ${touch ? 'h-[2.75rem] w-[2.75rem]' : 'h-[2.55rem] w-[2.55rem]'}`} onClick={onPause} aria-label="Pause" title={touch ? 'Pause' : 'Pause (P)'}>
-          <Pause className="h-[1.15rem] w-[1.15rem]" />
+
+        <button
+          type="button"
+          onClick={onPause}
+          aria-label="Pause"
+          title={touch ? 'Pause' : 'Pause (P)'}
+          className={`${surface} inline-flex cursor-pointer items-center justify-center text-bone/75 transition-colors hover:border-white/25 hover:bg-[#141917] hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.96] ${iconBtnSize}`}
+        >
+          <Pause className="h-[1.05rem] w-[1.05rem]" />
         </button>
       </div>
     </div>
@@ -166,8 +215,8 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
     <div
       className={
         portrait
-          ? 'flex flex-wrap items-end justify-center gap-[0.5rem] p-[0.55rem]'
-          : 'grid grid-cols-[1fr_auto_1fr] items-end gap-[0.5rem] p-[0.55rem]'
+          ? 'flex flex-wrap items-end justify-center gap-[0.45rem] p-[0.5rem]'
+          : 'grid grid-cols-[1fr_auto_1fr] items-end gap-[0.5rem] px-[0.7rem] py-[0.58rem]'
       }
     >
       {!portrait && <div aria-hidden="true" />}
@@ -180,10 +229,10 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
             return (
               <div
                 key={i}
-                className={`flex ${cardH} items-center justify-center rounded-[0.6rem] border-2 border-dashed border-white/12 bg-black/45 ${portrait ? 'w-[4.5rem]' : 'w-[5.2rem]'}`}
+                className={`flex ${cardH} items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#0a0c0c]/45 ${portrait ? 'w-[4.5rem]' : 'w-[5.25rem]'}`}
                 title="Empty slot"
               >
-                <span className="text-[0.58rem] font-bold uppercase tracking-wider text-bone/35">Empty</span>
+                <span className="text-[0.56rem] font-semibold uppercase tracking-[0.14em] text-bone/25">Empty</span>
               </div>
             );
           const active = hud.weapon === s.id;
@@ -191,36 +240,41 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
           return (
             <button
               key={s.id}
-              className={`hud-btn relative ${cardH} ${portrait ? 'w-[4.5rem]' : touch ? 'w-[5.45rem]' : 'w-[5.2rem]'} flex-col gap-[0.1rem] ${
+              type="button"
+              className={`relative flex ${cardH} ${
+                portrait ? 'w-[4.5rem]' : touch ? 'w-[5.5rem]' : 'w-[5.25rem]'
+              } cursor-pointer flex-col items-center justify-center gap-[0.12rem] overflow-hidden rounded-xl border backdrop-blur-[6px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.97] ${
                 active
-                  ? 'border-toxic bg-toxic/14 shadow-[0_0_1rem_rgba(166,227,75,0.2)]'
+                  ? 'border-toxic/75 bg-[#121814]/94 shadow-[0_0.35rem_1.2rem_rgba(0,0,0,0.45)]'
                   : s.reload < 0 && low
-                    ? 'border-blood/55'
-                    : ''
+                    ? 'border-blood/50 bg-[#0e1110]/88 hover:border-blood/75'
+                    : 'border-white/10 bg-[#0e1110]/86 hover:border-white/25 hover:bg-[#141917]/92'
               }`}
               onClick={() => onWeapon(s.id)}
               aria-pressed={active}
               aria-label={WEAPON_MAP[s.id].name}
               title={`${WEAPON_MAP[s.id].name} (${i + 1}) · Click or R to reload all`}
             >
-              <span className={`absolute left-[0.32rem] top-[0.18rem] text-[0.6rem] font-bold leading-none ${active ? 'text-toxic' : 'text-bone/50'}`}>{i + 1}</span>
-              <WeaponIcon id={s.id} className={`mt-[0.3rem] w-[3.45rem] ${active ? '' : 'opacity-65'}`} />
-              <span className={`text-[0.68rem] font-bold leading-none tabular-nums ${s.reload >= 0 ? 'text-gold' : low ? 'text-blood' : 'text-bone/75'}`}>
+              <span className={`absolute left-[0.36rem] top-[0.2rem] text-[0.58rem] font-bold leading-none ${active ? 'text-toxic' : 'text-bone/40'}`}>
+                {i + 1}
+              </span>
+              <WeaponIcon id={s.id} className={`mt-[0.28rem] w-[3.45rem] ${active ? '' : 'opacity-65'}`} />
+              <span className={`text-[0.66rem] font-bold leading-none tabular-nums ${s.reload >= 0 ? 'text-gold' : low ? 'text-blood' : active ? 'text-bone' : 'text-bone/65'}`}>
                 {s.reload >= 0 ? (
                   `${Math.max(0.1, s.reloadLeft).toFixed(1)}s`
                 ) : (
                   <>
                     {s.mag}
-                    <span className="text-[0.54rem] text-bone/40">/{s.magMax}</span>
+                    <span className="font-medium text-bone/35">/{s.magMax}</span>
                   </>
                 )}
               </span>
               {s.reload >= 0 ? (
-                <span className="absolute inset-x-[0.38rem] bottom-[0.2rem] h-[0.16rem] overflow-hidden rounded-full bg-black/75">
-                  <span className="block h-full bg-gold shadow-[0_0_0.35rem_#ffc94a]" style={{ width: `${Math.max(0, Math.min(1, s.reload)) * 100}%` }} />
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10">
+                  <span className="block h-full bg-gold" style={{ width: `${Math.max(0, Math.min(1, s.reload)) * 100}%` }} />
                 </span>
               ) : (
-                active && <span className="absolute inset-x-[0.38rem] bottom-[0.2rem] h-[0.14rem] rounded-full bg-toxic shadow-[0_0_0.35rem_#a6e34b]" />
+                active && <span className="absolute inset-x-0 bottom-0 h-[2px] bg-toxic" />
               )}
             </button>
           );
@@ -236,8 +290,13 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
           return (
             <button
               key={it.id}
-              className={`hud-btn overflow-hidden ${touch ? 'h-[3.45rem] w-[3.45rem]' : 'h-[3.2rem] w-[3.2rem]'} flex-col gap-[0.06rem] ${
-                n > 0 ? 'border-gold/35 text-gold hover:border-gold/75' : ''
+              type="button"
+              className={`group relative flex ${
+                touch ? 'h-[3.45rem] w-[3.45rem]' : 'h-[3.2rem] w-[3.2rem]'
+              } flex-col items-center justify-center gap-[0.1rem] overflow-hidden rounded-xl border backdrop-blur-[6px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                n > 0 && !cooling
+                  ? 'cursor-pointer border-white/16 bg-[#0e1110]/88 text-bone hover:border-toxic/55 hover:bg-[#141917]/94 hover:text-toxic active:scale-[0.96]'
+                  : 'cursor-not-allowed border-white/8 bg-[#0a0c0c]/60 text-bone/30'
               }`}
               onClick={() => onItem(it.id)}
               disabled={n <= 0 || cooling}
@@ -250,9 +309,13 @@ export function HudBottom({ hud, profile, portrait, touch, onWeapon, onItem }: B
                   style={{ height: `${hud.itemCd * 100}%` }}
                 />
               )}
-              {!touch && <span className="absolute left-[0.32rem] top-[0.18rem] z-10 text-[0.6rem] font-bold leading-none text-bone/50">{it.key}</span>}
-              <Icon className={`relative z-10 ${touch ? 'mt-[0.1rem]' : 'mt-[0.26rem]'} h-[1.45rem] w-[1.45rem] ${cooling ? 'opacity-45' : ''}`} />
-              <span className={`relative z-10 text-[0.7rem] font-bold leading-none tabular-nums ${cooling ? 'text-bone/80' : n > 0 ? 'text-gold' : 'text-bone/45'}`}>
+              {!touch && (
+                <span className={`absolute left-[0.34rem] top-[0.2rem] z-10 text-[0.58rem] font-semibold leading-none ${n > 0 ? 'text-bone/45' : 'text-bone/25'}`}>
+                  {it.key}
+                </span>
+              )}
+              <Icon className={`relative z-10 ${touch ? 'mt-[0.06rem]' : 'mt-[0.24rem]'} h-[1.35rem] w-[1.35rem] ${cooling ? 'opacity-40' : ''}`} />
+              <span className={`relative z-10 text-[0.68rem] font-bold leading-none tabular-nums ${cooling ? 'text-bone/75' : n > 0 ? 'text-gold' : 'text-bone/30'}`}>
                 {cooling ? `${hud.itemCdSec.toFixed(1)}s` : n}
               </span>
             </button>
