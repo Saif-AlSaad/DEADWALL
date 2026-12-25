@@ -9,6 +9,7 @@ import type { Game, Zombie } from './engine';
 import { TAU, circle, ellipse, glowSprite, line, metal, poly, rr, shade, srand, vgrad, type Ctx } from './gfx';
 import { drawZombie } from './zombieArt';
 import { drawTurret } from './turretArt';
+import { drawBurnOverlay } from './infernoFx';
 import { GUN_ART, drawWeapon } from './weaponArt';
 export { drawPortrait } from './zombieArt';
 export { drawTrap, drawTurret } from './turretArt';
@@ -1110,6 +1111,7 @@ export class Renderer {
     c.setTransform(k, 0, 0, k, ox + sx * k, oy + sy * k);
 
     this.drawDecals(c, g);
+    g.infernoFx.drawScorchMarks(c);
     this.drawTraps(c, g, t);
     this.drawCastleFx(c, g, t, tier);
     for (const tu of g.turrets) drawTurret(c, tu.id, tu.x, tu.y - 4, tu.level, tu.angle, tu.flash, t);
@@ -1335,6 +1337,7 @@ export class Renderer {
     list.sort((a, b) => a.y - b.y);
     for (const z of list) {
       drawZombie(c, z, t);
+      if (z.burnT > 0) drawBurnOverlay(c, z.x, z.y, z.sc * 1.05, t, !!z.burnElite, z.anim);
       this.drawStatus(c, z);
     }
     c.globalAlpha = 1;
@@ -1523,6 +1526,7 @@ export class Renderer {
   }
 
   private drawFx(c: Ctx, g: Game) {
+    g.infernoFx.drawParticles(c);
     for (const p of g.particles) {
       const a = clamp(p.life / p.max, 0, 1);
       if (p.kind === 0) {

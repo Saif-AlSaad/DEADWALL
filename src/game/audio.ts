@@ -7,16 +7,26 @@ export type SfxName =
   | 'win' | 'lose' | 'boss' | 'horde' | 'freeze' | 'heal' | 'spit' | 'jet' | 'throw';
 
 const MIN_GAP: Partial<Record<SfxName, number>> = {
-  die: 0.06, coin: 0.07, wall: 0.09, turret: 0.07, explode: 0.06, minigun: 0.035, shredder: 0.03, smg: 0.04, zap: 0.1, arc_cannon: 0.08, flame: 0.16, missile: 0.14, spit: 0.15,
+  die: 0.06, coin: 0.07, wall: 0.09, turret: 0.07, explode: 0.06, minigun: 0.035, shredder: 0.03, smg: 0.04, zap: 0.1, arc_cannon: 0.08, flame: 0.08, missile: 0.14, spit: 0.15,
 };
 const MAX_SFX_VOICES = 18;
-const CRITICAL_SFX = new Set<SfxName>(['win', 'lose', 'boss', 'buy', 'click', 'enter', 'horde']);
+const CRITICAL_SFX = new Set<SfxName>(['win', 'lose', 'boss', 'buy', 'click', 'enter', 'horde', 'flame']);
 
 class SoundSystem {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
+  private brownBuf: AudioBuffer | null = null;
+  private flameRig: {
+    gain: GainNode;
+    rumble: AudioBufferSourceNode;
+    rush: AudioBufferSourceNode;
+    lfo1: OscillatorNode;
+    lfo2: OscillatorNode;
+  } | null = null;
+  private flameStopTimer: number | null = null;
+  private flameLastCrackle = 0;
   private last: Partial<Record<SfxName, number>> = {};
   private wantsMenuMusic = false;
   private musicTimer: number | null = null;
@@ -44,6 +54,21 @@ class SoundSystem {
         this.noiseBuf = this.ctx.createBuffer(1, len, len);
         const d = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        // Seamless 2s brown-noise buffer for warm roaring fire combustion (no harsh white hiss)
+        const bLen = len * 2;
+        this.brownBuf = this.ctx.createBuffer(1, bLen, len);
+        const bd = this.brownBuf.getChannelData(0);
+        let acc = 0;
+        for (let i = 0; i < bLen; i++) {
+          acc = (acc + (Math.random() * 2 - 1) * 0.06) / 1.035;
+          bd[i] = acc * 2.8;
+        }
+        // Crossfade loop seam so looping is completely click-free
+        const fade = Math.floor(len * 0.08);
+        for (let i = 0; i < fade; i++) {
+          const w = i / fade;
+          bd[i] = bd[i] * w + bd[bLen - fade + i] * (1 - w);
+        }
       }
       if (this.ctx.state === 'suspended') {
         void this.ctx.resume().then(() => {
@@ -280,10 +305,111 @@ class SoundSystem {
   setMuted(m: boolean) {
     this.muted = m;
     if (this.master) this.master.gain.value = m ? 0 : 0.5;
+    if (m) this.stopFlame(true);
   }
 
   suspend() {
+    this.stopFlame(true);
     if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend();
+  }
+
+  private pumpFlame() {
+    const c = this.ctx;
+    if (!c || !this.master || !this.noiseBuf || !this.brownBuf) return;
+    const now = c.currentTime;
+
+    if (!this.flameRig) {
+      // Master smooth envelope for the entire roaring flame rig
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.9, now + 0.06);
+      gain.connect(this.master);
+
+      // Layer 1: Deep pressurized combustion rumble (brown noise through modulated lowpass)
+      const rumble = c.createBufferSource();
+      rumble.buffer = this.brownBuf;
+      rumble.loop = true;
+      const rumbleLp = c.createBiquadFilter();
+      rumbleLp.type = 'lowpass';
+      rumbleLp.frequency.setValueAtTime(255, now);
+      rumbleLp.Q.setValueAtTime(0.9, now);
+      const rumbleG = c.createGain();
+      rumbleG.gain.value = 0.62;
+      const lfo1 = c.createOscillator();
+      lfo1.type = 'sine';
+      lfo1.frequency.value = 9.5;
+      const lfo1Depth = c.createGain();
+      lfo1Depth.gain.value = 72;
+      lfo1.connect(lfo1Depth);
+      lfo1Depth.connect(rumbleLp.frequency);
+      rumble.connect(rumbleLp);
+      rumbleLp.connect(rumbleG);
+      rumbleG.connect(gain);
+
+      // Layer 2: Turbulent gas rush / flame body (bandpass noise with flutter)
+      const rush = c.createBufferSource();
+      rush.buffer = this.noiseBuf;
+      rush.loop = true;
+      const rushBp = c.createBiquadFilter();
+      rushBp.type = 'bandpass';
+      rushBp.frequency.setValueAtTime(540, now);
+      rushBp.Q.setValueAtTime(0.6, now);
+      const rushG = c.createGain();
+      rushG.gain.value = 0.2;
+      const lfo2 = c.createOscillator();
+      lfo2.type = 'triangle';
+      lfo2.frequency.value = 13.5;
+      const lfo2Depth = c.createGain();
+      lfo2Depth.gain.value = 165;
+      lfo2.connect(lfo2Depth);
+      lfo2Depth.connect(rushBp.frequency);
+      rush.connect(rushBp);
+      rushBp.connect(rushG);
+      rushG.connect(gain);
+
+      // Soft warm ignition whoosh when the jet lights up
+      this.noise(0.18, 0.24, 'lowpass', 920, 260);
+
+      rumble.start(now, Math.random() * 1.4);
+      rush.start(now, Math.random() * 0.6);
+      lfo1.start(now);
+      lfo2.start(now);
+      this.flameRig = { gain, rumble, rush, lfo1, lfo2 };
+    }
+
+    // Subtle organic napalm crackles while jet is active
+    if (now - this.flameLastCrackle > 0.11 + Math.random() * 0.08) {
+      this.flameLastCrackle = now;
+      this.noise(0.018, 0.055, 'highpass', 1800 + Math.random() * 1400, 900);
+    }
+
+    // Keep-alive watchdog: release cleanly 0.30s after the stream stops
+    if (this.flameStopTimer !== null) window.clearTimeout(this.flameStopTimer);
+    this.flameStopTimer = window.setTimeout(() => this.stopFlame(false), 300);
+  }
+
+  private stopFlame(immediate: boolean) {
+    if (this.flameStopTimer !== null) {
+      window.clearTimeout(this.flameStopTimer);
+      this.flameStopTimer = null;
+    }
+    const rig = this.flameRig;
+    if (!rig || !this.ctx) return;
+    this.flameRig = null;
+    const now = this.ctx.currentTime;
+    const rel = immediate ? 0.02 : 0.16;
+    rig.gain.gain.cancelScheduledValues(now);
+    rig.gain.gain.setValueAtTime(Math.max(0.0001, rig.gain.gain.value), now);
+    rig.gain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+    const stopAt = now + rel + 0.03;
+    try {
+      rig.rumble.stop(stopAt);
+      rig.rush.stop(stopAt);
+      rig.lfo1.stop(stopAt);
+      rig.lfo2.stop(stopAt);
+    } catch {
+      /* already stopped */
+    }
   }
 
   resume() {
@@ -411,8 +537,7 @@ class SoundSystem {
         this.tone(1800, 300, 0.12, 'sawtooth', 0.1);
         break;
       case 'flame':
-        this.noise(0.24, 0.26, 'bandpass', 650, 1250);
-        this.tone(130, 75, 0.18, 'sawtooth', 0.09);
+        this.pumpFlame();
         break;
       case 'missile':
         this.noise(0.32, 0.34, 'bandpass', 900, 2900);

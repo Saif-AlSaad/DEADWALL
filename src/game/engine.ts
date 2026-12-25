@@ -9,6 +9,7 @@ import {
 } from './data';
 import { buildWave, isBossLevel, type WaveSpec } from './waves';
 import type { SfxName } from './audio';
+import { InfernoFxSystem } from './infernoFx';
 
 export type GameState = 'playing' | 'intermission' | 'won' | 'lost';
 
@@ -37,6 +38,7 @@ export interface Zombie {
   freezeT: number;
   burnT: number;
   burnDps: number;
+  burnElite?: boolean;
   buffT: number;
   knock: number;
   chargeT: number;
@@ -272,6 +274,7 @@ export class Game {
   projectiles: Projectile[] = [];
   lobs: Lob[] = [];
   particles: Particle[] = [];
+  infernoFx = new InfernoFxSystem();
   texts: FloatText[] = [];
   decals: Decal[] = [];
   decalSeq = 0;
@@ -973,41 +976,37 @@ export class Game {
         }
         case 'flame': {
           const z = this.pick(ox, oy, st.range, 'first');
-          if (!z) break;
-          const a = clamp(Math.atan2(z.y - z.h * 0.5 - oy, z.x - ox), -0.9, 0.9);
-          t.angle = a;
+          if (!z) {
+            const idle = 0.08 + Math.sin(this.time * 1.4) * 0.06;
+            t.angle += (idle - t.angle) * Math.min(1, dt * 4);
+            break;
+          }
+          const fx0 = t.x;
+          const fy0 = t.y - 35.5;
+          const sweep = Math.sin(this.time * 5.2) * 0.11;
+          const targetA = clamp(Math.atan2(z.y - z.h * 0.5 - fy0, z.x - fx0) + sweep, -0.55, 0.55);
+          t.angle += (targetA - t.angle) * Math.min(1, dt * 10);
+          t.flash = 0.2;
+          // Match exact drawTurret(tu.x, tu.y - 4) + (-31.5) pivot + (angle * 0.85) rotation
+          this.infernoFx.emitStream(t.x - 2, t.y - 9.5, t.angle * 0.85, t.level, clamp(t.y + 12, LANE_TOP, LANE_BOTTOM), dt);
+          this.sfx('flame');
           if (t.cd > 0) break;
           t.cd = 1 / st.rate;
-          t.flash = 0.2;
           const rangeSq = st.range * st.range;
           const burnDps = st.dmg * 0.45;
+          const isElite = t.level >= 5;
           for (const target of this.zombies) {
             if (target.dead || target.phased || target.spawnT > 0 || target.x > W - 10) continue;
             const dx = target.x - ox;
             const dy = target.y - target.h * 0.5 - oy;
             if (dx * dx + dy * dy > rangeSq) continue;
             const ta = Math.atan2(dy, dx);
-            if (Math.abs(ta - a) > 0.34) continue;
+            if (Math.abs(ta - t.angle) > 0.34) continue;
             this.damage(target, st.dmg, 'fire', { silent: true });
             target.burnT = Math.max(target.burnT, 3);
             target.burnDps = Math.max(target.burnDps, burnDps);
+            target.burnElite = target.burnElite || isElite;
           }
-          if (this.particles.length < 600) {
-            const muzzleX = ox + Math.cos(a) * 32;
-            const muzzleY = oy - 4 + Math.sin(a) * 32;
-            for (let i = 0; i < 6; i++) {
-              const fa = a + rand(-0.24, 0.24);
-              const sp = rand(210, 420);
-              this.particles.push({
-                x: muzzleX, y: muzzleY,
-                vx: Math.cos(fa) * sp, vy: Math.sin(fa) * sp,
-                life: rand(0.28, 0.48), max: 0.48, size: rand(5, 10),
-                color: Math.random() < 0.45 ? '#ffd45e' : '#ff6f28',
-                g: -35, kind: 3, floor: 0,
-              });
-            }
-          }
-          this.sfx('flame');
           break;
         }
         case 'missile': {
@@ -1105,10 +1104,11 @@ export class Game {
       if (z.burnT > 0) {
         z.burnT -= dt;
         this.damage(z, z.burnDps * dt, 'fire', { silent: true });
-        if (Math.random() < dt * 9 && this.particles.length < 600) {
-          this.particles.push({ x: z.x + rand(-6, 6) * z.sc, y: z.y - z.h * rand(0.3, 0.9), vx: rand(-10, 10), vy: rand(-70, -30), life: 0.4, max: 0.4, size: rand(3, 6), color: Math.random() < 0.5 ? '#ff9a3d' : '#ffd35e', g: 0, kind: 3, floor: 0 });
+        if (Math.random() < 0.35 * (dt * 60)) {
+          this.infernoFx.emitBurnEmber(z.x, z.y - z.h * 0.55, !!z.burnElite);
         }
         if (z.dead) continue;
+        if (z.burnT <= 0) z.burnElite = false;
       }
       let mult = 1;
       if (z.freezeT > 0) {
@@ -1294,6 +1294,7 @@ export class Game {
       this.sfx('coin');
     }
     this.blood(z.x, z.y - z.h * 0.5, z.def.boss ? 40 : 9, z.def.blood, z.y);
+    if (z.burnT > 0) this.infernoFx.emitKillBurst(z.x, z.y - z.h * 0.45, !!z.burnElite);
     this.decals.push({ x: z.x + rand(-6, 6), y: z.y + rand(-2, 3), r: (10 + Math.random() * 8) * z.sc, color: z.def.blood, rot: Math.random() * 3 });
     this.decalSeq++;
     if (this.decals.length > 90) this.decals.shift();
@@ -1542,6 +1543,7 @@ export class Game {
   }
 
   private updateFx(dt: number) {
+    this.infernoFx.update(dt);
     let n = 0;
     for (const p of this.particles) {
       p.life -= dt;
