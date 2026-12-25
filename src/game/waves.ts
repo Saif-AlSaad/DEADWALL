@@ -27,7 +27,6 @@ function mulberry32(seed: number) {
   };
 }
 
-const BOSS_CYCLE_LEN = 5;
 export const BOSS_ORDER: ZombieId[] = [
   'butcher', 'abom', 'titan', 'lich', 'king',
   'frostlord', 'broodmother', 'dreadnought', 'reaper',
@@ -129,7 +128,8 @@ export function buildWave(n: number, mode: Mode): WaveSpec {
   const x = n - 1;
   const late = n > 50 ? 0.02 * (n - 50) * (n - 50) : 0;
   const hpMul = 1 + 0.14 * x + 0.0022 * x * x + late;
-  const cycle = Math.floor((n / 5 - 1) / BOSS_CYCLE_LEN);
+  // Levels 1-50 have 10 unique bosses, so keep campaign HP scaling smooth without a cycle jump.
+  const cycle = n > 50 ? Math.floor((n - 51) / 50) : 0;
   const bossHp = 1 + 0.8 * Math.max(0, cycle) + 0.03 * x;
   return {
     entries,
