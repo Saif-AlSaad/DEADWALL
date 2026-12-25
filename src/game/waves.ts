@@ -27,7 +27,11 @@ function mulberry32(seed: number) {
   };
 }
 
-export const BOSS_ORDER: ZombieId[] = ['butcher', 'abom', 'titan', 'lich', 'king'];
+const BOSS_CYCLE_LEN = 5;
+export const BOSS_ORDER: ZombieId[] = [
+  'butcher', 'abom', 'titan', 'lich', 'king',
+  'frostlord', 'broodmother', 'dreadnought', 'reaper',
+];
 const ENDLESS_BOSS_ORDER: ZombieId[] = [...BOSS_ORDER, 'overlord'];
 export const isBossLevel = (n: number) => n > 0 && n % 5 === 0;
 export const bossFor = (n: number): ZombieId =>
@@ -125,7 +129,7 @@ export function buildWave(n: number, mode: Mode): WaveSpec {
   const x = n - 1;
   const late = n > 50 ? 0.02 * (n - 50) * (n - 50) : 0;
   const hpMul = 1 + 0.14 * x + 0.0022 * x * x + late;
-  const cycle = Math.floor((n / 5 - 1) / BOSS_ORDER.length);
+  const cycle = Math.floor((n / 5 - 1) / BOSS_CYCLE_LEN);
   const bossHp = 1 + 0.8 * Math.max(0, cycle) + 0.03 * x;
   return {
     entries,

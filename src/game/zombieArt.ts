@@ -160,6 +160,28 @@ const DIFF: Record<ZombieId, Partial<Look>> = {
     bulk: 25.5, torsoH: 25.5, armLen: 20, armW: 9.0, legW: 8.6, eye: '#ff2b2b', glow: true, headR: 7.5, lean: 0.1,
   },
 
+  // --- 4 New Boss Zombies (Levels 30, 35, 40, 45) ---
+  frostlord: {
+    skin: '#95bed4', cloth: '#1b304a', pants: '#132338', shoes: '#0d1826', hair: null,
+    bulk: 26.5, torsoH: 26.5, legLen: 23.5, armLen: 21, armW: 8.8, legW: 8.6, headR: 7.3,
+    eye: '#6ef7ff', glow: true, lean: 0.09,
+  },
+  broodmother: {
+    skin: '#6e5c6b', cloth: '#3a233d', pants: '#29172c', shoes: '#190e1c', hair: null,
+    bulk: 29, torsoH: 27, legLen: 22.5, armLen: 20, armW: 7.4, legW: 8.2, headR: 7.0,
+    eye: '#ff5ea8', glow: true, lean: 0.16,
+  },
+  dreadnought: {
+    skin: '#748269', cloth: '#3b4638', pants: '#282f28', shoes: '#1a1e1c', hair: null,
+    bulk: 29, torsoH: 27, legLen: 23, armLen: 21, armW: 9.8, legW: 9.6, headR: 7.0,
+    eye: '#ff3b30', glow: true, lean: 0.11,
+  },
+  reaper: {
+    skin: '#dcd6c4', cloth: '#15131f', pants: '#0e0c16', shoes: '#0b0a10', hair: null,
+    bulk: 16, torsoH: 24.5, legLen: 23, armLen: 21.5, armW: 4.8, legW: 5.2, headR: 7.5,
+    eye: '#38ffbe', glow: true, lean: 0.14, floating: true,
+  },
+
   // --- Final Boss Zombie ---
   overlord: {
     skin: '#4f4656', cloth: '#1a1522', pants: '#14101b', shoes: '#0e0b13', hair: null,
@@ -430,7 +452,7 @@ function head(
     hx - r * 0.94, hy + r * 0.68 + jawOpen * 0.92,
   ]);
 
-  if (!flash && jawOpen > 1.3 && type !== 'hazmat' && type !== 'plague') {
+  if (!flash && jawOpen > 1.3 && type !== 'hazmat' && type !== 'plague' && type !== 'reaper') {
     c.strokeStyle = type === 'spitter' ? 'rgba(195,255,70,0.72)' : 'rgba(130,18,22,0.65)';
     c.lineWidth = 0.6;
     line(c, hx - r * 0.72, hy + r * 0.4, hx - r * 0.74, hy + r * 0.62 + jawOpen * 0.85);
@@ -475,7 +497,7 @@ function head(
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.fillStyle = L.eye + '66';
-    circle(c, hx - r * 0.6, hy - r * 0.06, r * (type === 'overlord' ? 0.58 : 0.46));
+    circle(c, hx - r * 0.6, hy - r * 0.06, r * (type === 'overlord' || type === 'reaper' ? 0.58 : 0.46));
     c.restore();
   }
   c.fillStyle = col(L.eye);
@@ -483,6 +505,14 @@ function head(
   if (!flash && !L.glow) {
     c.fillStyle = '#1b1a18';
     circle(c, hx - r * 0.63, hy - r * 0.06, r * 0.04);
+  }
+
+  // Broodmother extra insectoid cluster eyes
+  if (type === 'broodmother' && !flash) {
+    c.fillStyle = '#ffc247';
+    circle(c, hx - r * 0.35, hy - r * 0.34, r * 0.11);
+    circle(c, hx - r * 0.72, hy - r * 0.28, r * 0.09);
+    circle(c, hx - r * 0.34, hy + r * 0.12, r * 0.09);
   }
 
   c.fillStyle = col('#24120f');
@@ -495,7 +525,8 @@ function head(
 
   const helmeted =
     type === 'armored' || type === 'jugg' || type === 'titan' || type === 'hazmat' ||
-    type === 'warden' || type === 'plague' || type === 'overlord' || L.robe;
+    type === 'warden' || type === 'plague' || type === 'overlord' ||
+    type === 'frostlord' || type === 'broodmother' || type === 'dreadnought' || type === 'reaper' || L.robe;
   if (!flash && v > 0.38 && !helmeted) {
     c.fillStyle = '#632220';
     ellipse(c, hx + r * 0.16, hy - r * 0.64, r * 0.32, r * 0.19, 0.28);
@@ -536,7 +567,7 @@ function legs(phase: number, L: Look, type: ZombieId) {
   const strideAmp =
     type === 'runner' || type === 'stalker'
       ? 0.66
-      : type === 'bloater' || type === 'jugg' || type === 'titan' || type === 'overlord'
+      : type === 'bloater' || type === 'jugg' || type === 'titan' || type === 'overlord' || type === 'dreadnought'
         ? 0.34
         : 0.46;
   const bendAmp = type === 'runner' || type === 'stalker' ? 0.96 : 0.72;
@@ -572,12 +603,13 @@ function drawHumanoid(
   const bw = L.bulk;
   const slam = atk > 0 ? Math.sin((1 - atk) * Math.PI) : 0;
   const armoredBoots =
-    type === 'armored' || type === 'jugg' || type === 'king' || type === 'warden' || type === 'overlord';
+    type === 'armored' || type === 'jugg' || type === 'king' || type === 'warden' ||
+    type === 'overlord' || type === 'frostlord' || type === 'dreadnought';
   c.lineCap = 'round';
   c.lineJoin = 'round';
 
   // Back-mounted gear / capes / wings behind body
-  if (type === 'king' || type === 'lich' || type === 'stalker' || type === 'overlord') {
+  if (type === 'king' || type === 'lich' || type === 'stalker' || type === 'overlord' || type === 'frostlord') {
     const sway1 = Math.sin(time * 2.2) * 2.6;
     const sway2 = Math.sin(time * 2.7 + 0.9) * 3.8;
     if (type === 'overlord') {
@@ -602,7 +634,9 @@ function drawHumanoid(
         line(c, 8, hipY - th + 6, bw * 1.15 + sway2, -4);
       }
     } else {
-      c.fillStyle = col(type === 'king' ? '#420b14' : type === 'lich' ? '#180d2e' : '#111318');
+      c.fillStyle = col(
+        type === 'king' ? '#420b14' : type === 'lich' ? '#180d2e' : type === 'frostlord' ? '#12263d' : '#111318'
+      );
       c.beginPath();
       c.moveTo(2, hipY - th + 2);
       c.quadraticCurveTo(bw * 1.15 + sway1, hipY - th * 0.35, bw * 0.95 + sway2, -1 + floatBob * 0.5);
@@ -612,11 +646,53 @@ function drawHumanoid(
       c.closePath();
       c.fill();
       if (!flash && type !== 'stalker') {
-        c.strokeStyle = type === 'king' ? '#8c6b28' : '#52388a';
+        c.strokeStyle = type === 'king' ? '#8c6b28' : type === 'frostlord' ? '#6ef7ff' : '#52388a';
         c.lineWidth = 0.8;
         c.stroke();
       }
     }
+  } else if (type === 'broodmother') {
+    // 4 articulated chitinous spider-like legs jutting from back
+    c.save();
+    c.translate(0, hipY);
+    c.rotate(-L.lean);
+    for (let i = 0; i < 4; i++) {
+      const wiggle = Math.sin(time * 4.2 + i * 1.4) * 2.2;
+      const sx = bw * 0.25;
+      const sy = -th + 5 + i * 4.5;
+      const mx = bw * 0.95 + (i % 2) * 5;
+      const my = sy - 11 + i * 3 + wiggle;
+      const ex = mx + 7 + (i % 2) * 3;
+      const ey = my + 12 + wiggle * 0.5;
+      seg(c, col, sx, sy, mx, my, 3.0, 2.2, '#2d1830');
+      seg(c, col, mx, my, ex, ey, 2.2, 1.0, '#4c2650');
+    }
+    c.restore();
+  } else if (type === 'dreadnought') {
+    // Shoulder-mounted missile pod & radar antenna behind torso
+    c.save();
+    c.translate(0, hipY);
+    c.rotate(-L.lean);
+    const px = bw * 0.25;
+    const py = -th - 11;
+    c.fillStyle = col('#2b3329');
+    rr(c, px, py, 10.5, 11.5, 1.8);
+    if (!flash) {
+      c.strokeStyle = OUTLINE;
+      c.lineWidth = 0.8;
+      c.stroke();
+      c.fillStyle = '#c94032';
+      circle(c, px + 3, py + 3.2, 1.4);
+      circle(c, px + 7.2, py + 3.2, 1.4);
+      circle(c, px + 3, py + 7.6, 1.4);
+      circle(c, px + 7.2, py + 7.6, 1.4);
+      c.strokeStyle = '#7e8a7d';
+      c.lineWidth = 1.0;
+      line(c, px + 9, py, px + 11, py - 9);
+      c.fillStyle = '#ff3b30';
+      circle(c, px + 11, py - 9, 1.1);
+    }
+    c.restore();
   } else if (type === 'hazmat' || type === 'pyro') {
     // Pressurized tank on back (chemical tank for hazmat, fuel canister for pyro)
     c.save();
@@ -642,8 +718,8 @@ function drawHumanoid(
     c.restore();
   }
 
-  // Legs (or ethereal wisp tail for phantom)
-  if (type === 'phantom') {
+  // Legs (or ethereal wisp tail for phantom & reaper)
+  if (type === 'phantom' || type === 'reaper') {
     const wisp = Math.sin(time * 4.2) * 2.5;
     c.fillStyle = col(L.pants);
     c.beginPath();
@@ -654,7 +730,7 @@ function drawHumanoid(
     c.closePath();
     c.fill();
     if (!flash) {
-      c.fillStyle = 'rgba(180, 255, 250, 0.25)';
+      c.fillStyle = type === 'reaper' ? 'rgba(56, 255, 190, 0.22)' : 'rgba(180, 255, 250, 0.25)';
       ellipse(c, 1 + wisp * 0.5, hipY + lg.depth * 0.45, bw * 0.32, lg.depth * 0.36);
     }
   } else if (!L.robe) {
@@ -665,7 +741,8 @@ function drawHumanoid(
       const px = back ? 2.2 : -2.2;
       const pants = back ? shade(L.pants, -18) : L.pants;
       const shinCol =
-        type === 'armored' || type === 'jugg' || type === 'king' || type === 'warden' || type === 'overlord'
+        type === 'armored' || type === 'jugg' || type === 'king' || type === 'warden' ||
+        type === 'overlord' || type === 'frostlord' || type === 'dreadnought'
           ? shade(L.pants, 14)
           : pants;
       const [fx, fy, kx, ky] = limb(c, col, px, hipY, g.a1, g.a2, lg.l1, lg.l2, L.legW, pants, shinCol);
@@ -688,8 +765,14 @@ function drawHumanoid(
           c.strokeStyle = '#d4b83b';
           c.lineWidth = 1.6;
           line(c, kx - 1.8, ky + 4, kx + 1.8, ky + 4);
-        } else if (type === 'armored' || type === 'jugg' || type === 'warden' || type === 'overlord') {
-          c.fillStyle = type === 'overlord' ? '#3a1a2e' : type === 'jugg' ? '#636870' : '#253145';
+        } else if (type === 'dreadnought') {
+          // Hydraulic piston bar on mech shin
+          c.strokeStyle = '#9aa39a';
+          c.lineWidth = 1.4;
+          line(c, kx + 2.5, ky, fx + 2.5, fy - 2);
+        } else if (type === 'armored' || type === 'jugg' || type === 'warden' || type === 'overlord' || type === 'frostlord') {
+          c.fillStyle =
+            type === 'overlord' ? '#3a1a2e' : type === 'frostlord' ? '#58c8eb' : type === 'jugg' ? '#636870' : '#253145';
           ellipse(c, kx - 0.8, ky, L.legW * 0.44, L.legW * 0.5);
           if (type === 'overlord') {
             c.fillStyle = '#ff2442';
@@ -729,11 +812,21 @@ function drawHumanoid(
         ? shade(L.cloth, -18)
         : shade(L.cloth, -24);
     const lowerArm =
-      type === 'jugg' || type === 'armored' || type === 'hazmat' || type === 'warden' || type === 'overlord'
+      type === 'jugg' || type === 'armored' || type === 'hazmat' || type === 'warden' ||
+      type === 'overlord' || type === 'frostlord' || type === 'dreadnought'
         ? shade(L.cloth, -22)
         : shade(L.skin, -26);
     const [ex, ey] = limb(c, col, shX + 3.2, shY, a1, a2, L.armLen * 0.5, L.armLen * 0.52, L.armW, sleeve, lowerArm);
-    hand(c, col, ex, ey, a2, L.armW * 0.44, type === 'hazmat' ? '#1c1f22' : shade(L.skin, -24), type === 'screamer' || type === 'lich' || type === 'stalker');
+    hand(
+      c,
+      col,
+      ex,
+      ey,
+      a2,
+      L.armW * 0.44,
+      type === 'hazmat' ? '#1c1f22' : shade(L.skin, -24),
+      type === 'screamer' || type === 'lich' || type === 'stalker' || type === 'reaper'
+    );
   }
 
   // Robe / coat skirt (necro / lich / plague)
@@ -1191,6 +1284,94 @@ function drawHumanoid(
       break;
     }
 
+    // --- 4 New Boss Torsos (Levels 30, 35, 40, 45) ---
+    case 'frostlord': {
+      c.fillStyle = col('#244163');
+      poly(c, [-sw + 0.5, -th + 2, sw - 0.5, -th + 2, ww, 1, -ww, 1]);
+      if (!flash) {
+        c.strokeStyle = '#6ef7ff';
+        c.lineWidth = 0.85;
+        c.stroke();
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(110, 247, 255, 0.35)';
+        circle(c, -1.5, midY - 2, 6.2);
+        c.restore();
+      }
+      c.fillStyle = col('#a8f9ff');
+      poly(c, [-1.5, midY - 6.5, 2.4, midY - 2, -1.5, midY + 2.8, -5.4, midY - 2]);
+      c.fillStyle = col('rgba(140, 232, 255, 0.85)');
+      poly(c, [-sw - 1, -th + 4, -sw - 5.5, -th - 7.5, -sw + 3, -th - 1]);
+      poly(c, [sw + 1, -th + 4, sw + 5.5, -th - 8.5, sw - 3, -th - 1]);
+      break;
+    }
+    case 'broodmother': {
+      const p = 1 + Math.sin(time * 5.2) * 0.06;
+      c.fillStyle = col('#4a294f');
+      ellipse(c, -1, midY + 2.5, (sw + 3.2) * p, (th * 0.5 + 3) * p);
+      if (!flash) {
+        c.strokeStyle = OUTLINE;
+        c.lineWidth = 0.85;
+        c.stroke();
+        c.strokeStyle = '#241228';
+        c.lineWidth = 1.0;
+        for (let i = 0; i < 3; i++) line(c, -sw + 2, -th + 6 + i * 5.5, sw - 2, -th + 7 + i * 5.5);
+      }
+      for (const [ex, ey, er, ec] of [
+        [-8, -2, 3.0, '#ff5ea8'], [-2, 5.5, 2.8, '#ffc247'], [6, -5, 2.5, '#ff5ea8'], [7.5, 4.5, 2.2, '#ffc247'], [-4.5, -8, 2.0, '#ff85c0'],
+      ] as const) {
+        c.fillStyle = col(ec);
+        circle(c, ex, midY + ey, er * p);
+        if (!flash) {
+          c.fillStyle = 'rgba(255, 255, 255, 0.65)';
+          circle(c, ex + er * 0.25, midY + ey - er * 0.25, er * 0.32);
+        }
+      }
+      break;
+    }
+    case 'dreadnought': {
+      c.fillStyle = col('#455242');
+      rr(c, -sw - 0.5, -th + 1, sw * 2 + 1, th - 1.5, 2.8);
+      if (!flash) {
+        c.strokeStyle = OUTLINE;
+        c.lineWidth = 0.9;
+        c.stroke();
+        c.fillStyle = '#1b1f24';
+        circle(c, -2, midY - 2, 5.4);
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(72, 235, 255, 0.45)';
+        circle(c, -2, midY - 2, 5.2);
+        c.restore();
+        c.fillStyle = '#8ef5ff';
+        circle(c, -2, midY - 2, 2.8);
+        c.fillStyle = '#d4a62a';
+        c.fillRect(-ww + 1, -3.5, ww * 2 - 2, 2.2);
+        c.fillStyle = '#536150';
+        rr(c, -sw - 3, -th, 8.5, 8, 2);
+        rr(c, sw - 5.5, -th, 8.5, 8, 2);
+      }
+      break;
+    }
+    case 'reaper': {
+      tornHem(c, col, -ww - 3, ww + 3, 3.2, 9.5, L.cloth, v);
+      if (!flash) {
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(56, 255, 190, 0.34)';
+        ellipse(c, -1, midY - 1, 5.5, 7.2);
+        c.restore();
+        c.strokeStyle = BONE;
+        c.lineWidth = 1.1;
+        for (let i = 0; i < 4; i++) {
+          line(c, -5.5, -th + 5 + i * 3.4, 3.5, -th + 5.5 + i * 3.4);
+        }
+        c.fillStyle = '#201c2e';
+        poly(c, [-sw - 2, -th + 5, -sw + 2, -th - 1, sw - 2, -th - 1, sw + 2, -th + 5, 0, -th + 9]);
+      }
+      break;
+    }
+
     // --- Final Boss Torso: Apex Overlord ---
     case 'overlord': {
       const pulse = 0.85 + Math.sin(time * 5.2) * 0.15;
@@ -1245,7 +1426,10 @@ function drawHumanoid(
   const hx = -2.2 - (type === 'runner' || type === 'stalker' ? 2.2 : 0);
   const hy =
     -th - r + 2.2 +
-    (type === 'brute' || type === 'jugg' || type === 'titan' || type === 'warden' || type === 'overlord' ? 2.4 : 0);
+    (type === 'brute' || type === 'jugg' || type === 'titan' || type === 'warden' ||
+     type === 'overlord' || type === 'dreadnought'
+      ? 2.4
+      : 0);
   const jaw =
     (type === 'screamer' ? 3.8 : type === 'overlord' ? 2.0 : 1.25) +
     Math.sin(time * 3.2 + v * 9) * 0.8 +
@@ -1291,7 +1475,8 @@ function drawHumanoid(
       break;
     }
     case 'necro':
-    case 'lich': {
+    case 'lich':
+    case 'reaper': {
       c.fillStyle = col(L.cloth);
       c.beginPath();
       c.moveTo(hx - r * 0.25, hy - r - 3.4);
@@ -1301,7 +1486,7 @@ function drawHumanoid(
       c.closePath();
       c.fill();
       if (!flash) {
-        c.strokeStyle = type === 'lich' ? '#c9a442' : '#584485';
+        c.strokeStyle = type === 'lich' ? '#c9a442' : type === 'reaper' ? '#38ffbe' : '#584485';
         c.lineWidth = 0.75;
         c.stroke();
       }
@@ -1314,6 +1499,10 @@ function drawHumanoid(
             hx - 1.0 + i * 4.2, hy - r + 0.6,
           ]);
         }
+      } else if (type === 'reaper') {
+        c.fillStyle = col(BONE);
+        poly(c, [hx - 2, hy - r - 1, hx - 6.5, hy - r - 8.5, hx + 1, hy - r - 2.5]);
+        poly(c, [hx + 3, hy - r - 1, hx + 8.5, hy - r - 7.5, hx + 5.5, hy - r + 0.5]);
       }
       break;
     }
@@ -1437,6 +1626,45 @@ function drawHumanoid(
       circle(c, hx, hy - r - 1.2, 1.65);
       break;
     }
+    case 'frostlord': {
+      c.fillStyle = col('#94ecff');
+      poly(c, [
+        hx - r, hy - r * 0.35,
+        hx - r - 2.2, hy - r - 7.5,
+        hx - 2.8, hy - r - 1.5,
+        hx + 0.5, hy - r - 9.2,
+        hx + 3.6, hy - r - 1.5,
+        hx + r + 2.0, hy - r - 6.8,
+        hx + r, hy - r * 0.35,
+      ]);
+      if (!flash) {
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 0.65;
+        c.stroke();
+      }
+      break;
+    }
+    case 'broodmother': {
+      c.fillStyle = col('#381d3d');
+      poly(c, [hx - r * 0.7, hy - r * 0.4, hx - 1, hy - r - 6, hx + r + 2.5, hy - r * 0.6, hx + r * 0.8, hy + 1]);
+      c.fillStyle = col('#241028');
+      poly(c, [hx - r * 0.85, hy + r * 0.5, hx - r * 1.45, hy + r * 0.95, hx - r * 0.75, hy + r * 0.95]);
+      break;
+    }
+    case 'dreadnought': {
+      c.fillStyle = col('#384236');
+      rr(c, hx - r - 1.5, hy - r - 1.4, r * 2 + 2.8, r * 2 + 2.2, 3.0);
+      if (!flash) {
+        c.strokeStyle = OUTLINE;
+        c.lineWidth = 0.85;
+        c.stroke();
+        c.fillStyle = '#141816';
+        rr(c, hx - r - 1.2, hy - r * 0.32, r * 1.15, r * 0.55, 0.8);
+        c.fillStyle = '#ff3b30';
+        circle(c, hx - r * 0.72, hy - r * 0.05, 1.65);
+      }
+      break;
+    }
     case 'overlord': {
       // Sweeping obsidian demonic horns + levitating burning crimson crown-halo
       c.fillStyle = col('#22182d');
@@ -1475,27 +1703,33 @@ function drawHumanoid(
         ? '#6c727a'
         : L.cloth;
   const lowerArm =
-    type === 'jugg' || type === 'armored' || type === 'hazmat' || type === 'warden' || type === 'overlord'
+    type === 'jugg' || type === 'armored' || type === 'hazmat' || type === 'warden' ||
+    type === 'overlord' || type === 'frostlord' || type === 'dreadnought'
       ? shade(L.cloth, -12)
       : L.skin;
   const [ex, ey] = limb(c, col, shX - 1.2, shY + 1, a1, a2, L.armLen * 0.5, L.armLen * 0.52, L.armW, sleeve, lowerArm);
 
-  if (!L.shirtless && !L.robe && type !== 'jugg' && type !== 'armored' && type !== 'hazmat' && type !== 'overlord' && !flash) {
+  if (
+    !L.shirtless && !L.robe && type !== 'jugg' && type !== 'armored' && type !== 'hazmat' &&
+    type !== 'overlord' && type !== 'frostlord' && type !== 'dreadnought' && !flash
+  ) {
     const mx = shX - 1.2 + Math.cos(a1) * L.armLen * 0.46;
     const my = shY + 1 + Math.sin(a1) * L.armLen * 0.46;
     c.fillStyle = shade(L.cloth, -14);
     ellipse(c, mx, my, L.armW * 0.64, L.armW * 0.48, a1);
   }
-  hand(
-    c,
-    col,
-    ex,
-    ey,
-    a2,
-    L.armW * 0.48,
-    type === 'hazmat' ? '#1c1f22' : L.skin,
-    type === 'screamer' || type === 'lich' || type === 'stalker'
-  );
+  if (type !== 'dreadnought') {
+    hand(
+      c,
+      col,
+      ex,
+      ey,
+      a2,
+      L.armW * 0.48,
+      type === 'hazmat' ? '#1c1f22' : L.skin,
+      type === 'screamer' || type === 'lich' || type === 'stalker' || type === 'reaper'
+    );
+  }
 
   // Held weapons & signature props
   switch (type) {
@@ -1680,6 +1914,91 @@ function drawHumanoid(
       c.restore();
       break;
     }
+    case 'frostlord': {
+      c.save();
+      c.translate(ex, ey);
+      c.rotate(-slam * 0.75);
+      c.strokeStyle = col('#2b486b');
+      c.lineWidth = 2.4;
+      line(c, 1, -24, -1, 20);
+      c.fillStyle = col('#84ecff');
+      poly(c, [1, -22, -11.5, -24.5, -14, -14, -9, -9, 1, -13]);
+      poly(c, [1, -22, 6, -27.5, 2.5, -18]);
+      if (!flash) {
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 0.9;
+        line(c, -11.5, -24.5, -14, -14);
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(110, 247, 255, 0.34)';
+        circle(c, -7, -17, 7.5);
+        c.restore();
+      }
+      c.restore();
+      break;
+    }
+    case 'broodmother': {
+      c.save();
+      c.translate(ex, ey);
+      c.rotate(-slam * 0.7);
+      c.fillStyle = col('#3a1c40');
+      poly(c, [1, -2, -14, 1.5, -12, 6.2, 1, 2.5]);
+      if (!flash) {
+        c.strokeStyle = '#ff5ea8';
+        c.lineWidth = 1.0;
+        line(c, -14, 1.5, -12, 6.2);
+        const drop = (time * 16) % 9;
+        c.fillStyle = '#ff5ea8';
+        circle(c, -12.5, 6.5 + drop, 1.0 * (1 - drop / 10));
+      }
+      c.restore();
+      break;
+    }
+    case 'dreadnought': {
+      c.save();
+      c.translate(ex, ey);
+      c.rotate(a2 - Math.PI);
+      c.fillStyle = col('#2a3036');
+      rr(c, -8, -4.8, 12, 9.6, 2.0);
+      if (!flash) {
+        c.strokeStyle = OUTLINE;
+        c.lineWidth = 0.8;
+        c.stroke();
+      }
+      c.fillStyle = col('#5e6670');
+      c.fillRect(-20, -3.5, 13, 1.8);
+      c.fillRect(-20, -0.9, 13, 1.8);
+      c.fillRect(-20, 1.7, 13, 1.8);
+      c.fillStyle = col('#353c42');
+      c.fillRect(-16.5, -4.2, 2.4, 8.4);
+      if (!flash) {
+        c.fillStyle = '#ff6b2b';
+        c.fillRect(-20.6, -3.5, 1.4, 7.0);
+      }
+      c.restore();
+      break;
+    }
+    case 'reaper': {
+      c.save();
+      c.translate(ex, ey);
+      c.rotate(-slam * 0.8);
+      c.strokeStyle = col('#232030');
+      c.lineWidth = 2.0;
+      line(c, 1, -24, -1, 22);
+      c.fillStyle = col('#38ffbe');
+      poly(c, [1, -24, -10.5, -20, -5, -14.5, 0.6, -16]);
+      poly(c, [-1, 22, 8.5, 17, 3.5, 13, -0.6, 14.5]);
+      if (!flash) {
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(56, 255, 190, 0.36)';
+        circle(c, -4, -19, 6.5);
+        circle(c, 3, 17, 5.2);
+        c.restore();
+      }
+      c.restore();
+      break;
+    }
     case 'overlord': {
       // Colossal crimson-edged Soul Reaper Scythe
       c.save();
@@ -1814,14 +2133,30 @@ export function drawZombie(
   const col: Col = flash ? () => '#ffffff' : (s) => s;
   const tall = L.legLen + L.torsoH + L.headR * 2;
 
-  // Ambient eldritch aura for final boss Overlord
-  if (z.type === 'overlord' && !flash) {
-    const pulse = 1 + Math.sin(time * 4.5) * 0.08;
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = 'rgba(200, 20, 60, 0.14)';
-    ellipse(c, 0, -tall * 0.52, L.bulk * 1.45 * pulse, tall * 0.66 * pulse);
-    c.restore();
+  // Ambient boss auras
+  if (!flash) {
+    if (z.type === 'overlord') {
+      const pulse = 1 + Math.sin(time * 4.5) * 0.08;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = 'rgba(200, 20, 60, 0.14)';
+      ellipse(c, 0, -tall * 0.52, L.bulk * 1.45 * pulse, tall * 0.66 * pulse);
+      c.restore();
+    } else if (z.type === 'frostlord') {
+      const pulse = 1 + Math.sin(time * 3.8) * 0.06;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = 'rgba(110, 247, 255, 0.12)';
+      ellipse(c, 0, -tall * 0.5, L.bulk * 1.3 * pulse, tall * 0.58 * pulse);
+      c.restore();
+    } else if (z.type === 'reaper') {
+      const pulse = 1 + Math.sin(time * 4.2) * 0.08;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = 'rgba(56, 255, 190, 0.12)';
+      ellipse(c, 0, -tall * 0.52, L.bulk * 1.45 * pulse, tall * 0.6 * pulse);
+      c.restore();
+    }
   }
 
   // Enraged / charging crimson aura
@@ -1882,8 +2217,10 @@ export function drawPortrait(c: Ctx, type: ZombieId, w: number, h: number, time:
   c.clearRect(0, 0, w, h);
   const def = ZOMBIES[type];
   const L = LOOKS[type];
-  const tall = type === 'crawler' ? 28 : L.legLen + L.torsoH + L.headR * 2 + (type === 'overlord' ? 20 : 12);
-  const wide = type === 'crawler' ? 56 : L.bulk * 2.2 + (type === 'overlord' ? 32 : 18);
+  const extraH = type === 'overlord' || type === 'frostlord' || type === 'dreadnought' ? 20 : 12;
+  const extraW = type === 'overlord' || type === 'broodmother' ? 32 : 18;
+  const tall = type === 'crawler' ? 28 : L.legLen + L.torsoH + L.headR * 2 + extraH;
+  const wide = type === 'crawler' ? 56 : L.bulk * 2.2 + extraW;
   const sc = Math.min((h * 0.8) / tall, (w * 0.82) / wide);
   drawZombie(
     c,

@@ -230,7 +230,9 @@ export const ITEMS: ItemDef[] = [
 export type ZombieId =
   | 'walker' | 'runner' | 'crawler' | 'brute' | 'spitter' | 'bloater' | 'armored' | 'screamer' | 'necro' | 'jugg' | 'phantom'
   | 'hazmat' | 'stalker' | 'pyro' | 'warden' | 'plague'
-  | 'butcher' | 'abom' | 'titan' | 'lich' | 'king' | 'overlord';
+  | 'butcher' | 'abom' | 'titan' | 'lich' | 'king'
+  | 'frostlord' | 'broodmother' | 'dreadnought' | 'reaper'
+  | 'overlord';
 
 export interface ZombieDef {
   id: ZombieId;
@@ -283,6 +285,10 @@ export const ZOMBIE_LIST: ZombieDef[] = [
   { id: 'titan', name: 'Stone Titan', desc: 'Hurls boulders from afar. Shrugs off bullets.', unlock: 999, threat: 0, weight: 0, hp: 17000, speed: 16, dmg: 50, atkRate: 1.5, coin: 1400, w: 32, h: 58, scale: 3.1, boss: true, armor: 0.3, blood: '#6a6f76', ranged: { min: 640, max: 700, dmg: 42, interval: 3.2, shot: 'rock' } },
   { id: 'lich', name: 'The Lich', desc: 'Lord of the risen. Summons an army around itself.', unlock: 999, threat: 0, weight: 0, hp: 30000, speed: 15, dmg: 30, atkRate: 1.5, coin: 2200, w: 26, h: 60, scale: 2.6, boss: true, blood: '#7b3fb0', ranged: { min: 820, max: 860, dmg: 24, interval: 2, shot: 'bolt' }, ability: { summon: { type: 'mix', count: 4, interval: 6.5 } } },
   { id: 'king', name: 'The Dead King', desc: 'The first of the dead. Charges, summons, and enrages.', unlock: 999, threat: 0, weight: 0, hp: 60000, speed: 15, dmg: 70, atkRate: 1.3, coin: 5000, w: 30, h: 60, scale: 3.3, boss: true, blood: RED, ability: { charge: 9, enrage: true, summon: { type: 'runner', count: 3, interval: 8 } } },
+  { id: 'frostlord', name: 'Frost Sovereign', desc: 'Glacial plate armor, ice crown, and crystalline Frost Halberd.', unlock: 999, threat: 0, weight: 0, hp: 2900, speed: 22, dmg: 26, atkRate: 1.3, coin: 350, w: 28, h: 58, scale: 2.3, boss: true, blood: '#84ecff', ability: { charge: 7 } },
+  { id: 'broodmother', name: 'Broodmother', desc: 'Chitinous hive matriarch with pulsing egg sacs and crawler swarms.', unlock: 999, threat: 0, weight: 0, hp: 9500, speed: 18, dmg: 40, atkRate: 1.5, coin: 800, w: 32, h: 58, scale: 2.7, boss: true, blood: '#a83c7c', ability: { summon: { type: 'crawler', count: 3, interval: 5 } } },
+  { id: 'dreadnought', name: 'Dreadnought', desc: 'Armored military exosuit that hurls siege blasts and shrugs off bullets.', unlock: 999, threat: 0, weight: 0, hp: 17000, speed: 16, dmg: 50, atkRate: 1.5, coin: 1400, w: 32, h: 58, scale: 3.1, boss: true, armor: 0.3, blood: '#6a6f76', ranged: { min: 640, max: 700, dmg: 42, interval: 3.2, shot: 'rock' } },
+  { id: 'reaper', name: 'Void Harvester', desc: 'Levitating horned wraith that fires soul bolts and raises an army.', unlock: 999, threat: 0, weight: 0, hp: 30000, speed: 15, dmg: 30, atkRate: 1.5, coin: 2200, w: 26, h: 60, scale: 2.6, boss: true, blood: '#38ffbe', ranged: { min: 820, max: 860, dmg: 24, interval: 2, shot: 'bolt' }, ability: { summon: { type: 'mix', count: 4, interval: 6.5 } } },
   { id: 'overlord', name: 'Apex Overlord', desc: 'Obsidian demonic plate, pulsing void-core, and crimson reaper scythe.', unlock: 999, threat: 0, weight: 0, hp: 95000, speed: 15, dmg: 85, atkRate: 1.2, coin: 10000, w: 32, h: 62, scale: 3.5, boss: true, armor: 0.45, blood: '#ff2442', ability: { charge: 9, enrage: true, summon: { type: 'mix', count: 4, interval: 7 } } },
 ];
 export const ZOMBIES = Object.fromEntries(ZOMBIE_LIST.map((z) => [z.id, z])) as Record<ZombieId, ZombieDef>;
