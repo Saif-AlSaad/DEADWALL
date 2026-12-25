@@ -111,7 +111,7 @@ export function weaponUpgradeCost(id: WeaponId, level: number): number {
 
 // ----------------------------------------------------------------- DEFENSES
 
-export type TurretId = 'gun' | 'mortar' | 'frost' | 'tesla' | 'laser';
+export type TurretId = 'gun' | 'mortar' | 'frost' | 'tesla' | 'laser' | 'flame' | 'missile';
 export type TrapId = 'wire' | 'trench' | 'mines';
 export type DefenseId = TurretId | TrapId;
 
@@ -121,6 +121,8 @@ export interface DefenseDef {
   name: string;
   desc: string;
   cost: number;
+  /** Campaign level that must be completed before this defense unlocks. */
+  unlockAfterLevel?: number;
 }
 
 export const DEFENSES: DefenseDef[] = [
@@ -129,21 +131,39 @@ export const DEFENSES: DefenseDef[] = [
   { id: 'mortar', kind: 'turret', name: 'Mortar', desc: 'Lobs shells that blast whole packs.', cost: 1300 },
   { id: 'tesla', kind: 'turret', name: 'Tesla Coil', desc: 'Chain lightning jumps between targets.', cost: 2400 },
   { id: 'laser', kind: 'turret', name: 'Laser Turret', desc: 'Melts the toughest target. Ignores armor.', cost: 4200 },
+  { id: 'flame', kind: 'turret', name: 'Inferno Turret', desc: 'Sweeps a wall of fire across close packs.', cost: 6500, unlockAfterLevel: 30 },
+  { id: 'missile', kind: 'turret', name: 'MLRS Missile Pod', desc: 'Launches homing micro-rocket salvos.', cost: 9500, unlockAfterLevel: 40 },
   { id: 'wire', kind: 'trap', name: 'Barbed Wire', desc: 'Slows and cuts zombies at the wall.', cost: 300 },
   { id: 'mines', kind: 'trap', name: 'Minefield', desc: 'Fresh mines are planted every wave.', cost: 500 },
   { id: 'trench', kind: 'trap', name: 'Fire Trench', desc: 'Anything crossing it is set ablaze.', cost: 800 },
 ];
 export const DEFENSE_MAP = Object.fromEntries(DEFENSES.map((d) => [d.id, d])) as Record<DefenseId, DefenseDef>;
-export const TURRET_IDS: TurretId[] = ['tesla', 'gun', 'laser', 'frost', 'mortar'];
-export const TURRET_X = 218;
-export const TURRET_SLOT: Record<TurretId, number> = { tesla: 356, gun: 436, laser: 516, frost: 596, mortar: 676 };
 
-const TURRET_BASE: Record<TurretId, { dmg: number; rate: number; range: number; splash: number; chains: number; slow: number }> = {
+export function isDefenseUnlocked(id: DefenseId, unlockedLevel: number): boolean {
+  const req = DEFENSE_MAP[id].unlockAfterLevel ?? 0;
+  return unlockedLevel > req;
+}
+
+export const TURRET_IDS: TurretId[] = ['tesla', 'gun', 'laser', 'flame', 'missile', 'frost', 'mortar'];
+export const TURRET_X = 218;
+export const TURRET_SLOT: Record<TurretId, number> = {
+  tesla: 350,
+  gun: 406,
+  laser: 462,
+  flame: 518,
+  missile: 574,
+  frost: 630,
+  mortar: 686,
+};
+
+const TURRET_BASE: Record<TurretId, { dmg: number; rate: number; range: number; splash: number; chains: number; slow: number; salvo?: number }> = {
   gun: { dmg: 11, rate: 3.2, range: 560, splash: 0, chains: 0, slow: 0 },
   mortar: { dmg: 85, rate: 0.4, range: 900, splash: 85, chains: 0, slow: 0 },
   frost: { dmg: 4, rate: 0.6, range: 400, splash: 0, chains: 0, slow: 0.3 },
   tesla: { dmg: 42, rate: 0.9, range: 440, splash: 0, chains: 3, slow: 0 },
   laser: { dmg: 110, rate: 1, range: 720, splash: 0, chains: 0, slow: 0 },
+  flame: { dmg: 38, rate: 4.0, range: 360, splash: 0, chains: 0, slow: 0 },
+  missile: { dmg: 145, rate: 0.45, range: 920, splash: 75, chains: 0, slow: 0, salvo: 2 },
 };
 
 export function turretStats(id: TurretId, level: number) {
@@ -156,6 +176,7 @@ export function turretStats(id: TurretId, level: number) {
     splash: b.splash ? b.splash + 6 * l : 0,
     chains: b.chains ? b.chains + Math.floor(l / 2) + (l >= 1 ? 1 : 0) : 0,
     slow: b.slow ? b.slow + 0.05 * l : 0,
+    salvo: b.salvo ? b.salvo + Math.floor(l / 2) : 0,
   };
 }
 
@@ -195,6 +216,10 @@ export function defenseLines(id: DefenseId, level: number): [string, string][] {
       return [['Slow', `${Math.round(s.slow * 100)}%`], ['Range', `${s.range}`]];
     case 'tesla':
       return [['Dmg', `${s.dmg}`], ['Chains', `${s.chains}`], ['Range', `${s.range}`]];
+    case 'flame':
+      return [['Dmg/s', `${Math.round(s.dmg * s.rate)}`], ['Burn', `${Math.round(s.dmg * 0.45)}/s`], ['Range', `${s.range}`]];
+    case 'missile':
+      return [['Blast', `${s.dmg}`], ['Salvo', `${s.salvo}`], ['Range', `${s.range}`]];
     default:
       return [['Dmg/s', `${s.dmg}`], ['Range', `${s.range}`]];
   }
@@ -362,6 +387,7 @@ export function armoryTabReady(p: Profile, unlockedLevel = 999): {
       return c >= cost;
     }),
     defenses: DEFENSES.some((d) => {
+      if (!isDefenseUnlocked(d.id, unlockedLevel) && p.defenses[d.id] <= 0) return false;
       const lv = p.defenses[d.id];
       const cost = lv <= 0 ? d.cost : lv < MAX_LEVEL ? defenseUpgradeCost(d.id, lv) : Infinity;
       return c >= cost;
@@ -381,7 +407,7 @@ export function newProfile(coins = 0): Profile {
       pistol: 1, smg: 0, shotgun: 0, rifle: 0, sniper: 0, minigun: 0, rocket: 0, plasma: 0,
       grenade: 0, shredder: 0, arc_cannon: 0, railgun: 0,
     },
-    defenses: { gun: 0, mortar: 0, frost: 0, tesla: 0, laser: 0, wire: 0, trench: 0, mines: 0 },
+    defenses: { gun: 0, mortar: 0, frost: 0, tesla: 0, laser: 0, flame: 0, missile: 0, wire: 0, trench: 0, mines: 0 },
     base: { wall: 0, armor: 0, repair: 0, thorns: 0, scavenger: 0, marksman: 0, reload: 0 },
     items: { grenade: 2, airstrike: 0, cryo: 0, kit: 0 },
     loadout: ['pistol'],

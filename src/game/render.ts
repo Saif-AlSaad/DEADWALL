@@ -836,24 +836,24 @@ function paintCastle(c: Ctx, tier: number, r: () => number, padX = M, sc: SceneP
   for (const id of TURRET_IDS) {
     const sy = TURRET_SLOT[id];
     c.fillStyle = 'rgba(0,0,0,0.35)';
-    ellipse(c, TURRET_X + 3, sy + 6, 33, 25);
+    ellipse(c, TURRET_X + 3, sy + 5, 30, 21);
     // concrete pad
-    c.fillStyle = vgrad(c, sy - 18, sy + 14, [[0, '#7d7f80'], [1, '#4c4e50']]);
-    ellipse(c, TURRET_X, sy - 2, 22, 15);
+    c.fillStyle = vgrad(c, sy - 15, sy + 12, [[0, '#7d7f80'], [1, '#4c4e50']]);
+    ellipse(c, TURRET_X, sy - 2, 20, 12.5);
     c.fillStyle = 'rgba(0,0,0,0.25)';
-    ellipse(c, TURRET_X, sy - 2, 15, 9.5);
+    ellipse(c, TURRET_X, sy - 2, 14, 8.2);
     // ring of sandbags
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      const bx = TURRET_X + Math.cos(a) * 25;
-      const by = sy - 1 + Math.sin(a) * 18;
+      const bx = TURRET_X + Math.cos(a) * 23;
+      const by = sy - 1 + Math.sin(a) * 15;
       const t = r();
       c.fillStyle = `rgb(${128 + t * 25},${112 + t * 20},${78 + t * 15})`;
-      ellipse(c, bx, by, 7, 4.6, a + Math.PI / 2);
+      ellipse(c, bx, by, 6.2, 4.1, a + Math.PI / 2);
       c.fillStyle = 'rgba(0,0,0,0.25)';
-      ellipse(c, bx + 1, by + 1.6, 6, 2.4, a + Math.PI / 2);
+      ellipse(c, bx + 1, by + 1.5, 5.4, 2.1, a + Math.PI / 2);
       c.fillStyle = 'rgba(255,245,215,0.18)';
-      ellipse(c, bx - 1, by - 1.4, 4, 1.6, a + Math.PI / 2);
+      ellipse(c, bx - 1, by - 1.3, 3.6, 1.4, a + Math.PI / 2);
     }
   }
 }
@@ -1445,6 +1445,17 @@ export class Renderer {
         poly(c, [3, -3.5, 8, 0, 3, 3.5]);
         c.fillStyle = 'rgba(255,180,80,0.6)';
         circle(c, -6, 0, 2.5);
+        c.restore();
+      } else if (p.kind === 'missile') {
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(Math.atan2(p.dy, p.dx));
+        c.fillStyle = '#ffb347';
+        poly(c, [-7, -2.2, -16 - Math.random() * 5, 0, -7, 2.2]);
+        c.fillStyle = '#d4dbe4';
+        c.fillRect(-7, -2.1, 10, 4.2);
+        c.fillStyle = '#cf342b';
+        poly(c, [3, -2.5, 9, 0, 3, 2.5]);
         c.restore();
       } else {
         c.save();

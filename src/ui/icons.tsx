@@ -119,6 +119,8 @@ const TURRET_FIT: Record<TurretId, { x: number; y: number; s: number; aim: boole
   frost: { x: 190, y: 204, s: 2.7, aim: false },
   tesla: { x: 192, y: 206, s: 2.55, aim: false },
   laser: { x: 178, y: 196, s: 3.75, aim: true },
+  flame: { x: 184, y: 198, s: 3.15, aim: true },
+  missile: { x: 190, y: 200, s: 3.05, aim: true },
 };
 
 export function TurretIcon({ id, level, className }: { id: TurretId; level: number; className?: string }) {

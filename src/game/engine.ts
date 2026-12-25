@@ -65,7 +65,7 @@ export interface Projectile {
   speed: number;
   dmg: number;
   type: DamageType;
-  kind: 'bullet' | 'rocket' | 'plasma' | 'grenade' | 'arc' | 'rail';
+  kind: 'bullet' | 'rocket' | 'plasma' | 'grenade' | 'arc' | 'rail' | 'missile';
   pierce: number;
   hit: number[] | null;
   splash: number;
@@ -963,6 +963,68 @@ export class Game {
           }
           break;
         }
+        case 'flame': {
+          const z = this.pick(ox, oy, st.range, 'first');
+          if (!z) break;
+          const a = clamp(Math.atan2(z.y - z.h * 0.5 - oy, z.x - ox), -0.9, 0.9);
+          t.angle = a;
+          if (t.cd > 0) break;
+          t.cd = 1 / st.rate;
+          t.flash = 0.2;
+          const rangeSq = st.range * st.range;
+          const burnDps = st.dmg * 0.45;
+          for (const target of this.zombies) {
+            if (target.dead || target.phased || target.spawnT > 0 || target.x > W - 10) continue;
+            const dx = target.x - ox;
+            const dy = target.y - target.h * 0.5 - oy;
+            if (dx * dx + dy * dy > rangeSq) continue;
+            const ta = Math.atan2(dy, dx);
+            if (Math.abs(ta - a) > 0.34) continue;
+            this.damage(target, st.dmg, 'fire', { silent: true });
+            target.burnT = Math.max(target.burnT, 3);
+            target.burnDps = Math.max(target.burnDps, burnDps);
+          }
+          if (this.particles.length < 600) {
+            const muzzleX = ox + Math.cos(a) * 32;
+            const muzzleY = oy - 4 + Math.sin(a) * 32;
+            for (let i = 0; i < 6; i++) {
+              const fa = a + rand(-0.24, 0.24);
+              const sp = rand(210, 420);
+              this.particles.push({
+                x: muzzleX, y: muzzleY,
+                vx: Math.cos(fa) * sp, vy: Math.sin(fa) * sp,
+                life: rand(0.28, 0.48), max: 0.48, size: rand(5, 10),
+                color: Math.random() < 0.45 ? '#ffd45e' : '#ff6f28',
+                g: -35, kind: 3, floor: 0,
+              });
+            }
+          }
+          this.sfx('flame');
+          break;
+        }
+        case 'missile': {
+          const z = this.pick(ox, oy, st.range, 'strong');
+          if (!z) break;
+          const a = clamp(Math.atan2(z.y - z.h * 0.5 - oy, z.x - ox), -0.95, 0.5);
+          t.angle = a;
+          if (t.cd > 0) break;
+          t.cd = 1 / st.rate;
+          t.flash = 0.22;
+          const count = st.salvo || 2;
+          for (let i = 0; i < count; i++) {
+            const spreadA = a + (i - (count - 1) / 2) * 0.16 - 0.18;
+            this.projectiles.push({
+              x: ox + 10, y: oy - 16 + (i - (count - 1) / 2) * 5,
+              dx: Math.cos(spreadA), dy: Math.sin(spreadA),
+              speed: 580 + rand(-30, 50), dmg: st.dmg, type: 'explosive',
+              kind: 'missile', pierce: 0, hit: null, splash: st.splash,
+              maxDist: 1600, dist: 0, crit: 1, knock: 140, hero: false, counted: true, dead: false,
+            });
+          }
+          this.smoke(ox + 12, oy - 16, 4);
+          this.sfx('missile');
+          break;
+        }
       }
     }
   }
@@ -1286,6 +1348,32 @@ export class Game {
     const zombies = this.zombies;
     const hitBuf = this.hitBuf;
     for (const p of this.projectiles) {
+      if (p.kind === 'missile') {
+        let best: Zombie | null = null;
+        let bdSq = 460 * 460;
+        for (let i = 0; i < zombies.length; i++) {
+          const z = zombies[i];
+          if (z.dead || z.phased || z.spawnT > 0 || z.x > W - 5) continue;
+          const dx = z.x - p.x;
+          const dy = z.y - z.h * 0.5 - p.y;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < bdSq) {
+            bdSq = dSq;
+            best = z;
+          }
+        }
+        if (best) {
+          const tx = best.x - p.x;
+          const ty = best.y - best.h * 0.5 - p.y;
+          const tl = Math.hypot(tx, ty) || 1;
+          const turn = Math.min(1, dt * 6.5);
+          const nx = p.dx + (tx / tl - p.dx) * turn;
+          const ny = p.dy + (ty / tl - p.dy) * turn;
+          const nl = Math.hypot(nx, ny) || 1;
+          p.dx = nx / nl;
+          p.dy = ny / nl;
+        }
+      }
       const total = p.speed * dt;
       const x0 = p.x;
       const y0 = p.y;
@@ -1380,8 +1468,8 @@ export class Game {
         }
       }
 
-      if (p.kind === 'rocket' && !p.dead && this.particles.length < 600) {
-        this.particles.push({ x: p.x - p.dx * 10, y: p.y - p.dy * 10, vx: rand(-10, 10), vy: rand(-20, 0), life: 0.5, max: 0.5, size: 4, color: '#b9b9b9', g: 0, kind: 1, floor: 0 });
+      if ((p.kind === 'rocket' || p.kind === 'missile') && !p.dead && this.particles.length < 600) {
+        this.particles.push({ x: p.x - p.dx * 8, y: p.y - p.dy * 8, vx: rand(-10, 10), vy: rand(-20, 0), life: p.kind === 'missile' ? 0.32 : 0.5, max: p.kind === 'missile' ? 0.32 : 0.5, size: p.kind === 'missile' ? 3 : 4, color: p.kind === 'missile' ? '#d4d8de' : '#b9b9b9', g: 0, kind: 1, floor: 0 });
       }
       if (p.x > W + 40 || p.x < -40 || p.y > H + 40 || p.y < -40) p.dead = true;
     }

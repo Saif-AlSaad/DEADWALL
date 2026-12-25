@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import {
   BASE_UPGRADES, BASTION_TIERS, DEFENSES, ITEMS, MAX_ITEMS, MAX_LEVEL, MAX_LOADOUT, WEAPON_MAP, WEAPONS, armoryTabReady, baseCost, bastionTier,
-  defenseLines, defenseUpgradeCost, isWeaponUnlocked, weaponStats, weaponUpgradeCost,
+  defenseLines, defenseUpgradeCost, isDefenseUnlocked, isWeaponUnlocked, weaponStats, weaponUpgradeCost,
   type BaseId, type DefenseId, type ItemId, type Profile, type TrapId, type TurretId, type WeaponId,
 } from '../game/data';
 import type { Game } from '../game/engine';
@@ -48,6 +48,8 @@ const DEFENSE_ROLE: Record<DefenseId, string> = {
   mortar: 'Area blast',
   tesla: 'Chain arc',
   laser: 'Armor melt',
+  flame: 'Cone burn',
+  missile: 'Homing salvo',
   wire: 'Slow trap',
   mines: 'Explosive',
   trench: 'Burn zone',
@@ -473,9 +475,11 @@ export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange,
               DEFENSES.map((d) => {
                 const lvl = profile.defenses[d.id];
                 const owned = lvl > 0;
+                const reqLvl = d.unlockAfterLevel ?? 0;
+                const gated = !owned && !isDefenseUnlocked(d.id, unlockedLevel);
                 const cur = defenseLines(d.id, Math.max(1, lvl));
                 const nx = owned && lvl < MAX_LEVEL ? defenseLines(d.id, lvl + 1) : null;
-                const cost = !owned ? d.cost : lvl < MAX_LEVEL ? defenseUpgradeCost(d.id, lvl) : null;
+                const cost = gated ? null : !owned ? d.cost : lvl < MAX_LEVEL ? defenseUpgradeCost(d.id, lvl) : null;
                 return (
                   <Card
                     key={d.id}
@@ -485,19 +489,31 @@ export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange,
                       d.kind === 'trap' ? (
                         <TrapIcon id={d.id as TrapId} className={`h-full w-full object-contain ${owned ? '' : 'opacity-65'}`} />
                       ) : (
-                        <TurretIcon id={d.id as TurretId} level={lvl} className={`h-full w-full object-contain ${owned ? '' : 'opacity-65'}`} />
+                        <TurretIcon id={d.id as TurretId} level={lvl} className={`h-full w-full object-contain ${gated ? 'opacity-45 grayscale' : owned ? '' : 'opacity-65'}`} />
                       )
                     }
                     title={d.name}
-                    status={owned ? { text: 'Active', active: true } : { text: d.kind === 'turret' ? 'Turret' : 'Trap' }}
+                    status={
+                      owned
+                        ? { text: 'Active', active: true }
+                        : gated
+                          ? { text: `Beat Lv ${reqLvl}` }
+                          : { text: d.kind === 'turret' ? 'Turret' : 'Trap' }
+                    }
                     roleTag={DEFENSE_ROLE[d.id]}
-                    desc={d.desc}
+                    desc={gated ? `Unlocks after completing Level ${reqLvl}.` : d.desc}
                     level={lvl}
                     max={MAX_LEVEL}
                     owned={owned}
                     coins={coins}
                     cost={cost}
-                    actionLabel={!owned ? (d.kind === 'turret' ? 'Build' : 'Install') : lvl < MAX_LEVEL ? 'Upgrade' : 'Maxed'}
+                    actionLabel={
+                      gated
+                        ? `Beat Lv ${reqLvl}`
+                        : !owned
+                          ? d.kind === 'turret' ? 'Build' : 'Install'
+                          : lvl < MAX_LEVEL ? 'Upgrade' : 'Maxed'
+                    }
                     flash={boughtKey === `d:${d.id}`}
                     stats={cur.map(([label, value], i) => ({ label, value, next: nx ? nx[i][1] : undefined }))}
                     onBuy={() => cost !== null && spend(`d:${d.id}`, cost, () => (profile.defenses[d.id] = lvl + 1))}

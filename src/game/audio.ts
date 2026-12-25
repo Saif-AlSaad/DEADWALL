@@ -3,11 +3,11 @@
 export type SfxName =
   | 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'sniper' | 'minigun' | 'rocket' | 'plasma'
   | 'grenade' | 'shredder' | 'arc_cannon' | 'railgun'
-  | 'turret' | 'mortar' | 'zap' | 'die' | 'explode' | 'coin' | 'wall' | 'reload' | 'buy' | 'deny' | 'click' | 'enter'
+  | 'turret' | 'mortar' | 'zap' | 'flame' | 'missile' | 'die' | 'explode' | 'coin' | 'wall' | 'reload' | 'buy' | 'deny' | 'click' | 'enter'
   | 'win' | 'lose' | 'boss' | 'horde' | 'freeze' | 'heal' | 'spit' | 'jet' | 'throw';
 
 const MIN_GAP: Partial<Record<SfxName, number>> = {
-  die: 0.06, coin: 0.07, wall: 0.09, turret: 0.07, explode: 0.06, minigun: 0.035, shredder: 0.03, smg: 0.04, zap: 0.1, arc_cannon: 0.08, spit: 0.15,
+  die: 0.06, coin: 0.07, wall: 0.09, turret: 0.07, explode: 0.06, minigun: 0.035, shredder: 0.03, smg: 0.04, zap: 0.1, arc_cannon: 0.08, flame: 0.16, missile: 0.14, spit: 0.15,
 };
 const MAX_SFX_VOICES = 18;
 const CRITICAL_SFX = new Set<SfxName>(['win', 'lose', 'boss', 'buy', 'click', 'enter', 'horde']);
@@ -409,6 +409,14 @@ class SoundSystem {
       case 'zap':
         this.noise(0.14, 0.25, 'highpass', 3000, 6000);
         this.tone(1800, 300, 0.12, 'sawtooth', 0.1);
+        break;
+      case 'flame':
+        this.noise(0.24, 0.26, 'bandpass', 650, 1250);
+        this.tone(130, 75, 0.18, 'sawtooth', 0.09);
+        break;
+      case 'missile':
+        this.noise(0.32, 0.34, 'bandpass', 900, 2900);
+        this.tone(240, 680, 0.2, 'sawtooth', 0.12);
         break;
       case 'die':
         this.tone(170 + Math.random() * 60, 55, 0.24, 'sawtooth', 0.14);
