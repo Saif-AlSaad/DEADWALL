@@ -912,7 +912,7 @@ export function MenuScreen({ save, updater, entered, onEnter, view, setView, onC
         </div>
       )}
 
-      {armory && <Shop profile={save.profile} closeLabel="Done" onChange={onPersist} onClose={click(() => setArmory(false))} />}
+      {armory && <Shop profile={save.profile} unlockedLevel={save.unlocked} closeLabel="Done" onChange={onPersist} onClose={click(() => setArmory(false))} />}
       {settingsOpen && (
         <SettingsModal
           save={save}

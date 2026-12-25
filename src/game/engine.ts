@@ -65,7 +65,7 @@ export interface Projectile {
   speed: number;
   dmg: number;
   type: DamageType;
-  kind: 'bullet' | 'rocket' | 'plasma';
+  kind: 'bullet' | 'rocket' | 'plasma' | 'grenade' | 'arc' | 'rail';
   pierce: number;
   hit: number[] | null;
   splash: number;
@@ -753,9 +753,16 @@ export class Game {
     const dmg = st.dmg * (1 + 0.1 * P.base.marksman);
     for (let i = 0; i < def.pellets; i++) {
       const a = aimA + (Math.random() - 0.5) * 2 * def.spread;
+      const kind: Projectile['kind'] =
+        id === 'rocket' ? 'rocket'
+        : id === 'plasma' ? 'plasma'
+        : id === 'grenade' ? 'grenade'
+        : id === 'arc_cannon' ? 'arc'
+        : id === 'railgun' ? 'rail'
+        : 'bullet';
       this.projectiles.push({
         x: mx, y: my, dx: Math.cos(a), dy: Math.sin(a), speed: def.speed * rand(0.95, 1.05), dmg, type: def.type,
-        kind: id === 'rocket' ? 'rocket' : id === 'plasma' ? 'plasma' : 'bullet',
+        kind,
         pierce: def.pierce, hit: def.pierce > 0 ? [] : null, splash: def.splash,
         maxDist: def.splash ? (ay < HORIZON ? 2500 : Math.max(60, Math.hypot(ax - mx, ay - my))) : 0,
         dist: 0, crit: def.crit, knock: def.knock, hero: true, counted: false, dead: false,
@@ -768,7 +775,7 @@ export class Game {
     this.hero.flash = 0.05;
     this.shake = Math.min(12, this.shake + def.shake * 0.35);
     this.sfx(id);
-    if (id !== 'rocket' && id !== 'plasma' && this.particles.length < 600) {
+    if (id !== 'rocket' && id !== 'plasma' && id !== 'grenade' && id !== 'arc_cannon' && id !== 'railgun' && this.particles.length < 600) {
       this.particles.push({ x: HERO_X + 4, y: HERO_Y - 2, vx: rand(-90, -30), vy: rand(-160, -90), life: 0.7, max: 0.7, size: 2, color: '#e8c15a', g: 700, kind: 0, floor: 238 });
     }
     if (this.mags[id] <= 0) this.reloadGun(id);
@@ -960,7 +967,7 @@ export class Game {
     }
   }
 
-  private addBolt(x0: number, y0: number, x1: number, y1: number) {
+  private addBolt(x0: number, y0: number, x1: number, y1: number, color = '#9fd8ff') {
     const pts: number[] = [x0, y0];
     const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 28));
     for (let i = 1; i < n; i++) {
@@ -968,8 +975,45 @@ export class Game {
       pts.push(x0 + (x1 - x0) * f + rand(-11, 11), y0 + (y1 - y0) * f + rand(-11, 11));
     }
     pts.push(x1, y1);
-    this.bolts.push({ pts, life: 0.16, max: 0.16, color: '#9fd8ff' });
-    this.sparks(x1, y1, 4, '#cfeaff');
+    this.bolts.push({ pts, life: 0.16, max: 0.16, color });
+    this.sparks(x1, y1, 4, color);
+  }
+
+  private chainArc(first: Zombie, hx: number, hy: number, dmg: number, knock: number, crit: number, hero: boolean) {
+    const head = crit > 1 && first.type !== 'crawler' && first.y - hy > first.h * 0.74;
+    if (head && hero) this.stats.headshots++;
+    const hit: Zombie[] = [];
+    let cur: Zombie | null = first;
+    let px = hx;
+    let py = hy;
+    const maxChain = 6;
+    const jumpMaxSq = 220 * 220;
+    for (let i = 0; i < maxChain && cur; i++) {
+      hit.push(cur);
+      const cx = cur.x;
+      const cy = cur.y - cur.h * 0.55;
+      if (i > 0) this.addBolt(px, py, cx, cy, '#a6b8ff');
+      else this.sparks(hx, hy, 5, '#c2d0ff');
+      const mult = i === 0 && head ? crit : Math.pow(0.82, i);
+      this.damage(cur, dmg * mult, 'energy', { crit: i === 0 && head, knock: i === 0 ? knock : 0 });
+      cur.slowT = Math.max(cur.slowT, 0.45);
+      cur.slowAmt = Math.max(cur.slowAmt, 0.45);
+      px = cx;
+      py = cy;
+      let next: Zombie | null = null;
+      let ndSq = jumpMaxSq;
+      for (const z of this.zombies) {
+        if (z.dead || z.phased || z.spawnT > 0 || hit.includes(z) || z.x > W - 10) continue;
+        const dx = z.x - cx;
+        const dy = z.y - z.h * 0.55 - cy;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < ndSq) {
+          ndSq = dSq;
+          next = z;
+        }
+      }
+      cur = next;
+    }
   }
 
   // --------------------------------------------------------------- zombies
@@ -1281,6 +1325,8 @@ export class Game {
           }
           if (p.splash) {
             this.explode(bestZ.x, bestZ.y, p.splash, p.dmg, 'fire');
+          } else if (p.kind === 'arc') {
+            this.chainArc(bestZ, hx, hy, p.dmg, p.knock, p.crit, p.hero);
           } else {
             const head = p.crit > 1 && bestZ.type !== 'crawler' && bestZ.y - hy > bestZ.h * 0.74;
             if (head && p.hero) this.stats.headshots++;
@@ -1322,6 +1368,7 @@ export class Game {
           if (head && p.hero) this.stats.headshots++;
           this.damage(z, p.dmg * (head ? p.crit : 1), p.type, { crit: head, knock: p.knock });
           if (z.def.armor && p.type === 'bullet') this.sparks(hx, hy, 3, '#ffe9a3');
+          else if (p.kind === 'rail') this.sparks(hx, hy, 5, '#ffd47a');
           else this.blood(hx, hy, 3, z.def.blood, z.y);
           if (p.hit) p.hit.push(z.id);
           if (p.pierce-- <= 0) {

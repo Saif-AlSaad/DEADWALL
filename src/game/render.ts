@@ -930,10 +930,33 @@ function drawHero(c: Ctx, g: Game) {
   if (h.flash > 0) {
     const L = art.muzzle * s + 2;
     c.globalCompositeOperation = 'lighter';
-    c.fillStyle = id === 'plasma' ? 'rgba(95,230,255,0.9)' : 'rgba(255,225,150,0.95)';
-    poly(c, [L, -5, L + 18, 0, L, 5, L + 5, 0]);
-    c.fillStyle = id === 'plasma' ? 'rgba(95,230,255,0.3)' : 'rgba(255,190,90,0.3)';
-    circle(c, L + 4, 0, 14);
+    if (id === 'plasma') {
+      c.fillStyle = 'rgba(95,230,255,0.9)';
+      poly(c, [L, -5, L + 18, 0, L, 5, L + 5, 0]);
+      c.fillStyle = 'rgba(95,230,255,0.3)';
+      circle(c, L + 4, 0, 14);
+    } else if (id === 'arc_cannon') {
+      c.fillStyle = 'rgba(150,175,255,0.95)';
+      poly(c, [L, -6, L + 20, 0, L, 6, L + 6, 0]);
+      c.fillStyle = 'rgba(110,130,255,0.35)';
+      circle(c, L + 5, 0, 16);
+    } else if (id === 'railgun') {
+      c.fillStyle = 'rgba(255,220,130,0.95)';
+      poly(c, [L - 2, -6, L + 34, 0, L - 2, 6, L + 10, 0]);
+      c.fillStyle = 'rgba(255,155,45,0.38)';
+      circle(c, L + 6, 0, 18);
+    } else if (id === 'shredder') {
+      const fy = Math.floor(g.time * 30) % 2 === 0 ? -1.8 : 1.4;
+      c.fillStyle = 'rgba(255,190,110,0.95)';
+      poly(c, [L, fy - 4, L + 16, fy, L, fy + 4, L + 4, fy]);
+      c.fillStyle = 'rgba(255,140,60,0.3)';
+      circle(c, L + 3, fy, 12);
+    } else {
+      c.fillStyle = 'rgba(255,225,150,0.95)';
+      poly(c, [L, -5, L + 18, 0, L, 5, L + 5, 0]);
+      c.fillStyle = 'rgba(255,190,90,0.3)';
+      circle(c, L + 4, 0, 14);
+    }
     c.globalCompositeOperation = 'source-over';
   }
   c.restore();
@@ -1359,7 +1382,9 @@ export class Renderer {
     }
     for (const b of g.bolts) {
       const a = b.life / b.max;
-      for (const [lw, st] of [[6, `rgba(120,190,255,${0.35 * a})`], [2, `rgba(235,247,255,${a})`]] as const) {
+      const glow = b.color === '#a6b8ff' ? `rgba(130,150,255,${0.4 * a})` : `rgba(120,190,255,${0.35 * a})`;
+      const core = b.color === '#a6b8ff' ? `rgba(240,245,255,${a})` : `rgba(235,247,255,${a})`;
+      for (const [lw, st] of [[6, glow], [2, core]] as const) {
         c.strokeStyle = st;
         c.lineWidth = lw;
         c.beginPath();
@@ -1391,6 +1416,36 @@ export class Renderer {
         c.lineWidth = 2.5;
         line(c, p.x - p.dx * 12, p.y - p.dy * 12, p.x, p.y);
         c.globalCompositeOperation = 'source-over';
+      } else if (p.kind === 'arc') {
+        c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = 'rgba(115,140,255,0.55)';
+        c.lineWidth = 8;
+        line(c, p.x - p.dx * 26, p.y - p.dy * 26, p.x, p.y);
+        c.strokeStyle = '#e8f0ff';
+        c.lineWidth = 2.6;
+        line(c, p.x - p.dx * 16, p.y - p.dy * 16, p.x, p.y);
+        c.globalCompositeOperation = 'source-over';
+      } else if (p.kind === 'rail') {
+        const len = Math.min(96, Math.max(24, p.dist));
+        c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = 'rgba(255,145,40,0.48)';
+        c.lineWidth = 10;
+        line(c, p.x - p.dx * len, p.y - p.dy * len, p.x, p.y);
+        c.strokeStyle = '#fff3d1';
+        c.lineWidth = 3;
+        line(c, p.x - p.dx * len * 0.85, p.y - p.dy * len * 0.85, p.x, p.y);
+        c.globalCompositeOperation = 'source-over';
+      } else if (p.kind === 'grenade') {
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(Math.atan2(p.dy, p.dx));
+        c.fillStyle = '#384231';
+        c.fillRect(-5, -3.5, 8, 7);
+        c.fillStyle = '#dfb144';
+        poly(c, [3, -3.5, 8, 0, 3, 3.5]);
+        c.fillStyle = 'rgba(255,180,80,0.6)';
+        circle(c, -6, 0, 2.5);
+        c.restore();
       } else {
         c.save();
         c.translate(p.x, p.y);

@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import {
   BASE_UPGRADES, BASTION_TIERS, DEFENSES, ITEMS, MAX_ITEMS, MAX_LEVEL, MAX_LOADOUT, WEAPON_MAP, WEAPONS, armoryTabReady, baseCost, bastionTier,
-  defenseLines, defenseUpgradeCost, weaponStats, weaponUpgradeCost,
+  defenseLines, defenseUpgradeCost, isWeaponUnlocked, weaponStats, weaponUpgradeCost,
   type BaseId, type DefenseId, type ItemId, type Profile, type TrapId, type TurretId, type WeaponId,
 } from '../game/data';
 import type { Game } from '../game/engine';
@@ -36,6 +36,10 @@ const WEAPON_ROLE: Record<WeaponId, string> = {
   minigun: 'Suppress',
   rocket: 'Splash',
   plasma: 'Anti-armor',
+  grenade: 'Cluster',
+  shredder: 'Twin ROF',
+  arc_cannon: 'Chain 6',
+  railgun: 'Pierce ∞',
 };
 
 const DEFENSE_ROLE: Record<DefenseId, string> = {
@@ -213,13 +217,14 @@ function Card(p: CardProps) {
 
 interface ShopProps {
   profile: Profile;
+  unlockedLevel?: number;
   game?: Game | null;
   closeLabel: string;
   onChange: () => void;
   onClose: () => void;
 }
 
-export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps) {
+export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange, onClose }: ShopProps) {
   const vp = useViewport();
   const [tab, setTab] = useState<Tab>('weapons');
   const [swapFor, setSwapFor] = useState<WeaponId | null>(null);
@@ -227,7 +232,7 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
   const flashTimer = useRef<number | null>(null);
   const coins = profile.coins;
   const loadout = profile.loadout;
-  const tabReady = armoryTabReady(profile);
+  const tabReady = armoryTabReady(profile, unlockedLevel);
 
   useEffect(() => () => {
     if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
@@ -383,10 +388,12 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
               WEAPONS.map((w) => {
                 const lvl = profile.weapons[w.id];
                 const owned = lvl > 0;
+                const reqLvl = w.unlockAfterLevel ?? 0;
+                const gated = !owned && !isWeaponUnlocked(w.id, unlockedLevel);
                 const slot = loadout.indexOf(w.id);
                 const cur = weaponStats(w.id, Math.max(1, lvl));
                 const nx = owned && lvl < MAX_LEVEL ? weaponStats(w.id, lvl + 1) : null;
-                const cost = !owned ? w.cost : lvl < MAX_LEVEL ? weaponUpgradeCost(w.id, lvl) : null;
+                const cost = gated ? null : !owned ? w.cost : lvl < MAX_LEVEL ? weaponUpgradeCost(w.id, lvl) : null;
                 const dmg = (d: number) => (w.pellets > 1 ? `${d}×${w.pellets}` : `${d}`);
                 return (
                   <Card
@@ -395,15 +402,23 @@ export function Shop({ profile, game, closeLabel, onChange, onClose }: ShopProps
                     compact={vp.compact}
                     art={<WeaponIcon id={w.id} className="h-full w-full object-contain" dim={!owned} />}
                     title={w.name}
-                    status={owned ? (slot >= 0 ? { text: `Slot ${slot + 1}`, active: true } : { text: 'Storage' }) : { text: 'Locked' }}
+                    status={
+                      owned
+                        ? slot >= 0
+                          ? { text: `Slot ${slot + 1}`, active: true }
+                          : { text: 'Storage' }
+                        : gated
+                          ? { text: `Beat Lv ${reqLvl}` }
+                          : { text: 'Locked' }
+                    }
                     roleTag={WEAPON_ROLE[w.id]}
-                    desc={w.desc}
+                    desc={gated ? `Unlocks after completing Level ${reqLvl}.` : w.desc}
                     level={lvl}
                     max={MAX_LEVEL}
                     owned={owned}
                     coins={coins}
                     cost={cost}
-                    actionLabel={!owned ? 'Buy' : lvl < MAX_LEVEL ? 'Upgrade' : 'Maxed'}
+                    actionLabel={gated ? `Beat Lv ${reqLvl}` : !owned ? 'Buy' : lvl < MAX_LEVEL ? 'Upgrade' : 'Maxed'}
                     stats={[
                       { label: 'Damage', value: dmg(cur.dmg), next: nx ? dmg(nx.dmg) : undefined },
                       { label: 'Rounds / min', value: `${Math.round(cur.rate * 60)}`, next: nx ? `${Math.round(nx.rate * 60)}` : undefined },

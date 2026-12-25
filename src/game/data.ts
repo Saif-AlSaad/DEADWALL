@@ -27,7 +27,19 @@ const round5 = (v: number) => Math.round(v / 5) * 5;
 
 // ------------------------------------------------------------------ WEAPONS
 
-export type WeaponId = 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'sniper' | 'minigun' | 'rocket' | 'plasma';
+export type WeaponId =
+  | 'pistol'
+  | 'smg'
+  | 'shotgun'
+  | 'rifle'
+  | 'sniper'
+  | 'minigun'
+  | 'rocket'
+  | 'plasma'
+  | 'grenade'
+  | 'shredder'
+  | 'arc_cannon'
+  | 'railgun';
 
 export interface WeaponDef {
   id: WeaponId;
@@ -48,6 +60,8 @@ export interface WeaponDef {
   crit: number; // headshot multiplier
   type: DamageType;
   len: number; // barrel length for rendering
+  /** Campaign level that must be completed before this weapon unlocks. */
+  unlockAfterLevel?: number;
 }
 
 export const WEAPONS: WeaponDef[] = [
@@ -59,8 +73,17 @@ export const WEAPONS: WeaponDef[] = [
   { id: 'minigun', name: 'Minigun', desc: 'A wall of lead. Enormous magazine.', cost: 3800, dmg: 17, rate: 24, mag: 180, reload: 3.2, spread: 0.06, pellets: 1, pierce: 0, speed: 2000, splash: 0, knock: 20, shake: 1.2, crit: 1.6, type: 'bullet', len: 35 },
   { id: 'rocket', name: 'RPG Launcher', desc: 'Explodes where you aim. Ignores armor.', cost: 5200, dmg: 260, rate: 0.9, mag: 3, reload: 2.6, spread: 0.01, pellets: 1, pierce: 0, speed: 900, splash: 105, knock: 200, shake: 8, crit: 1, type: 'explosive', len: 26 },
   { id: 'plasma', name: 'Plasma Rifle', desc: 'Energy bolts melt armor, pierce three.', cost: 8500, dmg: 75, rate: 7, mag: 40, reload: 2.0, spread: 0.015, pellets: 1, pierce: 3, speed: 1600, splash: 0, knock: 40, shake: 2, crit: 1.8, type: 'energy', len: 31 },
+  { id: 'grenade', name: 'M32 Rotary GL', desc: '6-round 40mm rotary launcher. Ignores armor.', cost: 11000, dmg: 210, rate: 2.4, mag: 6, reload: 2.8, spread: 0.03, pellets: 1, pierce: 0, speed: 950, splash: 120, knock: 210, shake: 7, crit: 1, type: 'explosive', len: 28, unlockAfterLevel: 30 },
+  { id: 'shredder', name: 'Hyper-Shredder', desc: '1,800 RPM twin-barrel caseless storm.', cost: 14000, dmg: 22, rate: 30, mag: 220, reload: 3.0, spread: 0.065, pellets: 1, pierce: 0, speed: 2200, splash: 0, knock: 24, shake: 1.4, crit: 1.7, type: 'bullet', len: 34, unlockAfterLevel: 30 },
+  { id: 'arc_cannon', name: 'Arc-Storm Cannon', desc: 'Chain lightning jumps 6 targets and slows.', cost: 18000, dmg: 135, rate: 3.5, mag: 18, reload: 2.3, spread: 0.01, pellets: 1, pierce: 0, speed: 2600, splash: 0, knock: 30, shake: 2.5, crit: 1.5, type: 'energy', len: 34, unlockAfterLevel: 30 },
+  { id: 'railgun', name: 'Gauss Railgun', desc: 'Hyper-velocity slug pierces the entire lane.', cost: 24000, dmg: 680, rate: 1.0, mag: 4, reload: 2.5, spread: 0, pellets: 1, pierce: 99, speed: 4200, splash: 0, knock: 180, shake: 9, crit: 2.5, type: 'energy', len: 37, unlockAfterLevel: 30 },
 ];
 export const WEAPON_MAP = Object.fromEntries(WEAPONS.map((w) => [w.id, w])) as Record<WeaponId, WeaponDef>;
+
+export function isWeaponUnlocked(id: WeaponId, unlockedLevel: number): boolean {
+  const req = WEAPON_MAP[id].unlockAfterLevel ?? 0;
+  return unlockedLevel > req;
+}
 
 export interface WeaponStats {
   dmg: number;
@@ -324,7 +347,7 @@ export function normalizeLoadout(p: Profile) {
   p.loadout = lo;
 }
 
-export function armoryTabReady(p: Profile): {
+export function armoryTabReady(p: Profile, unlockedLevel = 999): {
   weapons: boolean;
   defenses: boolean;
   base: boolean;
@@ -333,6 +356,7 @@ export function armoryTabReady(p: Profile): {
   const c = p.coins;
   return {
     weapons: WEAPONS.some((w) => {
+      if (!isWeaponUnlocked(w.id, unlockedLevel) && p.weapons[w.id] <= 0) return false;
       const lv = p.weapons[w.id];
       const cost = lv <= 0 ? w.cost : lv < MAX_LEVEL ? weaponUpgradeCost(w.id, lv) : Infinity;
       return c >= cost;
@@ -353,7 +377,10 @@ export function armoryTabReady(p: Profile): {
 export function newProfile(coins = 0): Profile {
   return {
     coins,
-    weapons: { pistol: 1, smg: 0, shotgun: 0, rifle: 0, sniper: 0, minigun: 0, rocket: 0, plasma: 0 },
+    weapons: {
+      pistol: 1, smg: 0, shotgun: 0, rifle: 0, sniper: 0, minigun: 0, rocket: 0, plasma: 0,
+      grenade: 0, shredder: 0, arc_cannon: 0, railgun: 0,
+    },
     defenses: { gun: 0, mortar: 0, frost: 0, tesla: 0, laser: 0, wire: 0, trench: 0, mines: 0 },
     base: { wall: 0, armor: 0, repair: 0, thorns: 0, scavenger: 0, marksman: 0, reload: 0 },
     items: { grenade: 2, airstrike: 0, cryo: 0, kit: 0 },

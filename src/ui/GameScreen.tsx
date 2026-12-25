@@ -214,8 +214,8 @@ export function GameScreen(p: Props) {
   const lost = result && !result.won;
   const finalWin = result?.won && p.level >= CAMPAIGN_LEVELS;
   const armoryReady = useMemo(
-    () => Object.values(armoryTabReady(p.profile)).some(Boolean),
-    [p.profile, hud.coins, shop]
+    () => Object.values(armoryTabReady(p.profile, p.save.unlocked)).some(Boolean),
+    [p.profile, p.save.unlocked, hud.coins, shop]
   );
   const lowWall = hud.maxHp > 0 && hud.hp > 0 && hud.hp <= hud.maxHp * 0.25 && !pause && !shop && !result;
 
@@ -677,7 +677,7 @@ export function GameScreen(p: Props) {
         </div>
       )}
 
-      {shop && <Shop profile={p.profile} game={game} closeLabel={result ? 'Done' : 'Back to battle'} onChange={() => { game.syncProfile(); p.onPersist(); force(); }} onClose={closeShop} />}
+      {shop && <Shop profile={p.profile} unlockedLevel={p.save.unlocked} game={game} closeLabel={result ? 'Done' : 'Back to battle'} onChange={() => { game.syncProfile(); p.onPersist(); force(); }} onClose={closeShop} />}
       {settingsOpen && (
         <SettingsModal
           save={p.save}

@@ -100,7 +100,7 @@ function usePreviewCanvas(
 
 export function WeaponIcon({ id, className, dim }: { id: WeaponId; className?: string; dim?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const animated = !dim && (id === 'minigun' || id === 'plasma');
+  const animated = !dim && (id === 'minigun' || id === 'plasma' || id === 'shredder' || id === 'arc_cannon' || id === 'railgun');
   usePreviewCanvas(
     ref,
     (cv, c, t) => {
