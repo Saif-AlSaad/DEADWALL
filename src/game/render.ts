@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import {
   W, H, HORIZON, WALL_X, LANE_TOP, LANE_BOTTOM, HERO_X, HERO_Y, WIRE_X0, WIRE_X1, TRENCH_X0, TRENCH_X1,
-  TURRET_IDS, TURRET_SLOT, TURRET_X, clamp,
+  TURRET_SLOT_YS, TURRET_X, clamp,
 } from './data';
 import type { Game, Zombie } from './engine';
 import { TAU, circle, ellipse, glowSprite, line, metal, poly, rr, shade, srand, vgrad, type Ctx } from './gfx';
@@ -16,8 +16,8 @@ export { drawTrap, drawTurret } from './turretArt';
 const M = 16; // background bleed margin so screen shake never shows an edge
 const UI_FONT = '"Chakra Petch", system-ui, sans-serif';
 const DISPLAY_FONT = '"Black Ops One", Impact, sans-serif';
-const SLOT_TOP = Math.min(...TURRET_IDS.map((id) => TURRET_SLOT[id]));
-const SLOT_BOT = Math.max(...TURRET_IDS.map((id) => TURRET_SLOT[id]));
+const SLOT_TOP = Math.min(...TURRET_SLOT_YS);
+const SLOT_BOT = Math.max(...TURRET_SLOT_YS);
 const TRAP_Y0 = Math.min(LANE_TOP - 16, SLOT_TOP - 20);
 const TRAP_Y1 = Math.max(LANE_BOTTOM + 14, SLOT_BOT + 20);
 
@@ -832,28 +832,27 @@ function paintCastle(c: Ctx, tier: number, r: () => number, padX = M, sc: SceneP
   c.fillStyle = 'rgba(255,255,255,0.22)';
   c.fillRect(x0 - 8, top - 16, x1 - x0 + 10, 2);
   bricks(c, x0 - 8, top - 16, x1 - x0 + 10, 22, 11, 16, r);
-  // sandbag emplacements (turret mounts)
-  for (const id of TURRET_IDS) {
-    const sy = TURRET_SLOT[id];
+  // sandbag emplacements (5 spacious turret mounts)
+  for (const sy of TURRET_SLOT_YS) {
     c.fillStyle = 'rgba(0,0,0,0.35)';
-    ellipse(c, TURRET_X + 3, sy + 5, 30, 21);
+    ellipse(c, TURRET_X + 3, sy + 6, 33, 25);
     // concrete pad
-    c.fillStyle = vgrad(c, sy - 15, sy + 12, [[0, '#7d7f80'], [1, '#4c4e50']]);
-    ellipse(c, TURRET_X, sy - 2, 20, 12.5);
+    c.fillStyle = vgrad(c, sy - 18, sy + 14, [[0, '#7d7f80'], [1, '#4c4e50']]);
+    ellipse(c, TURRET_X, sy - 2, 22, 15);
     c.fillStyle = 'rgba(0,0,0,0.25)';
-    ellipse(c, TURRET_X, sy - 2, 14, 8.2);
+    ellipse(c, TURRET_X, sy - 2, 15, 9.5);
     // ring of sandbags
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      const bx = TURRET_X + Math.cos(a) * 23;
-      const by = sy - 1 + Math.sin(a) * 15;
+      const bx = TURRET_X + Math.cos(a) * 25;
+      const by = sy - 1 + Math.sin(a) * 18;
       const t = r();
       c.fillStyle = `rgb(${128 + t * 25},${112 + t * 20},${78 + t * 15})`;
-      ellipse(c, bx, by, 6.2, 4.1, a + Math.PI / 2);
+      ellipse(c, bx, by, 7, 4.6, a + Math.PI / 2);
       c.fillStyle = 'rgba(0,0,0,0.25)';
-      ellipse(c, bx + 1, by + 1.5, 5.4, 2.1, a + Math.PI / 2);
+      ellipse(c, bx + 1, by + 1.6, 6, 2.4, a + Math.PI / 2);
       c.fillStyle = 'rgba(255,245,215,0.18)';
-      ellipse(c, bx - 1, by - 1.3, 3.6, 1.4, a + Math.PI / 2);
+      ellipse(c, bx - 1, by - 1.4, 4, 1.6, a + Math.PI / 2);
     }
   }
 }

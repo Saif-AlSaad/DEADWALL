@@ -4,7 +4,8 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
-  BASE_UPGRADES, BASTION_TIERS, DEFENSES, ITEMS, MAX_ITEMS, MAX_LEVEL, MAX_LOADOUT, WEAPON_MAP, WEAPONS, armoryTabReady, baseCost, bastionTier,
+  BASE_UPGRADES, BASTION_TIERS, DEFENSE_MAP, DEFENSES, ITEMS, MAX_ITEMS, MAX_LEVEL, MAX_LOADOUT, MAX_TURRET_LOADOUT,
+  WEAPON_MAP, WEAPONS, armoryTabReady, baseCost, bastionTier,
   defenseLines, defenseUpgradeCost, isDefenseUnlocked, isWeaponUnlocked, weaponStats, weaponUpgradeCost,
   type BaseId, type DefenseId, type ItemId, type Profile, type TrapId, type TurretId, type WeaponId,
 } from '../game/data';
@@ -230,10 +231,12 @@ export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange,
   const vp = useViewport();
   const [tab, setTab] = useState<Tab>('weapons');
   const [swapFor, setSwapFor] = useState<WeaponId | null>(null);
+  const [swapTurretFor, setSwapTurretFor] = useState<TurretId | null>(null);
   const [boughtKey, setBoughtKey] = useState<string | null>(null);
   const flashTimer = useRef<number | null>(null);
   const coins = profile.coins;
   const loadout = profile.loadout;
+  const turretLoadout = profile.turretLoadout;
   const tabReady = armoryTabReady(profile, unlockedLevel);
 
   useEffect(() => () => {
@@ -273,6 +276,28 @@ export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange,
     if (loadout.length <= 1) return;
     profile.loadout = loadout.filter((w) => w !== id);
     if (profile.equipped === id) profile.equipped = profile.loadout[0];
+    sound.play('click');
+    commit();
+  };
+  const deployTurret = (id: TurretId) => {
+    if (turretLoadout.includes(id)) return;
+    if (turretLoadout.length < MAX_TURRET_LOADOUT) {
+      profile.turretLoadout = [...turretLoadout, id];
+      sound.play('reload');
+      commit();
+    } else setSwapTurretFor(id);
+  };
+  const replaceTurretSlot = (i: number) => {
+    if (!swapTurretFor) return;
+    const lo = [...turretLoadout];
+    lo[i] = swapTurretFor;
+    profile.turretLoadout = lo;
+    setSwapTurretFor(null);
+    sound.play('reload');
+    commit();
+  };
+  const stowTurret = (id: TurretId) => {
+    profile.turretLoadout = turretLoadout.filter((t) => t !== id);
     sound.play('click');
     commit();
   };
@@ -385,6 +410,27 @@ export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange,
             </div>
           )}
 
+          {tab === 'defenses' && (
+            <div className="mb-[0.8rem] flex flex-wrap items-center gap-x-[1.1rem] gap-y-[0.3rem]">
+              <span className="text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-bone/45">
+                Wall slots · Deploy up to {MAX_TURRET_LOADOUT} turrets
+              </span>
+              <div className="flex flex-wrap items-center gap-x-[0.95rem] gap-y-[0.25rem]">
+                {Array.from({ length: MAX_TURRET_LOADOUT }, (_, i) => {
+                  const id = turretLoadout[i];
+                  return (
+                    <span key={i} className="inline-flex items-baseline gap-[0.35rem] text-[0.8rem]">
+                      <span className={`font-bold tabular-nums ${id ? 'text-toxic' : 'text-bone/30'}`}>{i + 1}</span>
+                      <span className={id ? 'font-semibold text-bone' : 'text-bone/35'}>
+                        {id ? DEFENSE_MAP[id].name : 'Empty'}
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div key={tab} className={`tab-fade grid gap-[0.75rem] ${vp.portrait ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 lg:grid-cols-4'}`}>
             {tab === 'weapons' &&
               WEAPONS.map((w) => {
@@ -475,6 +521,8 @@ export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange,
               DEFENSES.map((d) => {
                 const lvl = profile.defenses[d.id];
                 const owned = lvl > 0;
+                const isTurret = d.kind === 'turret';
+                const tSlot = isTurret ? turretLoadout.indexOf(d.id as TurretId) : -1;
                 const reqLvl = d.unlockAfterLevel ?? 0;
                 const gated = !owned && !isDefenseUnlocked(d.id, unlockedLevel);
                 const cur = defenseLines(d.id, Math.max(1, lvl));
@@ -495,10 +543,14 @@ export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange,
                     title={d.name}
                     status={
                       owned
-                        ? { text: 'Active', active: true }
+                        ? isTurret
+                          ? tSlot >= 0
+                            ? { text: `Slot ${tSlot + 1}`, active: true }
+                            : { text: 'Storage' }
+                          : { text: 'Active', active: true }
                         : gated
                           ? { text: `Beat Lv ${reqLvl}` }
-                          : { text: d.kind === 'turret' ? 'Turret' : 'Trap' }
+                          : { text: isTurret ? 'Turret' : 'Trap' }
                     }
                     roleTag={DEFENSE_ROLE[d.id]}
                     desc={gated ? `Unlocks after completing Level ${reqLvl}.` : d.desc}
@@ -511,12 +563,48 @@ export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange,
                       gated
                         ? `Beat Lv ${reqLvl}`
                         : !owned
-                          ? d.kind === 'turret' ? 'Build' : 'Install'
+                          ? isTurret ? 'Build' : 'Install'
                           : lvl < MAX_LEVEL ? 'Upgrade' : 'Maxed'
                     }
                     flash={boughtKey === `d:${d.id}`}
                     stats={cur.map(([label, value], i) => ({ label, value, next: nx ? nx[i][1] : undefined }))}
-                    onBuy={() => cost !== null && spend(`d:${d.id}`, cost, () => (profile.defenses[d.id] = lvl + 1))}
+                    secondaryAction={
+                      owned && isTurret ? (
+                        tSlot >= 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => stowTurret(d.id as TurretId)}
+                            className="flex w-full cursor-pointer items-center justify-center gap-[0.35rem] rounded-lg border border-white/14 bg-transparent py-[0.42rem] text-[0.72rem] font-semibold text-bone/80 transition-colors hover:border-white/35 hover:text-bone"
+                          >
+                            <ArrowDown className="h-[0.78rem] w-[0.78rem]" />
+                            <span>Stow</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => deployTurret(d.id as TurretId)}
+                            className="flex w-full cursor-pointer items-center justify-center gap-[0.35rem] rounded-lg border border-toxic/45 bg-transparent py-[0.42rem] text-[0.72rem] font-semibold text-toxic transition-colors hover:bg-toxic/10"
+                          >
+                            <ArrowUp className="h-[0.78rem] w-[0.78rem]" />
+                            <span>{turretLoadout.length < MAX_TURRET_LOADOUT ? 'Deploy' : 'Swap in'}</span>
+                          </button>
+                        )
+                      ) : undefined
+                    }
+                    onBuy={() =>
+                      cost !== null &&
+                      spend(`d:${d.id}`, cost, () => {
+                        profile.defenses[d.id] = lvl + 1;
+                        if (!owned && isTurret) {
+                          const tid = d.id as TurretId;
+                          if (profile.turretLoadout.length < MAX_TURRET_LOADOUT) {
+                            profile.turretLoadout = [...profile.turretLoadout, tid];
+                          } else {
+                            setSwapTurretFor(tid);
+                          }
+                        }
+                      })
+                    }
                   />
                 );
               })}
@@ -653,6 +741,43 @@ export function Shop({ profile, unlockedLevel = 999, game, closeLabel, onChange,
               autoFocus
             >
               Keep {WEAPON_MAP[swapFor].name} in storage
+            </button>
+          </div>
+        </div>
+      )}
+      {swapTurretFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-[1rem] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Swap turret">
+          <div className="w-full max-w-[34rem] rounded-xl border border-white/12 bg-[#0e1110] p-[1.3rem] shadow-2xl">
+            <div className="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-toxic">Bastion wall</div>
+            <h3 className="mt-[0.15rem] font-display text-[1.5rem] leading-none tracking-wide text-bone">WALL SLOTS FULL</h3>
+            <p className="mt-[0.45rem] text-[0.86rem] text-bone/65">
+              You can deploy {MAX_TURRET_LOADOUT} turrets at once. Pick one to move to storage for <b className="text-bone">{DEFENSE_MAP[swapTurretFor].name}</b>.
+            </p>
+            <div className="mt-[0.9rem] grid gap-[0.45rem]">
+              {turretLoadout.map((id, i) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="group flex items-center gap-[0.75rem] rounded-xl border border-white/12 bg-[#131716] px-[0.8rem] py-[0.55rem] text-left transition-colors hover:border-blood/60 hover:bg-blood/10 focus-visible:outline-2 focus-visible:outline-gold"
+                  onClick={() => replaceTurretSlot(i)}
+                >
+                  <span className="font-bold tabular-nums text-toxic">{i + 1}</span>
+                  <TurretIcon id={id} level={profile.defenses[id]} className="h-[2.4rem] w-[4rem] object-contain" />
+                  <span className="flex-1">
+                    <span className="block text-[0.92rem] font-bold text-bone">{DEFENSE_MAP[id].name}</span>
+                    <span className="block text-[0.72rem] text-bone/50">Level {profile.defenses[id]} · moves to storage</span>
+                  </span>
+                  <span className="text-[0.72rem] font-semibold text-blood">Replace</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="mt-[0.85rem] w-full rounded-lg border border-white/12 py-[0.55rem] text-[0.82rem] font-semibold text-bone/75 transition-colors hover:border-white/30 hover:text-bone"
+              onClick={() => setSwapTurretFor(null)}
+              autoFocus
+            >
+              Keep {DEFENSE_MAP[swapTurretFor].name} in storage
             </button>
           </div>
         </div>

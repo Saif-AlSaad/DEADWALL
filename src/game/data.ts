@@ -131,8 +131,8 @@ export const DEFENSES: DefenseDef[] = [
   { id: 'mortar', kind: 'turret', name: 'Mortar', desc: 'Lobs shells that blast whole packs.', cost: 1300 },
   { id: 'tesla', kind: 'turret', name: 'Tesla Coil', desc: 'Chain lightning jumps between targets.', cost: 2400 },
   { id: 'laser', kind: 'turret', name: 'Laser Turret', desc: 'Melts the toughest target. Ignores armor.', cost: 4200 },
-  { id: 'flame', kind: 'turret', name: 'Inferno Turret', desc: 'Sweeps a wall of fire across close packs.', cost: 6500, unlockAfterLevel: 30 },
-  { id: 'missile', kind: 'turret', name: 'MLRS Missile Pod', desc: 'Launches homing micro-rocket salvos.', cost: 9500, unlockAfterLevel: 40 },
+  { id: 'flame', kind: 'turret', name: 'Inferno Turret', desc: 'Sweeps a wall of fire across close packs.', cost: 6760, unlockAfterLevel: 30 },
+  { id: 'missile', kind: 'turret', name: 'MLRS Missile Pod', desc: 'Launches homing micro-rocket salvos.', cost: 10260, unlockAfterLevel: 40 },
   { id: 'wire', kind: 'trap', name: 'Barbed Wire', desc: 'Slows and cuts zombies at the wall.', cost: 300 },
   { id: 'mines', kind: 'trap', name: 'Minefield', desc: 'Fresh mines are planted every wave.', cost: 500 },
   { id: 'trench', kind: 'trap', name: 'Fire Trench', desc: 'Anything crossing it is set ablaze.', cost: 800 },
@@ -144,17 +144,10 @@ export function isDefenseUnlocked(id: DefenseId, unlockedLevel: number): boolean
   return unlockedLevel > req;
 }
 
-export const TURRET_IDS: TurretId[] = ['tesla', 'gun', 'laser', 'flame', 'missile', 'frost', 'mortar'];
+export const TURRET_IDS: TurretId[] = ['tesla', 'gun', 'laser', 'frost', 'mortar', 'flame', 'missile'];
+export const MAX_TURRET_LOADOUT = 5;
 export const TURRET_X = 218;
-export const TURRET_SLOT: Record<TurretId, number> = {
-  tesla: 350,
-  gun: 406,
-  laser: 462,
-  flame: 518,
-  missile: 574,
-  frost: 630,
-  mortar: 686,
-};
+export const TURRET_SLOT_YS: number[] = [356, 436, 516, 596, 676];
 
 const TURRET_BASE: Record<TurretId, { dmg: number; rate: number; range: number; splash: number; chains: number; slow: number; salvo?: number }> = {
   gun: { dmg: 11, rate: 3.2, range: 560, splash: 0, chains: 0, slow: 0 },
@@ -162,8 +155,8 @@ const TURRET_BASE: Record<TurretId, { dmg: number; rate: number; range: number; 
   frost: { dmg: 4, rate: 0.6, range: 400, splash: 0, chains: 0, slow: 0.3 },
   tesla: { dmg: 42, rate: 0.9, range: 440, splash: 0, chains: 3, slow: 0 },
   laser: { dmg: 110, rate: 1, range: 720, splash: 0, chains: 0, slow: 0 },
-  flame: { dmg: 38, rate: 4.0, range: 360, splash: 0, chains: 0, slow: 0 },
-  missile: { dmg: 145, rate: 0.45, range: 920, splash: 75, chains: 0, slow: 0, salvo: 2 },
+  flame: { dmg: 40, rate: 4.16, range: 374, splash: 0, chains: 0, slow: 0 },
+  missile: { dmg: 157, rate: 0.49, range: 994, splash: 81, chains: 0, slow: 0, salvo: 2 },
 };
 
 export function turretStats(id: TurretId, level: number) {
@@ -353,6 +346,8 @@ export interface Profile {
   /** Guns carried into battle (max MAX_LOADOUT). The rest stay in storage. */
   loadout: WeaponId[];
   equipped: WeaponId;
+  /** Turrets mounted on the 5 wall slots (max MAX_TURRET_LOADOUT). The rest stay in storage. */
+  turretLoadout: TurretId[];
 }
 
 export const MAX_LOADOUT = 3;
@@ -370,6 +365,19 @@ export function normalizeLoadout(p: Profile) {
   if (!lo.length) lo = ['pistol'];
   if (!lo.includes(p.equipped)) p.equipped = lo[0];
   p.loadout = lo;
+}
+
+/** Keep deployed turrets valid: owned, unique, up to MAX_TURRET_LOADOUT (5). */
+export function normalizeTurretLoadout(p: Profile) {
+  const owned = TURRET_IDS.filter((id) => p.defenses[id] > 0);
+  let lo = (Array.isArray(p.turretLoadout) ? p.turretLoadout : []).filter(
+    (id, i, a) => owned.includes(id) && a.indexOf(id) === i
+  );
+  if (!lo.length && owned.length) {
+    // legacy saves: auto-deploy up to 5 highest-tier owned turrets
+    lo = [...owned].sort((a, b) => DEFENSE_MAP[b].cost - DEFENSE_MAP[a].cost).slice(0, MAX_TURRET_LOADOUT);
+  }
+  p.turretLoadout = lo.slice(0, MAX_TURRET_LOADOUT);
 }
 
 export function armoryTabReady(p: Profile, unlockedLevel = 999): {
@@ -412,5 +420,6 @@ export function newProfile(coins = 0): Profile {
     items: { grenade: 2, airstrike: 0, cryo: 0, kit: 0 },
     loadout: ['pistol'],
     equipped: 'pistol',
+    turretLoadout: [],
   };
 }

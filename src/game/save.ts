@@ -1,4 +1,4 @@
-import { newProfile, normalizeLoadout, type Profile } from './data';
+import { newProfile, normalizeLoadout, normalizeTurretLoadout, type Profile } from './data';
 import { loadNativeProgressBackup, syncNativeProgressBackup } from './updater';
 
 const KEY = 'last-bastion-save-v1';
@@ -51,9 +51,11 @@ export function loadSave(): SaveData {
         base: { ...d.profile.base, ...pp.base },
         items: { ...d.profile.items, ...pp.items },
         loadout: Array.isArray(pp.loadout) ? [...pp.loadout] : [],
+        turretLoadout: Array.isArray(pp.turretLoadout) ? [...pp.turretLoadout] : [],
       },
     };
     normalizeLoadout(out.profile);
+    normalizeTurretLoadout(out.profile);
     return out;
   } catch {
     return d;

@@ -3,8 +3,8 @@
 // ---------------------------------------------------------------------------
 import {
   BASTION_TIERS, W, H, HORIZON, WALL_X, LANE_TOP, LANE_BOTTOM, HERO_X, HERO_Y, WIRE_X0, WIRE_X1, TRENCH_X0, TRENCH_X1,
-  TURRET_IDS, TURRET_SLOT, TURRET_X, bastionTier, WEAPONS, WEAPON_MAP, ZOMBIES, REGULAR_ZOMBIES,
-  clamp, normalizeLoadout, rand, trapStats, turretStats, wallMaxHp, weaponStats,
+  TURRET_SLOT_YS, TURRET_X, bastionTier, WEAPONS, WEAPON_MAP, ZOMBIES, REGULAR_ZOMBIES,
+  clamp, normalizeLoadout, normalizeTurretLoadout, rand, trapStats, turretStats, wallMaxHp, weaponStats,
   type DamageType, type ItemId, type Mode, type Profile, type TurretId, type WeaponId, type ZombieDef, type ZombieId,
 } from './data';
 import { buildWave, isBossLevel, type WaveSpec } from './waves';
@@ -386,16 +386,24 @@ export class Game {
     const max = wallMaxHp(P.base.wall);
     if (this.baseMax && max > this.baseMax) this.baseHp += max - this.baseMax;
     this.baseMax = max;
-    for (const id of TURRET_IDS) {
+    normalizeTurretLoadout(P);
+    const prev = this.turrets;
+    const next: Turret[] = [];
+    for (let i = 0; i < P.turretLoadout.length; i++) {
+      const id = P.turretLoadout[i];
       const lvl = P.defenses[id];
       if (lvl <= 0) continue;
-      let t = this.turrets.find((q) => q.id === id);
+      let t = prev.find((q) => q.id === id);
       if (!t) {
-        t = { id, level: lvl, x: TURRET_X, y: TURRET_SLOT[id], angle: 0, cd: 0.5, flash: 0, beamOn: false, beamX: 0, beamY: 0, tick: 0 };
-        this.turrets.push(t);
+        t = { id, level: lvl, x: TURRET_X, y: TURRET_SLOT_YS[i], angle: 0, cd: 0.5, flash: 0, beamOn: false, beamX: 0, beamY: 0, tick: 0 };
+      } else {
+        t.level = lvl;
+        t.x = TURRET_X;
+        t.y = TURRET_SLOT_YS[i];
       }
-      t.level = lvl;
+      next.push(t);
     }
+    this.turrets = next;
     if (this.mode !== 'attract' && this.state !== 'won' && this.state !== 'lost' && this.wave) this.topUpMines();
   }
 
