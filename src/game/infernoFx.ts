@@ -126,7 +126,52 @@ export function isPointInFlameCone(
   return Math.abs(diff) <= spec.coneHalfAngle;
 }
 
-/** Draws realistic flickering fire tongues wrapping a burning zombie. */
+const FLAME_COLORS = ['#fffce0', '#ffc648', '#fa6212', '#b02008'] as const;
+const DROP_OUTER = '#ffa82a';
+const DROP_CORE = '#fff8c8';
+const LICK_OUTER = '#f56c12';
+const LICK_CORE = '#ffeea5';
+const SMOKE_COLOR = '#181210';
+const SCORCH_COLOR = '#0a0806';
+const EMBER_HOT = '#ffe48f';
+const EMBER_COOL = '#ff7b24';
+
+const ribbonCache = new Map<number, HTMLCanvasElement>();
+
+function getRibbonSprite(level: number): HTMLCanvasElement {
+  const tier = level >= 5 ? 5 : level >= 3 ? 3 : 1;
+  let cv = ribbonCache.get(tier);
+  if (cv) return cv;
+  const spec = getInfernoTierSpec(tier);
+  const len = 185 + tier * 26 + 16;
+  const wide = 10 + tier * 2.8 + 4;
+  const pad = 6;
+  cv = document.createElement('canvas');
+  cv.width = Math.ceil(len + pad * 2);
+  cv.height = Math.ceil(wide * 2 + pad * 2);
+  const c = cv.getContext('2d')!;
+  c.translate(pad, wide + pad);
+
+  const outerG = c.createLinearGradient(0, 0, len, 0);
+  outerG.addColorStop(0, 'rgba(255, 225, 130, 0.92)');
+  outerG.addColorStop(0.28, 'rgba(255, 130, 22, 0.72)');
+  outerG.addColorStop(0.7, 'rgba(215, 48, 10, 0.36)');
+  outerG.addColorStop(1, 'rgba(180, 25, 0, 0)');
+  c.fillStyle = outerG;
+  poly(c, [-2, -spec.startRadius * 0.9, len * 0.52, -wide, len, 0, len * 0.52, wide, -2, spec.startRadius * 0.9]);
+
+  const coreG = c.createLinearGradient(0, 0, len * 0.55, 0);
+  coreG.addColorStop(0, 'rgba(255, 255, 238, 0.98)');
+  coreG.addColorStop(0.45, 'rgba(255, 212, 92, 0.85)');
+  coreG.addColorStop(1, 'rgba(255, 110, 20, 0)');
+  c.fillStyle = coreG;
+  poly(c, [-1, -spec.startRadius * 0.45, len * 0.3, -wide * 0.38, len * 0.58, 0, len * 0.3, wide * 0.38, -1, spec.startRadius * 0.45]);
+
+  ribbonCache.set(tier, cv);
+  return cv;
+}
+
+/** Draws realistic flickering fire tongues wrapping a burning zombie (caller manages 'lighter' blend). */
 export function drawBurnOverlay(
   c: Ctx,
   x: number,
@@ -139,24 +184,25 @@ export function drawBurnOverlay(
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
-  c.globalCompositeOperation = 'lighter';
 
   const sway = Math.sin(time * 24 + phase) * 3.0;
   const sway2 = Math.cos(time * 18 + phase * 1.6) * 2.4;
 
   // Deep roaring orange-red outer lick
-  c.fillStyle = 'rgba(235, 72, 14, 0.58)';
+  c.globalAlpha = 0.58;
+  c.fillStyle = '#eb480e';
   poly(c, [-9.5, -10, -2.5 + sway, -48, 8.5, -12]);
 
   // Golden mid-flame tongue
-  c.fillStyle = 'rgba(255, 160, 32, 0.72)';
+  c.globalAlpha = 0.72;
+  c.fillStyle = '#ffa020';
   poly(c, [-6.5, -12, 2.5 + sway2, -39, 7.5, -14]);
 
   // Incandescent yellow-white core
-  c.fillStyle = 'rgba(255, 244, 175, 0.88)';
+  c.globalAlpha = 0.88;
+  c.fillStyle = '#fff4af';
   poly(c, [-4.0, -14, -1.0 - sway * 0.45, -31, 3.8, -16]);
 
-  c.globalCompositeOperation = 'source-over';
   c.restore();
 }
 
@@ -170,8 +216,13 @@ export class InfernoFxSystem {
   private readonly maxParticles: number;
   private readonly maxScorch: number;
 
-  constructor(maxParticles = 460, maxScorch = 40) {
-    this.maxParticles = maxParticles;
+  constructor(maxParticles?: number, maxScorch = 40) {
+    if (maxParticles !== undefined) {
+      this.maxParticles = maxParticles;
+    } else {
+      const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+      this.maxParticles = coarse ? 260 : 380;
+    }
     this.maxScorch = maxScorch;
   }
 
@@ -338,16 +389,21 @@ export class InfernoFxSystem {
   update(dt: number): void {
     this.time += dt;
 
+    // O(1) swap-and-pop removal for jets, particles, and scorch marks
     for (let i = this.jets.length - 1; i >= 0; i--) {
       this.jets[i].life -= dt;
-      if (this.jets[i].life <= 0) this.jets.splice(i, 1);
+      if (this.jets[i].life <= 0) {
+        const last = this.jets.pop()!;
+        if (i < this.jets.length) this.jets[i] = last;
+      }
     }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;
       if (p.life <= 0) {
-        this.particles.splice(i, 1);
+        const last = this.particles.pop()!;
+        if (i < this.particles.length) this.particles[i] = last;
         continue;
       }
 
@@ -398,104 +454,114 @@ export class InfernoFxSystem {
     for (let i = this.scorchMarks.length - 1; i >= 0; i--) {
       const s = this.scorchMarks[i];
       s.life -= dt;
-      if (s.life <= 0) this.scorchMarks.splice(i, 1);
+      if (s.life <= 0) {
+        const last = this.scorchMarks.pop()!;
+        if (i < this.scorchMarks.length) this.scorchMarks[i] = last;
+      }
     }
   }
 
   drawScorchMarks(c: Ctx): void {
-    for (const s of this.scorchMarks) {
+    if (!this.scorchMarks.length) return;
+    c.fillStyle = SCORCH_COLOR;
+    for (let i = 0; i < this.scorchMarks.length; i++) {
+      const s = this.scorchMarks[i];
       const a = Math.min(0.42, (s.life / s.maxLife) * 0.42);
-      c.fillStyle = `rgba(10, 8, 6, ${a})`;
+      c.globalAlpha = a;
       ellipse(c, s.x, s.y, s.r, s.r * 0.34);
     }
+    c.globalAlpha = 1;
   }
 
   drawParticles(c: Ctx): void {
+    const ps = this.particles;
+    if (!ps.length && !this.jets.length) return;
+
     // 1. Soft translucent diesel soot billowing behind the bright flame front
-    for (const p of this.particles) {
+    c.fillStyle = SMOKE_COLOR;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
       if (p.kind !== 'smoke') continue;
       const t = 1 - p.life / p.maxLife;
       const a = Math.sin(t * Math.PI) * 0.22;
       if (a <= 0.01) continue;
-      c.fillStyle = `rgba(24, 18, 16, ${a})`;
+      c.globalAlpha = a;
       circle(c, p.x, p.y, p.r);
     }
+    c.globalAlpha = 1;
 
-    // 2. Soft ambient warm orange firelight pool cast around active flame jets
+    // 2. Single batched additive pass for ambient glow, cached nozzle ribbon & particles
     c.save();
     c.globalCompositeOperation = 'lighter';
-    const ambientSp = glowSprite('rgba(255,165,60,0.30)', 'rgba(220,75,18,0.12)', 'rgba(0,0,0,0)', 64);
-    for (const j of this.jets) {
-      const spec = getInfernoTierSpec(j.level);
-      const midX = j.px + Math.cos(j.angle) * (spec.range * 0.38);
-      const midY = j.py + Math.sin(j.angle) * (spec.range * 0.38);
-      const rad = 115 + j.level * 12;
-      c.drawImage(ambientSp, midX - rad, midY - rad * 0.65, rad * 2, rad * 1.3);
+    if (this.jets.length) {
+      const ambientSp = glowSprite('rgba(255,165,60,0.30)', 'rgba(220,75,18,0.12)', 'rgba(0,0,0,0)', 64);
+      for (let i = 0; i < this.jets.length; i++) {
+        const j = this.jets[i];
+        const spec = getInfernoTierSpec(j.level);
+        const midX = j.px + Math.cos(j.angle) * (spec.range * 0.38);
+        const midY = j.py + Math.sin(j.angle) * (spec.range * 0.38);
+        const rad = 115 + j.level * 12;
+        c.drawImage(ambientSp, midX - rad, midY - rad * 0.65, rad * 2, rad * 1.3);
+
+        // 3. Cached liquid-fuel jet ribbon directly off the nozzle (zero per-frame gradient)
+        const ribbon = getRibbonSprite(j.level);
+        const flick = Math.sin(this.time * 54) * 0.021;
+        const scaleX = 0.96 + Math.sin(this.time * 43) * 0.06;
+        c.save();
+        c.translate(j.px, j.py);
+        c.rotate(j.angle + flick);
+        c.scale(scaleX, 1);
+        c.drawImage(ribbon, -6, -ribbon.height / 2);
+        c.restore();
+      }
     }
 
-    // 3. Coherent incandescent liquid-fuel jet ribbon directly off the nozzle
-    for (const j of this.jets) {
-      const spec = getInfernoTierSpec(j.level);
-      const flick = Math.sin(this.time * 54) * 0.06;
-      const len = 185 + j.level * 26 + Math.sin(this.time * 43) * 16;
-      const wide = 10 + j.level * 2.8;
-      c.save();
-      c.translate(j.px, j.py);
-      c.rotate(j.angle + flick * 0.35);
-
-      const outerG = c.createLinearGradient(0, 0, len, 0);
-      outerG.addColorStop(0, 'rgba(255, 225, 130, 0.92)');
-      outerG.addColorStop(0.28, 'rgba(255, 130, 22, 0.72)');
-      outerG.addColorStop(0.7, 'rgba(215, 48, 10, 0.36)');
-      outerG.addColorStop(1, 'rgba(180, 25, 0, 0)');
-      c.fillStyle = outerG;
-      poly(c, [-2, -spec.startRadius * 0.9, len * 0.52, -wide, len, 0, len * 0.52, wide, -2, spec.startRadius * 0.9]);
-
-      const coreG = c.createLinearGradient(0, 0, len * 0.55, 0);
-      coreG.addColorStop(0, 'rgba(255, 255, 238, 0.98)');
-      coreG.addColorStop(0.45, 'rgba(255, 212, 92, 0.85)');
-      coreG.addColorStop(1, 'rgba(255, 110, 20, 0)');
-      c.fillStyle = coreG;
-      poly(c, [-1, -spec.startRadius * 0.45, len * 0.3, -wide * 0.38, len * 0.58, 0, len * 0.3, wide * 0.38, -1, spec.startRadius * 0.45]);
-      c.restore();
-    }
-
-    // 4. Velocity-stretched directional flame tongues, burning droplets & sparks
-    for (const p of this.particles) {
+    // 4. Velocity-stretched directional flame tongues, burning droplets & sparks (zero rgba strings)
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
       if (p.kind === 'flame') {
-        const t = 1 - p.life / p.maxLife; // 0 = white-hot nozzle, 1 = rolling crimson outer
+        const t = 1 - p.life / p.maxLife;
         const speed = Math.hypot(p.vx, p.vy);
         const ang = Math.atan2(p.vy, p.vx);
-        // Elongated pressurized jet streak near nozzle -> rounder billowing fireball toward tip
         const stretch = 1.0 + Math.max(0, 1 - t * 1.45) * Math.min(2.1, speed / 220);
         const rx = p.r * stretch;
         const ry = p.r * (0.72 + t * 0.28);
         const alpha = Math.max(0, (t < 0.12 ? t / 0.12 : 1 - (t - 0.12) / 0.88) * 0.82);
 
-        if (t < 0.16) c.fillStyle = `rgba(255, 252, 224, ${alpha})`;
-        else if (t < 0.38) c.fillStyle = `rgba(255, 198, 72, ${alpha * 0.92})`;
-        else if (t < 0.68) c.fillStyle = `rgba(250, 98, 18, ${alpha * 0.78})`;
-        else c.fillStyle = `rgba(176, 32, 8, ${alpha * 0.52})`;
+        if (t < 0.16) {
+          c.fillStyle = FLAME_COLORS[0];
+          c.globalAlpha = alpha;
+        } else if (t < 0.38) {
+          c.fillStyle = FLAME_COLORS[1];
+          c.globalAlpha = alpha * 0.92;
+        } else if (t < 0.68) {
+          c.fillStyle = FLAME_COLORS[2];
+          c.globalAlpha = alpha * 0.78;
+        } else {
+          c.fillStyle = FLAME_COLORS[3];
+          c.globalAlpha = alpha * 0.52;
+        }
 
         c.beginPath();
         c.ellipse(p.x, p.y, rx, ry, ang, 0, Math.PI * 2);
         c.fill();
       } else if (p.kind === 'drop') {
-        // Streaking burning liquid napalm glob
         const ang = Math.atan2(p.vy, p.vx);
-        c.fillStyle = 'rgba(255, 168, 42, 0.92)';
+        c.globalAlpha = 0.92;
+        c.fillStyle = DROP_OUTER;
         c.beginPath();
         c.ellipse(p.x, p.y, p.r * 2.1, p.r * 0.75, ang, 0, Math.PI * 2);
         c.fill();
-        c.fillStyle = 'rgba(255, 248, 200, 0.95)';
+        c.globalAlpha = 0.95;
+        c.fillStyle = DROP_CORE;
         circle(c, p.x, p.y, p.r * 0.65);
       } else if (p.kind === 'lick') {
-        // Sizzling burning napalm puddle on the ground
         const t = 1 - p.life / p.maxLife;
         const a = Math.max(0, (1 - t) * 0.8);
         const h = p.r * (1.7 + Math.sin(this.time * 28 + p.seed) * 0.5);
         const sway = Math.sin(this.time * 22 + p.seed) * 1.8;
-        c.fillStyle = `rgba(245, 108, 18, ${a * 0.85})`;
+        c.globalAlpha = a * 0.85;
+        c.fillStyle = LICK_OUTER;
         ellipse(c, p.x, p.y + 1, p.r * 1.35, p.r * 0.42);
         c.beginPath();
         c.moveTo(p.x - p.r * 0.9, p.y);
@@ -503,16 +569,17 @@ export class InfernoFxSystem {
         c.quadraticCurveTo(p.x + p.r * 0.5, p.y - h * 0.5, p.x + p.r * 0.9, p.y);
         c.closePath();
         c.fill();
-        c.fillStyle = `rgba(255, 238, 165, ${a})`;
+        c.globalAlpha = a;
+        c.fillStyle = LICK_CORE;
         ellipse(c, p.x, p.y + 0.5, p.r * 0.65, p.r * 0.24);
       } else if (p.kind === 'ember') {
         const a = Math.max(0, p.life / p.maxLife);
         c.globalAlpha = a;
-        c.fillStyle = a > 0.5 ? '#ffe48f' : '#ff7b24';
+        c.fillStyle = a > 0.5 ? EMBER_HOT : EMBER_COOL;
         circle(c, p.x, p.y, p.r);
-        c.globalAlpha = 1;
       }
     }
+    c.globalAlpha = 1;
     c.restore();
   }
 }

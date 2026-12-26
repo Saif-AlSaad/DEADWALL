@@ -1335,10 +1335,21 @@ export class Renderer {
       if (!z.dead) list.push(z);
     }
     list.sort((a, b) => a.y - b.y);
-    for (const z of list) {
+    let hasBurn = false;
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
       drawZombie(c, z, t);
-      if (z.burnT > 0) drawBurnOverlay(c, z.x, z.y, z.sc * 1.05, t, !!z.burnElite, z.anim);
+      if (z.burnT > 0) hasBurn = true;
       this.drawStatus(c, z);
+    }
+    if (hasBurn) {
+      // Single batched additive pass for all burning zombie overlays
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < list.length; i++) {
+        const z = list[i];
+        if (z.burnT > 0) drawBurnOverlay(c, z.x, z.y, z.sc * 1.05, t, !!z.burnElite, z.anim);
+      }
+      c.globalCompositeOperation = 'source-over';
     }
     c.globalAlpha = 1;
   }
@@ -1527,7 +1538,15 @@ export class Renderer {
 
   private drawFx(c: Ctx, g: Game) {
     g.infernoFx.drawParticles(c);
-    for (const p of g.particles) {
+    const ps = g.particles;
+    let hasGlow = false;
+    // Pass 1: normal-blended particles
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (p.kind === 3) {
+        hasGlow = true;
+        continue;
+      }
       const a = clamp(p.life / p.max, 0, 1);
       if (p.kind === 0) {
         c.globalAlpha = Math.min(1, a * 2);
@@ -1537,13 +1556,20 @@ export class Renderer {
         c.globalAlpha = a * 0.42;
         c.fillStyle = p.color;
         circle(c, p.x, p.y, p.size * (1 + (1 - a) * 1.8));
-      } else if (p.kind === 2) {
+      } else {
         c.globalAlpha = a;
         c.strokeStyle = p.color;
         c.lineWidth = p.size;
         line(c, p.x, p.y, p.x - p.vx * 0.035, p.y - p.vy * 0.035);
-      } else {
-        c.globalCompositeOperation = 'lighter';
+      }
+    }
+    // Pass 2: single batched additive pass for all kind === 3 glow particles
+    if (hasGlow) {
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < ps.length; i++) {
+        const p = ps[i];
+        if (p.kind !== 3) continue;
+        const a = clamp(p.life / p.max, 0, 1);
         c.globalAlpha = a * 0.8;
         if (p.size > 18) {
           const rad = p.size * 1.25;
@@ -1552,8 +1578,8 @@ export class Renderer {
           c.fillStyle = p.color;
           circle(c, p.x, p.y, p.size);
         }
-        c.globalCompositeOperation = 'source-over';
       }
+      c.globalCompositeOperation = 'source-over';
     }
     c.globalAlpha = 1;
     for (const r of g.rings) {
