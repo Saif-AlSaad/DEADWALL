@@ -28,7 +28,14 @@ function rivet(c: Ctx, x: number, y: number, r = 0.75) {
   circle(c, x - r * 0.25, y - r * 0.25, r * 0.35);
 }
 
-function pedestal(c: Ctx, armoredOD = true, level = 1) {
+const PED_X0 = -24;
+const PED_Y0 = -30;
+const PED_W = 48;
+const PED_H = 42;
+const PED_SCALE = 2;
+const pedestalCache = new Map<string, HTMLCanvasElement>();
+
+function drawPedestalRaw(c: Ctx, armoredOD: boolean, level: number) {
   const mk2 = level >= 3;
   const mk3 = level >= 5;
 
@@ -157,6 +164,29 @@ function pedestal(c: Ctx, armoredOD = true, level = 1) {
   ]);
   c.fillRect(-6.2, -25.2, 12.4, 4.4);
   ellipse(c, 0, -25.2, 6.2, 1.9);
+}
+
+function getPedestalSprite(armoredOD: boolean, level: number): HTMLCanvasElement {
+  const tier = level >= 5 ? 3 : level >= 3 ? 2 : 1;
+  const key = `${armoredOD ? 'od' : 'st'}_${tier}`;
+  const hit = pedestalCache.get(key);
+  if (hit) return hit;
+  const cv = document.createElement('canvas');
+  cv.width = PED_W * PED_SCALE;
+  cv.height = PED_H * PED_SCALE;
+  const ctx = cv.getContext('2d')!;
+  ctx.scale(PED_SCALE, PED_SCALE);
+  ctx.translate(-PED_X0, -PED_Y0);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  drawPedestalRaw(ctx, armoredOD, level);
+  pedestalCache.set(key, cv);
+  return cv;
+}
+
+function pedestal(c: Ctx, armoredOD = true, level = 1) {
+  const sp = getPedestalSprite(armoredOD, level);
+  c.drawImage(sp, PED_X0, PED_Y0, PED_W, PED_H);
 }
 
 export function drawTurret(

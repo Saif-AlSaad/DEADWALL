@@ -1218,22 +1218,39 @@ export class Renderer {
       }
       c.restore();
     }
+    const mineCache = this.getMineSprites();
     for (let i = 0; i < g.mines.length; i++) {
       const m = g.mines[i];
-      const col = i % 2 === 0 ? '#535b3d' : '#5a626e';
-      c.fillStyle = '#211d19';
-      ellipse(c, m.x, m.y + 1.5, 11, 5.2);
-      c.fillStyle = '#342d25';
-      ellipse(c, m.x, m.y + 0.6, 9, 4.0);
-      c.fillStyle = '#15171b';
-      ellipse(c, m.x, m.y + 0.9, 6.8, 3.3);
-      c.fillStyle = metal(c, m.y - 3, m.y + 3, col);
-      ellipse(c, m.x, m.y, 6.4, 2.9);
-      c.fillStyle = shade(col, -25);
-      ellipse(c, m.x, m.y - 0.6, 3.8, 1.6);
+      c.drawImage(mineCache[i & 1], m.x - 12, m.y - 5, 24, 13);
       c.fillStyle = Math.sin(t * 5 + m.x) > 0.25 ? '#ff3b3b' : '#5e1a1a';
       circle(c, m.x + 2.4, m.y - 0.7, 1.0);
     }
+  }
+
+  private mineSprites: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
+  private getMineSprites(): [HTMLCanvasElement, HTMLCanvasElement] {
+    if (this.mineSprites) return this.mineSprites;
+    const make = (col: string) => {
+      const cv = document.createElement('canvas');
+      cv.width = 48;
+      cv.height = 26;
+      const mc = cv.getContext('2d')!;
+      mc.scale(2, 2);
+      mc.translate(12, 5);
+      mc.fillStyle = '#211d19';
+      ellipse(mc, 0, 1.5, 11, 5.2);
+      mc.fillStyle = '#342d25';
+      ellipse(mc, 0, 0.6, 9, 4.0);
+      mc.fillStyle = '#15171b';
+      ellipse(mc, 0, 0.9, 6.8, 3.3);
+      mc.fillStyle = metal(mc, -3, 3, col);
+      ellipse(mc, 0, 0, 6.4, 2.9);
+      mc.fillStyle = shade(col, -25);
+      ellipse(mc, 0, -0.6, 3.8, 1.6);
+      return cv;
+    };
+    this.mineSprites = [make('#535b3d'), make('#5a626e')];
+    return this.mineSprites;
   }
 
   private drawCastleFx(c: Ctx, g: Game, t: number, tier: number) {
