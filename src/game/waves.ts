@@ -97,12 +97,20 @@ export function buildWave(n: number, mode: Mode): WaveSpec {
   }
 
   // Tiered campaign density scaling (keeping levels 1-15 unchanged and bosses at 1):
-  //   16-25: +20% (1.20x)
-  //   26-35: +20% then +10% (1.32x)
-  //   36-45: +20% then +20% (1.44x)
-  //   46-50: +20% then +30% (1.56x)
+  //   16-25: 1.20x
+  //   26-30: 1.20 * 1.10 = 1.32x
+  //   31-35: 1.32 * 1.15 = 1.518x (+15% on previous)
+  //   36-40: 1.44 * 1.15 = 1.656x (+15% on previous)
+  //   41-45: 1.44 * 1.20 = 1.728x (+20% on previous)
+  //   46-50: 1.56 * 1.28 = 1.9968x (+28% on previous)
   if (n >= 16 && n <= 50 && list.length > 0) {
-    const mult = n <= 25 ? 1.2 : n <= 35 ? 1.2 * 1.1 : n <= 45 ? 1.2 * 1.2 : 1.2 * 1.3;
+    const mult =
+      n <= 25 ? 1.2
+      : n <= 30 ? 1.2 * 1.1
+      : n <= 35 ? 1.2 * 1.1 * 1.15
+      : n <= 40 ? 1.2 * 1.2 * 1.15
+      : n <= 45 ? 1.2 * 1.2 * 1.2
+      : 1.2 * 1.3 * 1.28;
     const extra = Math.round(list.length * (mult - 1));
     const baseLen = list.length;
     for (let i = 0; i < extra; i++) {
