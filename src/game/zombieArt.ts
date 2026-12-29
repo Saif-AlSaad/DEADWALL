@@ -9,7 +9,7 @@
 //   Final boss:      'overlord'
 // ---------------------------------------------------------------------------
 import { clamp, ZOMBIES, type ZombieId } from './data';
-import { circle, ellipse, glowSprite, line, poly, rr, shade, type Ctx } from './gfx';
+import { circle, ellipse, glowSprite, line, poly, rr, shade, TAU, type Ctx } from './gfx';
 
 type Col = (s: string) => string;
 
@@ -2097,6 +2097,108 @@ function drawCrawler(c: Ctx, col: Col, L: Look, phase: number, v: number) {
   hand(c, col, fx, fy, Math.PI, 2.15, L.skin);
 }
 
+// ------------------------------------------------------------- sprite cache
+
+const WALK_FRAMES = 8;
+const ATK_FRAMES = 2;
+const TOTAL_FRAMES = WALK_FRAMES + ATK_FRAMES;
+const SPRITE_SCALE = 1.5;
+
+interface SpriteSheet {
+  canvas: HTMLCanvasElement;
+  flash: HTMLCanvasElement | null;
+  cw: number; // cell width (px)
+  ch: number; // cell height (px)
+  lw: number; // logical width
+  lh: number; // logical height
+  ax: number; // logical anchor X (feet)
+  ay: number; // logical anchor Y (feet)
+}
+
+const spriteCache = new Map<ZombieId, SpriteSheet>();
+
+function getSpriteSheet(type: ZombieId): SpriteSheet | null {
+  const def = ZOMBIES[type];
+  if (def.boss) return null;
+  const cached = spriteCache.get(type);
+  if (cached) return cached;
+
+  const L = LOOKS[type];
+  const isCrawler = type === 'crawler';
+  const halfW = isCrawler ? 36 : Math.ceil(Math.max(46, L.bulk * 1.9 + 26));
+  const topH = isCrawler ? 38 : Math.ceil(L.legLen + L.torsoH + L.headR * 2 + 28);
+  const botH = 14;
+  const lw = halfW * 2;
+  const lh = topH + botH;
+  const cw = Math.ceil(lw * SPRITE_SCALE);
+  const ch = Math.ceil(lh * SPRITE_SCALE);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = cw * TOTAL_FRAMES;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const identity: Col = (s) => s;
+  for (let i = 0; i < TOTAL_FRAMES; i++) {
+    ctx.save();
+    ctx.translate(i * cw + halfW * SPRITE_SCALE, topH * SPRITE_SCALE);
+    ctx.scale(SPRITE_SCALE, SPRITE_SCALE);
+    if (isCrawler) {
+      const phase = i < WALK_FRAMES ? (i / WALK_FRAMES) * TAU : i === WALK_FRAMES ? 1.2 : 2.8;
+      drawCrawler(ctx, identity, L, phase, 0.5);
+    } else {
+      const isAtk = i >= WALK_FRAMES;
+      const phase = isAtk ? 0.6 : (i / WALK_FRAMES) * TAU;
+      const atk = isAtk ? (i === WALK_FRAMES ? 0.55 : 0.92) : 0;
+      drawHumanoid(ctx, identity, type, L, phase, atk, 0, 0.5);
+    }
+    ctx.restore();
+  }
+
+  const sheet: SpriteSheet = { canvas, flash: null, cw, ch, lw, lh, ax: halfW, ay: topH };
+  spriteCache.set(type, sheet);
+  return sheet;
+}
+
+function getFlashSheet(sheet: SpriteSheet): HTMLCanvasElement {
+  if (sheet.flash) return sheet.flash;
+  const fc = document.createElement('canvas');
+  fc.width = sheet.canvas.width;
+  fc.height = sheet.canvas.height;
+  const fctx = fc.getContext('2d')!;
+  fctx.drawImage(sheet.canvas, 0, 0);
+  fctx.globalCompositeOperation = 'source-in';
+  fctx.fillStyle = '#ffffff';
+  fctx.fillRect(0, 0, fc.width, fc.height);
+  sheet.flash = fc;
+  return fc;
+}
+
+function drawIceCrystal(c: Ctx, type: ZombieId, L: Look, tall: number, a: number) {
+  const w = type === 'crawler' ? 26 : L.bulk * 0.56 + 6;
+  const h = type === 'crawler' ? 22 : tall + 4;
+  c.save();
+  c.globalAlpha = a * 0.46;
+  c.fillStyle = '#a4e4ff';
+  poly(c, [
+    -w, 1,
+    -w - 2, -h * 0.65,
+    -w * 0.4, -h - 3,
+    w * 0.45, -h - 1,
+    w + 2, -h * 0.58,
+    w, 1,
+  ]);
+  c.strokeStyle = '#e0f7ff';
+  c.lineWidth = 1.1;
+  c.stroke();
+  c.globalAlpha = a * 0.72;
+  c.fillStyle = '#ffffff';
+  poly(c, [-w * 0.65, -h * 0.82, -w * 0.35, -h * 0.88, -w * 0.5, -h * 0.35]);
+  poly(c, [w * 0.2, -h * 0.7, w * 0.5, -h * 0.55, w * 0.25, -h * 0.2]);
+  c.restore();
+}
+
 // ------------------------------------------------------------- public API
 
 /** Draws a zombie with feet at (x, y), facing left. */
@@ -2106,7 +2208,8 @@ export function drawZombie(
   time: number,
   rot = 0,
   alpha = 1,
-  shadow = true
+  shadow = true,
+  useSprite = true
 ) {
   const L = LOOKS[z.type];
   const v = ((((z.id ?? 7) * 0.6180339) % 1) + 1) % 1;
@@ -2130,8 +2233,30 @@ export function drawZombie(
   c.globalAlpha = a;
 
   const flash = z.hitFlash > 0;
-  const col: Col = flash ? () => '#ffffff' : (s) => s;
   const tall = L.legLen + L.torsoH + L.headR * 2;
+
+  // Fast cached sprite path for regular (non-boss) zombies
+  if (useSprite && z.chargeT <= 0 && !z.enraged) {
+    const sheet = getSpriteSheet(z.type);
+    if (sheet) {
+      let frameIdx: number;
+      if (z.atkAnim > 0) {
+        const atk = clamp(z.atkAnim / 0.32, 0, 1);
+        frameIdx = atk >= 0.65 ? WALK_FRAMES + 1 : WALK_FRAMES;
+      } else {
+        const u = (((z.anim / TAU) % 1) + 1) % 1;
+        frameIdx = Math.floor(u * WALK_FRAMES) % WALK_FRAMES;
+      }
+      const fy = L.floating ? Math.sin(time * 3.2) * 2.2 : 0;
+      const src = flash ? getFlashSheet(sheet) : sheet.canvas;
+      c.drawImage(src, frameIdx * sheet.cw, 0, sheet.cw, sheet.ch, -sheet.ax, -sheet.ay + fy, sheet.lw, sheet.lh);
+      if (z.freezeT > 0) drawIceCrystal(c, z.type, L, tall, a);
+      c.restore();
+      return;
+    }
+  }
+
+  const col: Col = flash ? () => '#ffffff' : (s) => s;
 
   // Ambient boss auras
   if (!flash) {
@@ -2185,29 +2310,7 @@ export function drawZombie(
   }
 
   // Faceted ice crystal freeze encasement
-  if (z.freezeT > 0) {
-    const w = z.type === 'crawler' ? 26 : L.bulk * 0.56 + 6;
-    const h = z.type === 'crawler' ? 22 : tall + 4;
-    c.save();
-    c.globalAlpha = a * 0.46;
-    c.fillStyle = '#a4e4ff';
-    poly(c, [
-      -w, 1,
-      -w - 2, -h * 0.65,
-      -w * 0.4, -h - 3,
-      w * 0.45, -h - 1,
-      w + 2, -h * 0.58,
-      w, 1,
-    ]);
-    c.strokeStyle = '#e0f7ff';
-    c.lineWidth = 1.1;
-    c.stroke();
-    c.globalAlpha = a * 0.72;
-    c.fillStyle = '#ffffff';
-    poly(c, [-w * 0.65, -h * 0.82, -w * 0.35, -h * 0.88, -w * 0.5, -h * 0.35]);
-    poly(c, [w * 0.2, -h * 0.7, w * 0.5, -h * 0.55, w * 0.25, -h * 0.2]);
-    c.restore();
-  }
+  if (z.freezeT > 0) drawIceCrystal(c, z.type, L, tall, a);
 
   c.restore();
 }
@@ -2239,6 +2342,10 @@ export function drawPortrait(c: Ctx, type: ZombieId, w: number, h: number, time:
       chargeT: 0,
       spawnT: 0,
     },
-    time
+    time,
+    0,
+    1,
+    true,
+    false
   );
 }
