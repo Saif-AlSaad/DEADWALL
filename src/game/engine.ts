@@ -78,6 +78,7 @@ export interface Projectile {
   hero: boolean;
   counted: boolean;
   dead: boolean;
+  targetId?: number;
 }
 
 export type LobKind = 'grenade' | 'mortar' | 'acid' | 'rock' | 'bolt' | 'bomb' | 'fuse';
@@ -1026,6 +1027,7 @@ export class Game {
               speed: 580 + rand(-30, 50), dmg: st.dmg, type: 'explosive',
               kind: 'missile', pierce: 0, hit: null, splash: st.splash,
               maxDist: 1600, dist: 0, crit: 1, knock: 140, hero: false, counted: true, dead: false,
+              targetId: z.id,
             });
           }
           this.smoke(ox + 12, oy - 16, 4);
@@ -1299,7 +1301,7 @@ export class Game {
     this.decalSeq++;
     if (this.decals.length > 90) this.decals.shift();
     this.corpses.push({ z, t: 0 });
-    if (this.corpses.length > 45) this.corpses.shift();
+    if (this.corpses.length > 20) this.corpses.shift();
     this.sfx('die');
     if (z.type === 'bloater') {
       this.lobs.push({ kind: 'fuse', sx: 0, sy: 0, tx: z.x, ty: z.y, x: 0, y: 0, t: 0, dur: 0.01, arc: 0, delay: 0.12, dmg: 75 * this.wave.hpMul, radius: 95, enemy: false, style: 'acid' });
@@ -1358,18 +1360,34 @@ export class Game {
     const hitBuf = this.hitBuf;
     for (const p of this.projectiles) {
       if (p.kind === 'missile') {
+        const maxRangeSq = 460 * 460;
         let best: Zombie | null = null;
-        let bdSq = 460 * 460;
-        for (let i = 0; i < zombies.length; i++) {
-          const z = zombies[i];
-          if (z.dead || z.phased || z.spawnT > 0 || z.x > W - 5) continue;
-          const dx = z.x - p.x;
-          const dy = z.y - z.h * 0.5 - p.y;
-          const dSq = dx * dx + dy * dy;
-          if (dSq < bdSq) {
-            bdSq = dSq;
-            best = z;
+        if (p.targetId !== undefined) {
+          for (let i = 0; i < zombies.length; i++) {
+            const z = zombies[i];
+            if (z.id !== p.targetId) continue;
+            if (!z.dead && !z.phased && z.spawnT <= 0 && z.x <= W - 5) {
+              const dx = z.x - p.x;
+              const dy = z.y - z.h * 0.5 - p.y;
+              if (dx * dx + dy * dy <= maxRangeSq) best = z;
+            }
+            break;
           }
+        }
+        if (!best) {
+          let bdSq = maxRangeSq;
+          for (let i = 0; i < zombies.length; i++) {
+            const z = zombies[i];
+            if (z.dead || z.phased || z.spawnT > 0 || z.x > W - 5) continue;
+            const dx = z.x - p.x;
+            const dy = z.y - z.h * 0.5 - p.y;
+            const dSq = dx * dx + dy * dy;
+            if (dSq < bdSq) {
+              bdSq = dSq;
+              best = z;
+            }
+          }
+          p.targetId = best?.id;
         }
         if (best) {
           const tx = best.x - p.x;
@@ -1587,7 +1605,7 @@ export class Game {
     n = 0;
     for (const c of this.corpses) {
       c.t += dt;
-      if (c.t < 1.1) this.corpses[n++] = c;
+      if (c.t < 0.85) this.corpses[n++] = c;
     }
     this.corpses.length = n;
   }

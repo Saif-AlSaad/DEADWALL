@@ -1338,11 +1338,18 @@ export class Renderer {
   }
 
   private drawActors(c: Ctx, g: Game, t: number) {
-    for (const co of g.corpses) {
-      const p = clamp(co.t / 0.28, 0, 1);
-      const a = co.t < 0.6 ? 1 : clamp(1 - (co.t - 0.6) / 0.5, 0, 1);
+    const maxDrawCorpses = this.zoom > 1 ? 14 : 20;
+    const cStart = Math.max(0, g.corpses.length - maxDrawCorpses);
+    for (let i = cStart; i < g.corpses.length; i++) {
+      const co = g.corpses[i];
+      const p = clamp(co.t / 0.24, 0, 1);
+      const a = co.t < 0.42 ? 1 : clamp(1 - (co.t - 0.42) / 0.43, 0, 1);
+      if (a <= 0.02) continue;
       const z = co.z;
       if (z.hitFlash > 0) z.hitFlash = 0;
+      if (z.chargeT > 0) z.chargeT = 0;
+      if (z.enraged) z.enraged = false;
+      if (z.freezeT > 0) z.freezeT = 0;
       drawZombie(c, z, 0, (p * Math.PI) / 2, a * 0.9, false);
     }
     const list = this.sortedZombies;
