@@ -12,6 +12,33 @@ export function isTouchInterface(): boolean {
   return !!window.matchMedia?.('(pointer: coarse)').matches;
 }
 
+let lowPerfLatched = false;
+
+/** Detects budget mobile hardware or sessions that already hit sustained frame drops. */
+export function isLowEndDevice(): boolean {
+  if (lowPerfLatched) return true;
+  if (typeof navigator === 'undefined') return false;
+  const mem = (navigator as { deviceMemory?: number }).deviceMemory;
+  const cores = navigator.hardwareConcurrency;
+  if (typeof mem === 'number' && mem <= 2) return true;
+  if (isTouchInterface()) {
+    if (typeof mem === 'number' && mem <= 4) return true;
+    if (typeof cores === 'number' && cores > 0 && cores <= 4) return true;
+  }
+  return false;
+}
+
+/** Latches low-performance rendering mode (1.0x DPR cap) for the current session. */
+export function markLowPerfDevice(): void {
+  lowPerfLatched = true;
+}
+
+/** Returns safe canvas DPR cap based on viewport class and device capability. */
+export function getPreferredMaxDpr(compactOrTouch: boolean): number {
+  if (isLowEndDevice()) return 1;
+  return compactOrTouch ? 1.5 : 2;
+}
+
 let hapticsEnabled = true;
 let lastHapticAt = 0;
 

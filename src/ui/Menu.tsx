@@ -9,7 +9,7 @@ import { MOBILE_BATTLE_ZOOM, Renderer } from '../game/render';
 import { bossFor, isBossLevel, newTypeAt, typesAt } from '../game/waves';
 import type { SaveData } from '../game/save';
 import { sound } from '../game/audio';
-import { ensureNativeFullscreen, enterLandscapeFullscreen, exitAndroidApp, isNativeAndroid, shouldAutoEnterLandscape, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
+import { ensureNativeFullscreen, enterLandscapeFullscreen, exitAndroidApp, getPreferredMaxDpr, isNativeAndroid, shouldAutoEnterLandscape, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
 import type { UpdateState } from '../game/updater';
 import { ZombiePortrait } from './icons';
 import { SettingsModal } from './Settings';
@@ -39,13 +39,13 @@ function AttractBackground({ vp, tier, active }: { vp: Viewport; tier: number; a
     const renderer = new Renderer(ref.current!);
     gameRef.current = game;
     rendererRef.current = renderer;
-    renderer.resize(Math.min(cw, 1600), Math.min(ch, 900), vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1, vp.touch || vp.compact ? 1.5 : 2);
+    renderer.resize(Math.min(cw, 1600), Math.min(ch, 900), vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1, getPreferredMaxDpr(vp.touch || vp.compact));
     game.update(0.016);
     renderer.draw(game, { cursor: false, attract: true, tier: tierRef.current });
   }, []);
 
   const attractZoom = vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1;
-  const maxDpr = vp.touch || vp.compact ? 1.5 : 2;
+  const maxDpr = getPreferredMaxDpr(vp.touch || vp.compact);
 
   useEffect(() => {
     const r = rendererRef.current;

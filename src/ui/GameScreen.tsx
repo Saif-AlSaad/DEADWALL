@@ -4,7 +4,7 @@ import { CAMPAIGN_LEVELS, H, W, armoryTabReady, clamp, type ItemId, type Profile
 import { Game, type Hud, type Result } from '../game/engine';
 import { MOBILE_BATTLE_ZOOM, Renderer, calcCamera } from '../game/render';
 import { sound } from '../game/audio';
-import { ensureNativeFullscreen, isNativeAndroid, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
+import { ensureNativeFullscreen, getPreferredMaxDpr, isLowEndDevice, isNativeAndroid, markLowPerfDevice, toggleFullscreen, triggerHaptic, useAndroidBack, useAppLifecycle } from '../game/platform';
 import type { SaveData } from '../game/save';
 import type { UpdateState } from '../game/updater';
 import { HudBottom, HudTop } from './Hud';
@@ -44,6 +44,7 @@ export function GameScreen(p: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [hint, setHint] = useState(p.level === 1);
+  const [lowPerf, setLowPerf] = useState(() => isLowEndDevice());
   const [, force] = useReducer((x: number) => x + 1, 0);
   const finishRef = useRef(p.onFinish);
   const wheelRef = useRef(0);
@@ -69,11 +70,28 @@ export function GameScreen(p: Props) {
     let raf = 0;
     let last = performance.now();
     let acc = 0;
+    let slowCount = 0;
+    let slowSum = 0;
+    let latched = isLowEndDevice();
     const frame = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const rawMs = now - last;
+      const dt = Math.min(0.1, rawMs / 1000);
       last = now;
       game.update(dt);
       renderer.draw(game, { cursor: !game.paused });
+      if (!latched && !game.paused && !document.hidden && rawMs > 0 && rawMs < 100) {
+        slowSum += rawMs;
+        slowCount++;
+        if (slowCount >= 45) {
+          if (slowSum / slowCount > 22) {
+            latched = true;
+            markLowPerfDevice();
+            setLowPerf(true);
+          }
+          slowCount = 0;
+          slowSum = 0;
+        }
+      }
       acc += dt;
       if (acc >= 0.1) {
         acc = 0;
@@ -89,7 +107,7 @@ export function GameScreen(p: Props) {
   const canvasH = vp.portrait ? vp.h : vp.vh;
   const battleZoom = vp.touch || vp.compact ? MOBILE_BATTLE_ZOOM : 1;
 
-  const maxDpr = vp.touch || vp.compact ? 1.5 : 2;
+  const maxDpr = lowPerf ? 1 : getPreferredMaxDpr(vp.touch || vp.compact);
 
   useEffect(() => {
     rendererRef.current?.resize(canvasW, canvasH, battleZoom, maxDpr);
