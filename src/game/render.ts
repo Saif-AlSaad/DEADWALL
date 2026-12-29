@@ -10,6 +10,7 @@ import { TAU, circle, ellipse, glowSprite, line, metal, poly, rr, shade, srand, 
 import { drawZombie } from './zombieArt';
 import { drawTurret } from './turretArt';
 import { drawBurnOverlay } from './infernoFx';
+import { isLowEndDevice } from './platform';
 import { GUN_ART, drawWeapon } from './weaponArt';
 export { drawPortrait } from './zombieArt';
 export { drawTrap, drawTurret } from './turretArt';
@@ -1359,10 +1360,11 @@ export class Renderer {
       if (!z.dead) list.push(z);
     }
     list.sort((a, b) => a.y - b.y);
+    const crowdLod = list.length > 36 || isLowEndDevice();
     let hasBurn = false;
     for (let i = 0; i < list.length; i++) {
       const z = list[i];
-      drawZombie(c, z, t);
+      drawZombie(c, z, t, 0, 1, true, true, crowdLod);
       if (z.burnT > 0) hasBurn = true;
       this.drawStatus(c, z);
     }

@@ -206,6 +206,9 @@ function isFlash(col: Col): boolean {
   return col('#000') !== '#000';
 }
 
+// Module-level LOD flag set during drawZombie when crowds exceed threshold or on low-end devices.
+let fastLod = false;
+
 /** Tapered limb segment with dark silhouette edge, core shadow (left/front), and moon rim (right/back). */
 function seg(
   c: Ctx,
@@ -218,6 +221,13 @@ function seg(
   w1: number,
   color: string
 ) {
+  if (fastLod) {
+    c.strokeStyle = col(color);
+    c.lineWidth = (w0 + w1) * 0.5;
+    c.lineCap = 'round';
+    line(c, x0, y0, x1, y1);
+    return;
+  }
   const dx = x1 - x0;
   const dy = y1 - y0;
   const L = Math.hypot(dx, dy) || 1;
@@ -296,6 +306,7 @@ function limb(
 function hand(c: Ctx, col: Col, x: number, y: number, a: number, r: number, skin: string, bony = false) {
   c.fillStyle = col(shade(skin, -8));
   ellipse(c, x, y, r * 1.05, r * 0.85, a);
+  if (fastLod) return;
   if (!isFlash(col)) {
     c.strokeStyle = OUTLINE;
     c.lineWidth = 0.6;
@@ -2162,7 +2173,27 @@ export function drawZombie(
   rot = 0,
   alpha = 1,
   shadow = true,
-  useSprite = true
+  useSprite = true,
+  lod = false
+) {
+  const prevLod = fastLod;
+  fastLod = lod;
+  try {
+    drawZombieInner(c, z, time, rot, alpha, shadow, useSprite, lod);
+  } finally {
+    fastLod = prevLod;
+  }
+}
+
+function drawZombieInner(
+  c: Ctx,
+  z: ZView,
+  time: number,
+  rot: number,
+  alpha: number,
+  shadow: boolean,
+  useSprite: boolean,
+  lod: boolean
 ) {
   const L = LOOKS[z.type];
   const v = ((((z.id ?? 7) * 0.6180339) % 1) + 1) % 1;
@@ -2172,8 +2203,13 @@ export function drawZombie(
   if (shadow) {
     const rx = (z.type === 'crawler' ? 25 : L.bulk * 1.05) * z.sc;
     const ry = 5.2 * z.sc;
-    const sp = glowSprite(L.floating ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.48)', undefined, 'rgba(0,0,0,0)', 48);
-    c.drawImage(sp, -rx, -ry, rx * 2, ry * 2);
+    if (lod) {
+      c.fillStyle = L.floating ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.32)';
+      ellipse(c, 0, 0, rx * 0.92, ry * 0.85);
+    } else {
+      const sp = glowSprite(L.floating ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.48)', undefined, 'rgba(0,0,0,0)', 48);
+      c.drawImage(sp, -rx, -ry, rx * 2, ry * 2);
+    }
   }
 
   if (rot) c.rotate(rot);
