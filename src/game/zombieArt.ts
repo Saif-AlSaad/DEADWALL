@@ -494,11 +494,9 @@ function head(
   ellipse(c, hx - r * 0.56, hy - r * 0.05, r * 0.22, r * 0.16);
 
   if (L.glow && !flash) {
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = L.eye + '66';
-    circle(c, hx - r * 0.6, hy - r * 0.06, r * (type === 'overlord' || type === 'reaper' ? 0.58 : 0.46));
-    c.restore();
+    const gr = r * (type === 'overlord' || type === 'reaper' ? 0.62 : 0.48);
+    const sp = glowSprite(L.eye + '88', L.eye + '33', 'rgba(0,0,0,0)', 32);
+    c.drawImage(sp, hx - r * 0.6 - gr, hy - r * 0.06 - gr, gr * 2, gr * 2);
   }
   c.fillStyle = col(L.eye);
   circle(c, hx - r * 0.6, hy - r * 0.06, r * (L.glow ? 0.13 : 0.095));
@@ -955,11 +953,8 @@ function drawHumanoid(
       blood(c, col, -2, midY + 4, 2.0);
       const pulse = 0.88 + Math.sin(time * 6.5) * 0.14;
       if (!flash) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(195, 255, 65, 0.28)';
+        c.fillStyle = 'rgba(195, 255, 65, 0.30)';
         ellipse(c, -4.5, -th + 1.2, 7.2 * pulse, 5.8 * pulse);
-        c.restore();
       }
       c.fillStyle = col('#82a832');
       ellipse(c, -4.2, -th + 1.2, 5.2 * pulse, 4.3 * pulse);
@@ -1076,11 +1071,8 @@ function drawHumanoid(
     case 'phantom': {
       tornHem(c, col, -ww - 2.4, ww + 2.4, 3.2, 8.5, L.cloth, v);
       if (!flash) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(170, 255, 250, 0.24)';
+        c.fillStyle = 'rgba(170, 255, 250, 0.26)';
         ellipse(c, 0, midY, sw * 0.65, th * 0.38);
-        c.restore();
       }
       break;
     }
@@ -1152,11 +1144,8 @@ function drawHumanoid(
         c.fillRect(-ww, -3.5, ww * 2, 2.2);
         c.fillRect(-sw + 1, -th + 10, sw * 2 - 2, 1.8);
         // Glowing molten rib fissure
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(255, 120, 20, 0.45)';
+        c.fillStyle = 'rgba(255, 120, 20, 0.48)';
         ellipse(c, -2.2, midY - 2, 5.2, 6.2);
-        c.restore();
         c.fillStyle = '#ff6a14';
         poly(c, [-5, midY - 5, -1, midY - 6, 1, midY + 1, -4, midY + 3]);
         c.fillStyle = '#ffe066';
@@ -1245,15 +1234,12 @@ function drawHumanoid(
       c.fillStyle = col('#686d75');
       poly(c, [-ww, -8.5, 2.5, -10.5, 3.2, 2.5, -ww, 3.2]);
       if (!flash) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.strokeStyle = 'rgba(255, 140, 40, 0.55)';
+        c.strokeStyle = 'rgba(255, 140, 40, 0.62)';
         c.lineWidth = 2.2;
         line(c, -6.5, -8.5, -1, -3);
         line(c, -1, -3, -4, 2.5);
         line(c, 4.8, -10.5, 8.2, -4);
         line(c, 8.2, -4, 6, 1.5);
-        c.restore();
       }
       c.strokeStyle = col('#ffae42');
       c.lineWidth = 1.15;
@@ -1292,11 +1278,8 @@ function drawHumanoid(
         c.strokeStyle = '#6ef7ff';
         c.lineWidth = 0.85;
         c.stroke();
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(110, 247, 255, 0.35)';
+        c.fillStyle = 'rgba(110, 247, 255, 0.38)';
         circle(c, -1.5, midY - 2, 6.2);
-        c.restore();
       }
       c.fillStyle = col('#a8f9ff');
       poly(c, [-1.5, midY - 6.5, 2.4, midY - 2, -1.5, midY + 2.8, -5.4, midY - 2]);
@@ -1338,11 +1321,8 @@ function drawHumanoid(
         c.stroke();
         c.fillStyle = '#1b1f24';
         circle(c, -2, midY - 2, 5.4);
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(72, 235, 255, 0.45)';
+        c.fillStyle = 'rgba(72, 235, 255, 0.48)';
         circle(c, -2, midY - 2, 5.2);
-        c.restore();
         c.fillStyle = '#8ef5ff';
         circle(c, -2, midY - 2, 2.8);
         c.fillStyle = '#d4a62a';
@@ -1356,11 +1336,8 @@ function drawHumanoid(
     case 'reaper': {
       tornHem(c, col, -ww - 3, ww + 3, 3.2, 9.5, L.cloth, v);
       if (!flash) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(56, 255, 190, 0.34)';
+        c.fillStyle = 'rgba(56, 255, 190, 0.36)';
         ellipse(c, -1, midY - 1, 5.5, 7.2);
-        c.restore();
         c.strokeStyle = BONE;
         c.lineWidth = 1.1;
         for (let i = 0; i < 4; i++) {
@@ -1385,11 +1362,8 @@ function drawHumanoid(
       }
       // Pulsing crimson eldritch void-core inside armored ribcage
       if (!flash) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = `rgba(255, 36, 66, ${0.42 * pulse})`;
+        c.fillStyle = `rgba(255, 36, 66, ${0.44 * pulse})`;
         circle(c, -1.5, midY - 2, 8.5 * pulse);
-        c.restore();
       }
       c.fillStyle = col('#ff2442');
       poly(c, [-1.5, midY - 7.5, 3.2, midY - 2, -1.5, midY + 4, -6.2, midY - 2]);
@@ -1677,14 +1651,11 @@ function drawHumanoid(
       poly(c, [hx + r * 0.5, hy - r * 0.6, hx + r * 1.55, hy - r * 2.15, hx + r * 0.95, hy - r * 0.4]);
       if (!flash) {
         const hover = Math.sin(time * 4.5) * 1.2;
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.strokeStyle = 'rgba(255, 36, 66, 0.85)';
+        c.strokeStyle = 'rgba(255, 48, 78, 0.88)';
         c.lineWidth = 1.6;
         c.beginPath();
         c.ellipse(hx, hy - r * 1.75 + hover, r * 0.95, r * 0.28, 0, 0, Math.PI * 2);
         c.stroke();
-        c.restore();
       }
       break;
     }
@@ -1796,13 +1767,10 @@ function drawHumanoid(
       // Burning molten flame engulfing front fist
       if (!flash) {
         const flick = Math.sin(time * 14) * 1.8;
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(255, 95, 15, 0.55)';
+        c.fillStyle = 'rgba(255, 95, 15, 0.6)';
         ellipse(c, ex - 1, ey - 3, 6.2, 7.8 + flick * 0.4);
-        c.fillStyle = 'rgba(255, 215, 70, 0.78)';
+        c.fillStyle = 'rgba(255, 220, 80, 0.86)';
         ellipse(c, ex - 1, ey - 2, 3.4, 4.6 - flick * 0.3);
-        c.restore();
       }
       break;
     }
@@ -1840,11 +1808,8 @@ function drawHumanoid(
       c.fillStyle = col('#b89642');
       poly(c, [ex - 5 + swing, ey + 11, ex + 1 + swing, ey + 11, ex + 2.5 + swing, ey + 16, ex - 6.5 + swing, ey + 16]);
       if (!flash) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(94, 255, 138, 0.36)';
+        c.fillStyle = 'rgba(94, 255, 138, 0.38)';
         circle(c, ex - 2 + swing, ey + 14, 6.2 + Math.sin(time * 5) * 1.2);
-        c.restore();
         c.fillStyle = '#5eff8a';
         circle(c, ex - 2 + swing, ey + 14, 1.8);
       }
@@ -1862,11 +1827,8 @@ function drawHumanoid(
       circle(c, ex + 1.1, ey - 22.8, 0.85);
       const orbY = ey - 28;
       if (!flash) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = type === 'lich' ? 'rgba(218, 145, 255, 0.42)' : 'rgba(181, 107, 255, 0.36)';
+        c.fillStyle = type === 'lich' ? 'rgba(218, 145, 255, 0.44)' : 'rgba(181, 107, 255, 0.38)';
         circle(c, ex, orbY, 7.5 + Math.sin(time * 6) * 1.6);
-        c.restore();
         const mx = ex + Math.cos(time * 4.5) * 5.2;
         const my = orbY + Math.sin(time * 4.5) * 2.4;
         c.fillStyle = '#f2d9ff';
@@ -1928,11 +1890,8 @@ function drawHumanoid(
         c.strokeStyle = '#ffffff';
         c.lineWidth = 0.9;
         line(c, -11.5, -24.5, -14, -14);
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(110, 247, 255, 0.34)';
+        c.fillStyle = 'rgba(110, 247, 255, 0.36)';
         circle(c, -7, -17, 7.5);
-        c.restore();
       }
       c.restore();
       break;
@@ -1989,12 +1948,9 @@ function drawHumanoid(
       poly(c, [1, -24, -10.5, -20, -5, -14.5, 0.6, -16]);
       poly(c, [-1, 22, 8.5, 17, 3.5, 13, -0.6, 14.5]);
       if (!flash) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = 'rgba(56, 255, 190, 0.36)';
+        c.fillStyle = 'rgba(56, 255, 190, 0.38)';
         circle(c, -4, -19, 6.5);
         circle(c, 3, 17, 5.2);
-        c.restore();
       }
       c.restore();
       break;
@@ -2017,15 +1973,12 @@ function drawHumanoid(
       c.closePath();
       c.fill();
       if (!flash) {
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.strokeStyle = 'rgba(255, 36, 66, 0.85)';
+        c.strokeStyle = 'rgba(255, 48, 78, 0.88)';
         c.lineWidth = 1.6;
         c.beginPath();
         c.moveTo(1.5, -24);
         c.quadraticCurveTo(-12, -28, -22, -14);
         c.stroke();
-        c.restore();
       }
       // Crimson crystal pommel
       c.fillStyle = col('#ff2442');
@@ -2258,40 +2211,36 @@ export function drawZombie(
 
   const col: Col = flash ? () => '#ffffff' : (s) => s;
 
-  // Ambient boss auras
+  // Ambient boss auras (soft radial glowSprite in normal source-over mode — zero blend flushes)
   if (!flash) {
     if (z.type === 'overlord') {
       const pulse = 1 + Math.sin(time * 4.5) * 0.08;
-      c.save();
-      c.globalCompositeOperation = 'lighter';
-      c.fillStyle = 'rgba(200, 20, 60, 0.14)';
-      ellipse(c, 0, -tall * 0.52, L.bulk * 1.45 * pulse, tall * 0.66 * pulse);
-      c.restore();
+      const rx = L.bulk * 1.5 * pulse;
+      const ry = tall * 0.68 * pulse;
+      const sp = glowSprite('rgba(220,25,65,0.22)', 'rgba(180,15,50,0.1)', 'rgba(0,0,0,0)', 64);
+      c.drawImage(sp, -rx, -tall * 0.52 - ry, rx * 2, ry * 2);
     } else if (z.type === 'frostlord') {
       const pulse = 1 + Math.sin(time * 3.8) * 0.06;
-      c.save();
-      c.globalCompositeOperation = 'lighter';
-      c.fillStyle = 'rgba(110, 247, 255, 0.12)';
-      ellipse(c, 0, -tall * 0.5, L.bulk * 1.3 * pulse, tall * 0.58 * pulse);
-      c.restore();
+      const rx = L.bulk * 1.35 * pulse;
+      const ry = tall * 0.6 * pulse;
+      const sp = glowSprite('rgba(110,247,255,0.2)', 'rgba(70,190,235,0.08)', 'rgba(0,0,0,0)', 64);
+      c.drawImage(sp, -rx, -tall * 0.5 - ry, rx * 2, ry * 2);
     } else if (z.type === 'reaper') {
       const pulse = 1 + Math.sin(time * 4.2) * 0.08;
-      c.save();
-      c.globalCompositeOperation = 'lighter';
-      c.fillStyle = 'rgba(56, 255, 190, 0.12)';
-      ellipse(c, 0, -tall * 0.52, L.bulk * 1.45 * pulse, tall * 0.6 * pulse);
-      c.restore();
+      const rx = L.bulk * 1.48 * pulse;
+      const ry = tall * 0.62 * pulse;
+      const sp = glowSprite('rgba(56,255,190,0.2)', 'rgba(30,190,140,0.08)', 'rgba(0,0,0,0)', 64);
+      c.drawImage(sp, -rx, -tall * 0.52 - ry, rx * 2, ry * 2);
     }
   }
 
   // Enraged / charging crimson aura
   if ((z.chargeT > 0 || z.enraged) && !flash) {
     const pulse = 1 + Math.sin(time * 9) * 0.08;
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = 'rgba(255, 38, 38, 0.24)';
-    ellipse(c, 0, -tall * 0.5, L.bulk * 1.3 * pulse, tall * 0.62 * pulse);
-    c.restore();
+    const rx = L.bulk * 1.35 * pulse;
+    const ry = tall * 0.64 * pulse;
+    const sp = glowSprite('rgba(255,40,40,0.34)', 'rgba(220,20,20,0.14)', 'rgba(0,0,0,0)', 64);
+    c.drawImage(sp, -rx, -tall * 0.5 - ry, rx * 2, ry * 2);
   }
 
   if (z.type === 'crawler') {
