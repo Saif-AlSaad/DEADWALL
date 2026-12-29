@@ -1621,20 +1621,46 @@ export class Renderer {
         c.fill();
       }
     }
-    c.globalAlpha = 1;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.lineJoin = 'round';
-    for (const tx of g.texts) {
-      const a = clamp(tx.life / (tx.max * 0.5), 0, 1);
-      c.globalAlpha = a;
-      c.font = `700 ${tx.size}px ${UI_FONT}`;
-      c.fillStyle = 'rgba(0,0,0,0.82)';
-      c.fillText(tx.text, tx.x + 1, tx.y + 1);
-      c.fillStyle = tx.color;
-      c.fillText(tx.text, tx.x, tx.y);
+    const texts = g.texts;
+    if (texts.length > 0) {
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      // Batch by font size so c.font is assigned only once per size tier instead of per popup
+      const sizes = [12, 14, 18, 26];
+      let drawn = 0;
+      for (let si = 0; si < sizes.length; si++) {
+        const sz = sizes[si];
+        let fontSet = false;
+        for (let i = 0; i < texts.length; i++) {
+          const tx = texts[i];
+          if (tx.size !== sz) continue;
+          if (!fontSet) {
+            c.font = `700 ${sz}px ${UI_FONT}`;
+            fontSet = true;
+          }
+          c.globalAlpha = clamp(tx.life / (tx.max * 0.5), 0, 1);
+          c.fillStyle = 'rgba(0,0,0,0.82)';
+          c.fillText(tx.text, tx.x + 1, tx.y + 1);
+          c.fillStyle = tx.color;
+          c.fillText(tx.text, tx.x, tx.y);
+          drawn++;
+        }
+      }
+      if (drawn < texts.length) {
+        for (let i = 0; i < texts.length; i++) {
+          const tx = texts[i];
+          if (tx.size === 12 || tx.size === 14 || tx.size === 18 || tx.size === 26) continue;
+          c.font = `700 ${tx.size}px ${UI_FONT}`;
+          c.globalAlpha = clamp(tx.life / (tx.max * 0.5), 0, 1);
+          c.fillStyle = 'rgba(0,0,0,0.82)';
+          c.fillText(tx.text, tx.x + 1, tx.y + 1);
+          c.fillStyle = tx.color;
+          c.fillText(tx.text, tx.x, tx.y);
+        }
+      }
+      c.globalAlpha = 1;
     }
-    c.globalAlpha = 1;
   }
 
   private drawPlane(c: Ctx, p: number, py = 74) {

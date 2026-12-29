@@ -124,6 +124,9 @@ export interface FloatText {
   text: string;
   color: string;
   size: number;
+  zid?: number;
+  val?: number;
+  coin?: boolean;
 }
 export interface Decal {
   x: number;
@@ -1272,10 +1275,27 @@ export class Game {
     z.hp -= amount;
     if (!o.silent) {
       z.hitFlash = 0.07;
-      if (this.texts.length < 70) {
+      let merged = false;
+      if (!o.crit) {
+        for (let i = this.texts.length - 1; i >= 0; i--) {
+          const tx = this.texts[i];
+          if (tx.zid === z.id && !tx.coin && tx.color === '#ffffff' && tx.life > tx.max - 0.16) {
+            const total = (tx.val ?? 0) + amount;
+            tx.val = total;
+            tx.text = String(Math.max(1, Math.round(total)));
+            tx.life = tx.max;
+            tx.x = z.x + rand(-5, 5);
+            tx.y = z.y - z.h - 6;
+            merged = true;
+            break;
+          }
+        }
+      }
+      if (!merged && this.texts.length < 48) {
         this.texts.push({
           x: z.x + rand(-9, 9), y: z.y - z.h - 6, vy: -46, life: 0.65, max: 0.65,
           text: String(Math.max(1, Math.round(amount))), color: o.crit ? '#ffd34a' : '#ffffff', size: o.crit ? 18 : 12,
+          zid: z.id, val: amount,
         });
       }
     }
@@ -1292,7 +1312,9 @@ export class Game {
       const coin = Math.max(1, Math.round(z.coin * this.wave.coinMul * (1 + 0.1 * this.profile.base.scavenger)));
       this.profile.coins += coin;
       this.stats.coins += coin;
-      this.texts.push({ x: z.x, y: z.y - z.h - 18, vy: -34, life: 1, max: 1, text: `+${coin}`, color: '#ffc94a', size: z.def.boss ? 26 : 14 });
+      if (z.def.boss || this.texts.length < 64) {
+        this.texts.push({ x: z.x, y: z.y - z.h - 18, vy: -34, life: 1, max: 1, text: `+${coin}`, color: '#ffc94a', size: z.def.boss ? 26 : 14, coin: true });
+      }
       this.sfx('coin');
     }
     this.blood(z.x, z.y - z.h * 0.5, z.def.boss ? 40 : 9, z.def.blood, z.y);
